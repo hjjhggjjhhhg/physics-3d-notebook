@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>连接体与内力分配 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cce6fa;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+/* 3D 标签修饰类一律加 p- 前缀，绝不用 .red 以免与笔记本 .red 冲突 */
+.plabel{font:700 12.2px var(--hand);color:#fff;background:rgba(20,30,50,.8);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 195px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.55;min-width:248px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.4px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.9);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:15px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12.4px;font-weight:400;color:#475569;margin-top:3px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.8px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px}
+.sl{display:grid;grid-template-columns:64px 1fr 52px;align-items:center;gap:5px;font-size:12.2px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.5px}
+.panrow{display:grid;grid-template-columns:84px 1fr 52px;align-items:center;gap:6px;margin-top:5px;padding-top:5px;
+  border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:#cbd5e1}
+.panrow output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#93c5fd;font-size:11.5px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
+.btn{font:700 12.5px var(--hand);border:none;border-radius:9px;padding:4.5px 10px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.on{background:#16a34a}
+.tog{display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:3.5px 8px;border-radius:8px;
+  background:rgba(255,255,255,.1);user-select:none}
+.tog input{accent-color:#f59e0b;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16px;line-height:1.7}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:28px;letter-spacing:1.5px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.68);font-size:16.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:2px 0}
+.note-aside{margin:5px 0 8px;padding:5px 10px;font-size:14.2px;color:var(--red);display:inline-block;border-left:3px solid var(--red);background:rgba(255,240,245,.7)}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.68);font-size:14.5px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.5px var(--hand);color:var(--ink);background:rgba(255,255,255,.84);cursor:pointer;margin:4px 5px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.8px;background:rgba(255,255,255,.68)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+/* 便利贴（自动收进每页顶部常驻折叠抽屉） */
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.8px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.8px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.72);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '整体隔离与内力公式', sections: ['s1', 's2'] },
+  { title: '阿特伍德机与超失重', sections: ['s3'], foldTables: true },
+  { title: '内力分配秒杀规律',   sections: ['s4'] },
+  { title: '例题与易错',         sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">连接体与内力分配<small>必修一 · 牛顿运动定律</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>物块 m₁（橙）</span>
+          <span><i style="background:var(--c2)"></i>物块 m₂（蓝）</span>
+          <span><i style="background:var(--c4)"></i>内力 T / N</span>
+        </div>
+        <div class="readout">
+          模式：<b id="r-mode">阿特伍德机（滑轮连接体）</b><br>
+          共同加速度 a = <b id="r-a">2.00</b> m/s²　内力 T = <b id="r-T">24.0</b> N<br>
+          状态：<b id="r-st">m₁ 超重 · m₂ 失重</b><br>
+          <span class="muted" id="r-info">先整体求加速度 a，再隔离求内力 T！</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip" id="b-view">🎥 正视</button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 阿特伍德机（m₂&gt;m₁）</button>
+        <button class="pbtn" data-preset="p2">② 水平双块拉动（内力公式）</button>
+        <button class="pbtn" data-preset="p3">③ 悬垂拉水平块</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">质量 <b>m₁</b></span>
+          <input type="range" id="s-m1" min="1" max="8" step="0.5" value="2" style="--c:#ff7a1a"><output id="o-m1">2.0 kg</output></label>
+        <label class="sl"><span class="nm">质量 <b>m₂</b></span>
+          <input type="range" id="s-m2" min="1" max="8" step="0.5" value="3" style="--c:#1e88e5"><output id="o-m2">3.0 kg</output></label>
+        <label class="sl"><span class="nm">外拉力 <b>F</b></span>
+          <input type="range" id="s-F" min="5" max="50" step="5" value="30" style="--c:#e11d48"><output id="o-F">30 N</output></label>
+        <label class="sl"><span class="nm">摩擦 <b>μ</b></span>
+          <input type="range" id="s-mu" min="0" max="0.5" step="0.05" value="0" style="--c:#16a34a"><output id="o-mu">0.00</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 释放运动</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+  <div id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>连接体与内力分配<span>必修第一册 · 牛顿运动定律</span></h1>
+        <div class="date">No. 08<br>必修第一册</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>共加速度连接体的「内力公式」秒杀</h2>
+            <p>两个动摩擦因数相同的物体（m₁、m₂）在外力 F 作用下沿水平面、斜面或竖直方向一起加速时，两物体之间的弹力或绳拉力（内力 T）<b>居然与 μ 和倾角 θ 无关</b>！</p>
+            <div class="formula key">
+              <div class="row">T = [ m<sub>被拉</sub> / (m₁ + m₂) ] · F</div>
+            </div>
+            <p>记法：<span class="hl">「质量占比分外力」</span>——内力只负责带动后面的质量 m<sub>被拉</sub>，所以分走总拉力 F 的 m<sub>被拉</sub>/(m₁+m₂)！</p>
+            <button class="demo" data-preset="p2">▶ 演示：调 μ 看内力 T 纹丝不动！</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>整体法与隔离法图解</h2>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 160"></svg>
+            <p class="cap">图1　左：阿特伍德机（一超一失）；右：水平连接体（内力按质量比分配）</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>阿特伍德机与超重失重</h2>
+            <p>跨过定滑轮悬挂 m₁、m₂（设 m₂ &gt; m₁），m₂ 加速下降（<b>失重</b>），m₁ 加速上升（<b>超重</b>）：</p>
+            <table class="cmp">
+              <tr><th>物理量</th><th>公式</th><th>物理意义</th></tr>
+              <tr><td>共同加速度 a</td><td>a = (m₂ − m₁)g / (m₁ + m₂)</td><td>合外力为重力差，总质量为质量和</td></tr>
+              <tr><td>绳子张力 T</td><td>T = 2m₁m₂g / (m₁ + m₂)</td><td>m₁g &lt; T &lt; m₂g（调和平均！）</td></tr>
+              <tr><td>天花板拉力 F<sub>挂</sub></td><td>F<sub>挂</sub> = 2T &lt; (m₁ + m₂)g</td><td>整体质心加速下降 ⇒ 整体处于<b>失重</b>！</td></tr>
+            </table>
+            <button class="demo" data-preset="p1">▶ 演示：阿特伍德机超失重</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>悬垂拉水平块（桌面滑轮模型）</h2>
+            <p>光滑桌面上放 m₁，绳跨过桌边滑轮吊着 m₂：</p>
+            <div class="formula">
+              <div class="row">a = m₂g / (m₁ + m₂)　　T = m₁m₂g / (m₁ + m₂)</div>
+            </div>
+            <p>只有当 <span class="circ">m₂ ≪ m₁</span> 时，才有 T ≈ m₂g（这就是必修一实验「探究 a 与 F、m 关系」要求钩码质量远小于小车质量的原因！）。</p>
+            <button class="demo" data-preset="p3">▶ 演示：悬垂拉水平块</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>高考典型例题与易错清单</h2>
+            <div class="ex">
+              <div class="q">例：阿特伍德机中 m₁ = 2 kg，m₂ = 3 kg（g=10 m/s²），求加速度 a、绳张力 T 及滑轮轴所受向下拉力。</div>
+              <div class="ans"><b>解：</b>a = (3−2)×10 / (2+3) = <b>2.0 m/s²</b>；T = 2×2×3×10 / 5 = <b>24 N</b>；滑轮轴受拉力 2T = <b>48 N</b> &lt; 总重 50 N（整体失重 2 N！）。</div>
+            </div>
+            <ul class="check">
+              <li>悬垂块直接认为 T = m₂g：<em>错！m₂ 加速下落处于失重状态，T = m₂(g − a) 一定小于 m₂g！</em></li>
+              <li>水平连接体乱套内力公式：<em>必须两物体动摩擦因数 μ 相同，内力才与 μ 无关！</em></li>
+            </ul>
+          </section>
+        </div>
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时连接体解算</h3>
+            <div class="kv">
+              <span>加速度 a</span><b id="st-a">2.00 m/s²</b>
+              <span>绳内力 T</span><b id="st-T">24.0 N</b>
+              <span>m₁ 重力</span><b id="st-g1">20.0 N</b>
+              <span>m₂ 重力</span><b id="st-g2">30.0 N</b>
+            </div>
+            <div class="status" id="st-msg">m₁ 超重，m₂ 失重</div>
+            <svg id="live-svg" viewBox="0 0 210 105"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 考场秒杀口诀</h3>
+            <p><b>先整体、求加速，再隔离、算内力；<br>同 μ 连接按质分，加速下降必失重！</b></p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const g = 10;
+const P = { mode: 'atwood', m1: 2, m2: 3, F: 30, mu: 0 };
+let simT = 0, playing = false;
+
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xecfeff);
+window.addLabBackdrop?.(THREE, scene, { theme: 'cyan', centerX: 0, wallZ: -3.4, floorY: -3.6, width: 28, height: 14.0, boardW: 12.6, boardH: 8.2, boardY: 2.2, boardStyle: 'ruler', label: 'PHYSICS LAB · 连接体与阿特伍德机', addFloor: true });
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+camera.position.set(0, 3, 17);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 1.5, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.0));
+const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(10, 16, 12); scene.add(dl);
+
+const geom = new THREE.Group(); scene.add(geom);
+const m1Mesh = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), new THREE.MeshStandardMaterial({ color: 0xff7a1a }));
+const m2Mesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), new THREE.MeshStandardMaterial({ color: 0x1e88e5 }));
+scene.add(m1Mesh, m2Mesh);
+window.NB_ASSETS?.applyTex(THREE, m1Mesh, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#ffd8a8', roughness: 0.52 });
+window.NB_ASSETS?.applyTex(THREE, m2Mesh, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#bfdbfe', roughness: 0.52 });
+const faceM1 = window.NB_SPRITES?.attachFace(THREE, m1Mesh, 'blk-orange', 'calm', { size: [0.95, 0.95], offset: [0, 0, 0.67] });
+const faceM2 = window.NB_SPRITES?.attachFace(THREE, m2Mesh, 'blk-blue', 'calm', { size: [1.02, 1.02], offset: [0, 0, 0.72] });
+const ropeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x334155 }));
+scene.add(ropeLine);
+
+function calc() {
+  const { m1, m2, F, mu } = P;
+  if (P.mode === 'atwood') {
+    const a = (m2 - m1) * g / (m1 + m2);
+    const T = 2 * m1 * m2 * g / (m1 + m2);
+    const st = Math.abs(a) < 0.01 ? '平衡静止' : (a > 0 ? 'm₁ 超重(↑) · m₂ 失重(↓)' : 'm₁ 失重(↓) · m₂ 超重(↑)');
+    return { a, T, st, msg: `整体合重 ${(m1+m2)*g}N，天花板拉力 2T=${(2*T).toFixed(1)}N` };
+  } else if (P.mode === 'horiz') {
+    const fTot = mu * (m1 + m2) * g;
+    const a = Math.max(0, (F - fTot) / (m1 + m2));
+    const T = a > 0 ? (m1 / (m1 + m2)) * F : Math.max(0, F - mu * m2 * g);
+    return { a, T, st: a > 0 ? `共同加速（T 恒占 m₁/(m₁+m₂)）` : '拉力不足以克服静摩擦', msg: `内力 T = ${(m1/(m1+m2)*100).toFixed(0)}% × F = ${T.toFixed(1)} N（与 μ 无关！）` };
+  } else {
+    const f1 = mu * m1 * g;
+    const a = Math.max(0, (m2 * g - f1) / (m1 + m2));
+    const T = m2 * (g - a);
+    return { a, T, st: a > 0 ? 'm₂ 失重下落，T < m₂g' : '静摩擦拉住静止', msg: `T = ${T.toFixed(1)} N（比 m₂g=${(m2*g).toFixed(0)}N 小 ${(m2*g-T).toFixed(1)}N）` };
+  }
+}
+
+function drawStatic() {
+  const svg = $('fig-1'); svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const add = (t,a,txt)=>{const e=document.createElementNS(ns,t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);if(txt)e.textContent=txt;svg.appendChild(e);};
+  // 阿特伍德
+  add('circle', { cx: 100, cy: 36, r: 16, fill: '#cbd5e1', stroke: '#334155', 'stroke-width': 2 });
+  add('line', { x1: 84, y1: 36, x2: 84, y2: 95, stroke: '#334155', 'stroke-width': 2 });
+  add('line', { x1: 116, y1: 36, x2: 116, y2: 115, stroke: '#334155', 'stroke-width': 2 });
+  add('rect', { x: 72, y: 95, width: 24, height: 24, fill: '#ff7a1a', rx: 3 });
+  add('rect', { x: 104, y: 115, width: 24, height: 24, fill: '#1e88e5', rx: 3 });
+  add('text', { x: 52, y: 154, fill: '#334155', 'font-size': 12 }, '阿特伍德机（一超一失）');
+  // 水平
+  add('line', { x1: 225, y1: 115, x2: 415, y2: 115, stroke: '#64748b', 'stroke-width': 2 });
+  add('rect', { x: 245, y: 85, width: 34, height: 30, fill: '#ff7a1a', rx: 3 });
+  add('rect', { x: 325, y: 85, width: 38, height: 30, fill: '#1e88e5', rx: 3 });
+  add('line', { x1: 279, y1: 100, x2: 325, y2: 100, stroke: '#e11d48', 'stroke-width': 2.5 });
+  add('line', { x1: 363, y1: 100, x2: 405, y2: 100, stroke: '#e11d48', 'stroke-width': 2.5 });
+  add('text', { x: 295, y: 93, fill: '#e11d48', 'font-size': 11, 'font-weight': 700 }, 'T');
+  add('text', { x: 392, y: 93, fill: '#e11d48', 'font-size': 11, 'font-weight': 700 }, 'F');
+  add('text', { x: 245, y: 154, fill: '#334155', 'font-size': 12 }, '水平连接体：T = m₁/(m₁+m₂)·F');
+}
+
+function sync() {
+  const res = calc();
+  while (geom.children.length) geom.remove(geom.children[0]);
+  const s = 0.5 * res.a * simT * simT;
+
+  if (P.mode === 'atwood') {
+    const Rp = 0.95, py = 5.75;
+    // 天花板支架 + 定滑轮（轴心在 y=5.75，下沿 y=4.80）
+    const hanger = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.25, 0.18), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.5 }));
+    hanger.position.set(0, py + 0.62, -0.25); geom.add(hanger);
+    const pulley = new THREE.Mesh(new THREE.CylinderGeometry(Rp, Rp, 0.36, 32), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+    window.NB_ASSETS?.applyTex(THREE, pulley, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#cbd5e1', metalness: 0.45, roughness: 0.3 });
+    pulley.rotation.x = Math.PI / 2; pulley.position.set(0, py, 0);
+    geom.add(pulley);
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.44, 16).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 }));
+    axle.position.set(0, py, 0); geom.add(axle);
+    // 严格限幅：最高顶面 1.45 + 2.15 + 0.70 = 4.30 < 滑轮下沿 4.80（留足 0.50 安全间距，绝不撞入滑轮！）
+    const disp = Math.max(-2.15, Math.min(2.15, s * 0.6));
+    m1Mesh.position.set(-Rp, 1.45 + disp, 0);
+    m2Mesh.position.set(Rp, 1.45 - disp, 0);
+    const arcPts = [new THREE.Vector3(-Rp, m1Mesh.position.y + 0.65, 0)];
+    for (let i = 0; i <= 16; i++) {
+      const a = Math.PI - (Math.PI * i) / 16;
+      arcPts.push(new THREE.Vector3(Math.cos(a) * (Rp + 0.02), py + Math.sin(a) * (Rp + 0.02), 0));
+    }
+    arcPts.push(new THREE.Vector3(Rp, m2Mesh.position.y + 0.70, 0));
+    ropeLine.geometry.setFromPoints(arcPts);
+  } else if (P.mode === 'horiz') {
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.3, 4), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
+    window.NB_ASSETS?.applyTex(THREE, floor, P.mu === 0 ? 'TEX-ICE-SMOOTH' : 'TEX-ROUGH-GRIT', { repeat: [6, 2], tint: P.mu === 0 ? '#e0f2fe' : '#e2e8f0', roughness: P.mu === 0 ? 0.3 : 0.85 });
+    floor.position.set(0, -0.15, 0); geom.add(floor);
+    const dx = Math.min(5.5, s * 0.45);
+    m1Mesh.position.set(-4.5 + dx, 0.65, 0);
+    m2Mesh.position.set(-1.5 + dx, 0.7, 0);
+    ropeLine.geometry.setFromPoints([new THREE.Vector3(m1Mesh.position.x+0.65, 0.65, 0), new THREE.Vector3(m2Mesh.position.x-0.7, 0.65, 0)]);
+  } else {
+    const table = new THREE.Mesh(new THREE.BoxGeometry(9, 0.4, 3.6), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+    window.NB_ASSETS?.applyTex(THREE, table, 'TEX-WOOD-BOARD', { repeat: [3, 1], tint: '#f8fafc', roughness: 0.65 });
+    table.position.set(-2.2, 2.2, 0); geom.add(table);
+    // 滑轮严格贴于桌右边缘外侧（桌右端 x=2.3, 顶面 y=2.4），滑轮半径 0.38 居中于 (2.72, 2.67) 零穿模
+    const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.32), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.45 }));
+    bracket.position.set(2.48, 2.48, 0); bracket.rotation.z = 0.42; geom.add(bracket);
+    const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.35, 20), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    window.NB_ASSETS?.applyTex(THREE, pulley, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#cbd5e1', metalness: 0.45, roughness: 0.3 });
+    pulley.rotation.x = Math.PI / 2; pulley.position.set(2.72, 2.67, 0); geom.add(pulley);
+    const dx = Math.min(3.6, s * 0.5);
+    m1Mesh.position.set(-3.2 + dx, 3.05, 0);
+    m2Mesh.position.set(3.10, 1.4 - dx, 0);
+    // 细绳绕滑轮 90° 圆弧外缘过渡，绝不切穿滑轮面
+    const tPts = [new THREE.Vector3(m1Mesh.position.x + 0.65, 3.05, 0)];
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI / 2 - (Math.PI / 2) * (i / 10);
+      tPts.push(new THREE.Vector3(2.72 + Math.cos(a) * 0.39, 2.67 + Math.sin(a) * 0.39, 0));
+    }
+    tPts.push(new THREE.Vector3(3.10, m2Mesh.position.y + 0.70, 0));
+    ropeLine.geometry.setFromPoints(tPts);
+  }
+
+  if (P.mode === 'atwood') {
+    if (res.a > 0.05) { faceM1?.setMood('heavy'); faceM2?.setMood('float'); }
+    else if (res.a < -0.05) { faceM1?.setMood('float'); faceM2?.setMood('heavy'); }
+    else { faceM1?.setMood('calm'); faceM2?.setMood('calm'); }
+  } else if (P.mode === 'horiz') {
+    faceM1?.setMood(res.a > 0.05 ? 'sweat' : 'calm');
+    faceM2?.setMood(res.a > 0.05 ? 'push' : 'calm');
+  } else {
+    faceM1?.setMood(res.a > 0.05 ? 'push' : 'calm');
+    faceM2?.setMood(res.a > 0.05 ? 'float' : 'calm');
+  }
+  $('r-mode').textContent = { atwood: '阿特伍德机（滑轮连接体）', horiz: '水平双块拉动（内力公式）', table: '悬垂拉水平块' }[P.mode];
+  $('r-a').textContent = Math.abs(res.a).toFixed(2);
+  $('r-T').textContent = res.T.toFixed(1);
+  $('r-st').textContent = res.st;
+  $('r-info').textContent = res.msg;
+  $('st-a').textContent = `${Math.abs(res.a).toFixed(2)} m/s²`;
+  $('st-T').textContent = `${res.T.toFixed(1)} N`;
+  $('st-g1').textContent = `${(P.m1*g).toFixed(1)} N`;
+  $('st-g2').textContent = `${(P.m2*g).toFixed(1)} N`;
+  $('st-msg').textContent = res.st;
+  $('live-sub').innerHTML = `👉 当前代入：m₁=${P.m1}kg, m₂=${P.m2}kg ⇒ a=<b>${Math.abs(res.a).toFixed(2)} m/s²</b>，内力 T=<b>${res.T.toFixed(1)} N</b>`;
+
+  // 小条形图对比 T 与 m1g, m2g
+  const svg = $('live-svg'); svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const add = (t,a,txt)=>{const e=document.createElementNS(ns,t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);if(txt)e.textContent=txt;svg.appendChild(e);};
+  const mx = Math.max(P.m1*g, P.m2*g, res.T, P.F, 10);
+  [['m₁g', P.m1*g, '#ff7a1a'], ['内力 T', res.T, '#e11d48'], ['m₂g', P.m2*g, '#1e88e5']].forEach(([nm, val, col], i) => {
+    const y = 14 + i * 28;
+    add('text', { x: 4, y: y + 13, fill: '#334155', 'font-size': 10.5 }, nm);
+    add('rect', { x: 46, y, width: (val / mx) * 145, height: 16, fill: col, rx: 4 });
+    add('text', { x: 50 + (val / mx) * 145, y: y + 12, fill: '#1e293b', 'font-size': 9.5 }, `${val.toFixed(1)}`);
+  });
+}
+
+const PRESETS = {
+  p1: { mode: 'atwood', m1: 2, m2: 3, F: 30, mu: 0 },
+  p2: { mode: 'horiz',  m1: 2, m2: 3, F: 30, mu: 0.2 },
+  p3: { mode: 'table',  m1: 4, m2: 2, F: 30, mu: 0 }
+};
+
+function applyPreset(k, auto=true) {
+  Object.assign(P, PRESETS[k]);
+  $('s-m1').value = P.m1; $('o-m1').textContent = `${P.m1.toFixed(1)} kg`;
+  $('s-m2').value = P.m2; $('o-m2').textContent = `${P.m2.toFixed(1)} kg`;
+  $('s-F').value = P.F; $('o-F').textContent = `${P.F} N`;
+  $('s-mu').value = P.mu; $('o-mu').textContent = P.mu.toFixed(2);
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === k));
+  simT = 0; playing = auto; $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 释放运动';
+  sync();
+}
+
+[['s-m1','m1','o-m1',' kg'],['s-m2','m2','o-m2',' kg'],['s-F','F','o-F',' N'],['s-mu','mu','o-mu','']].forEach(([s,k,o,u])=>{
+  $(s).addEventListener('input', e => {
+    P[k] = parseFloat(e.target.value);
+    $(o).textContent = k==='mu' ? P.mu.toFixed(2) : `${P[k]}${u}`;
+    simT = 0; sync();
+  });
+});
+function getMaxT() {
+  const aMag = Math.abs(calc().a);
+  if (aMag < 1e-4) return 1.2;
+  const maxS = P.mode === 'atwood' ? (2.15 / 0.6) : (P.mode === 'horiz' ? (5.5 / 0.45) : (3.6 / 0.5));
+  return Math.min(2.4, Math.sqrt(2 * maxS / aMag));
+}
+$('b-play').onclick = () => { const tMax = getMaxT(); if (simT >= tMax - 1e-3) simT = 0; playing = !playing; $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 释放运动'; };
+$('b-reset').onclick = () => { simT = 0; playing = false; $('b-play').textContent = '▶ 释放运动'; sync(); };
+$('b-view').onclick = () => { camera.position.set(0, 3, 17); controls.target.set(0, 1.5, 0); };
+document.querySelectorAll('.pbtn, .demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+function resize() { const w=stage.clientWidth,h=stage.clientHeight; camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); labelRenderer.setSize(w,h); }
+new ResizeObserver(resize).observe(stage);
+function buildRings() { const b=$('binding'); b.innerHTML=''; for(let i=0;i<Math.ceil(innerHeight/33)+1;i++) b.appendChild(Object.assign(document.createElement('span'),{className:'ring'})); }
+addEventListener('resize', buildRings);
+let prev = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (playing) {
+    const tMax = getMaxT();
+    simT = Math.min(tMax, simT + dt);
+    if (simT >= tMax) { playing = false; $('b-play').textContent = '▶ 重播'; }
+    sync();
+  }
+  controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera);
+}
+resize(); buildRings(); drawStatic(); applyPreset('p1', false); requestAnimationFrame(tick);
+
+</script>
+</body>
+</html>

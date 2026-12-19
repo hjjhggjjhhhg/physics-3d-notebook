@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>卫星变轨与霍曼转移 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#0b172a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);border:2px solid currentColor;white-space:nowrap}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.32)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.82;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.6px;line-height:1.56;min-width:252px}
+.readout b{font-family:ui-monospace,Menlo,monospace;color:#ffe08a}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 12px;cursor:pointer;background:rgba(255,255,255,.88);color:#123}
+.chip.on{background:#ffd54a}
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;font-size:15px;font-weight:700;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.86);backdrop-filter:blur(10px);border-radius:15px;padding:9px 13px 10px;color:#eef4ff}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;cursor:pointer;background:rgba(255,255,255,.1);color:#e2eeff;white-space:nowrap}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}
+.sl{display:grid;grid-template-columns:82px 1fr 62px;align-items:center;gap:6px;font-size:12.6px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 13px var(--hand);border:none;border-radius:9px;padding:5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16.5px;line-height:1.72}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:28px;letter-spacing:1.5px;color:#1a2233}
+.head h1 span{font-size:14px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border:2px solid #1a2233;border-radius:50%;font-size:14px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.8deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.formula{margin:9px 0 9px 4px;padding:7px 14px;display:inline-block;background:rgba(255,255,255,.64);font-size:16.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:8px 0;padding:7px 12px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.65);font-size:14.5px}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:6px 0 4px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 6px}
+.demo{font:700 14px var(--hand);color:var(--ink);background:rgba(255,255,255,.82);cursor:pointer;margin:5px 6px 2px 0;border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 11px}
+.demo:hover{background:#ffe680}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:18px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px;background:rgba(255,255,255,.65)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:20px 13px 11px;transform:rotate(1deg);box-shadow:0 10px 18px -8px rgba(0,0,0,.32);font-size:14.2px;line-height:1.5}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;text-align:right;white-space:nowrap}
+.status{margin-top:7px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.7);border:1.5px dashed #a08c2a}
+.sticky2{margin-top:18px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '高轨低速大周期', sections: ['s1'] },
+  { title: '霍曼转移变轨', sections: ['s2'], foldTables: true },
+  { title: '开普勒面积律', sections: ['s3'] },
+  { title: '例题与易错', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl"><div class="hud-card">
+      <div class="hud-title">卫星变轨与霍曼转移<small>近/远地点点火 · 开普勒定律</small></div>
+      <div class="legend">
+        <span><i style="background:#38bdf8"></i>低圆轨 I</span>
+        <span><i style="background:#f59e0b"></i>霍曼转移椭圆 II</span>
+        <span><i style="background:#16a34a"></i>高圆轨 III</span>
+      </div>
+      <div class="readout" id="readout"></div>
+    </div></div>
+    <div class="hud tr">
+      <button class="chip on" id="btnLbl">标签 ✓</button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="transfer">① 霍曼转移全流程</button>
+        <button class="pbtn" data-preset="low">② 低圆轨 I (近地)</button>
+        <button class="pbtn" data-preset="high">③ 高圆轨 III (远地)</button>
+        <button class="pbtn" data-preset="chase">④ 高低轨卫星追及</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span>低轨半径 r₁</span><input id="slR1" type="range" min="1.3" max="2.2" step="0.05" value="1.6" style="--c:#38bdf8"><output id="outR1"></output></label>
+        <label class="sl"><span>高轨半径 r₂</span><input id="slR2" type="range" min="2.5" max="4.4" step="0.05" value="3.4" style="--c:#16a34a"><output id="outR2"></output></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="btnPlay">⏸ 暂停</button>
+        <button class="btn" id="btnBurn">🔥 立即下一阶段点火</button>
+        <button class="btn" id="btnCam">🎥 复位视角</button>
+        <span style="margin-left:auto;font-size:12px;opacity:.82">μ = GM（归一化展示）</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <aside id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>卫星变轨与霍曼转移 <span>必修第二册 · 万有引力</span></h1>
+        <div class="date">No. 18<br>必修第二册</div>
+      </div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>高轨低速大周期：四个物理量对比</h2>
+            <p>圆轨道卫星由万有引力提供向心力 <i>GMm / r² = ma</i>，所有参量由轨道半径 <i>r</i> 唯一决定：</p>
+            <div class="formula key">
+              <div class="row">线速度：<b>v = √(GM / r)</b> &nbsp;｜&nbsp; 角速度：<b>ω = √(GM / r³)</b></div>
+              <div class="row">周期：<b>T = 2π√(r³ / GM)</b> &nbsp;｜&nbsp; 向心加速度：<b>a = GM / r²</b></div>
+            </div>
+            <p><span class="redpen">口诀：高轨低速大周期（v、ω、a 全变小，只有 T 变大）。</span></p>
+            <div class="tip" id="tip-orb"></div>
+            <button class="demo" data-preset="low">▶ 低圆轨 I</button>
+            <button class="demo" data-preset="high">▶ 高圆轨 III</button>
+            <button class="demo" data-preset="chase">▶ 高低轨追及</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>霍曼转移变轨：两次点火速度排序</h2>
+            <p>卫星由低圆轨 I 变到高圆轨 III，需经椭圆转移轨 II 两次<b>切向加速点火</b>：</p>
+            <table class="cmp">
+              <tr><th>位置</th><th>点火操作</th><th>速度大小排序</th><th>加速度对比</th></tr>
+              <tr><td>近地点 P（r₁）</td><td>加速离心，I → II</td><td><b>v<sub>II,P</sub> &gt; v<sub>I</sub></b></td><td>a<sub>II,P</sub> = a<sub>I</sub>（同点引力相同）</td></tr>
+              <tr><td>远地点 Q（r₂）</td><td>加速入轨，II → III</td><td><b>v<sub>III</sub> &gt; v<sub>II,Q</sub></b></td><td>a<sub>III</sub> = a<sub>II,Q</sub>（同点引力相同）</td></tr>
+            </table>
+            <svg class="fig" id="fig-hohmann" viewBox="0 0 430 165"></svg>
+            <p class="cap">✎ 速度完整排序：<b>v<sub>II,P</sub> &gt; v<sub>I</sub> &gt; v<sub>III</sub> &gt; v<sub>II,Q</sub></b>；加速度只看半径：<b>a<sub>P</sub> &gt; a<sub>Q</sub></b>。</p>
+            <button class="demo" data-preset="transfer">▶ 演示：霍曼转移两次点火</button>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>开普勒第二、第三定律</h2>
+            <ul class="pen">
+              <li><b>面积律</b>：同一椭圆轨道上，卫星与地心连线在相等时间内扫过相等面积 ⇒ <i>v<sub>P</sub> r₁ = v<sub>Q</sub> r₂</i>（近快远慢）；</li>
+              <li><b>周期律</b>：<i>a³ / T² = k</i>，其中椭圆半长轴 <i>a = (r₁ + r₂) / 2</i> ⇒ 转移时间 <b>t = T<sub>II</sub> / 2</b>。</li>
+            </ul>
+            <div class="tip" id="tip-kep"></div>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>典型例题 &amp; 高频易错</h2>
+            <div class="ex">
+              <p class="q">例：卫星低圆轨半径 r₁，高圆轨 r₂ = 3r₁。求霍曼转移椭圆轨周期 T<sub>II</sub> 与低圆轨周期 T<sub>I</sub> 之比。</p>
+              <p class="ans">解：半长轴 a = (r₁ + 3r₁)/2 = 2r₁。<br>
+              由开普勒第三定律：<i>(T<sub>II</sub> / T<sub>I</sub>)² = (a / r₁)³ = 2³ = 8</i> ⇒ <b>T<sub>II</sub> / T<sub>I</sub> = 2√2</b>。</p>
+            </div>
+            <ul class="check">
+              <li>变轨后误以为高圆轨速度比近地点低轨更快 → <em>升高轨道要两次点火加速，但稳态速度反而更小</em></li>
+              <li>同一点比较 I 与 II 轨加速度认为速度大加速度大 → <em>由 a = GM/r²，同点受力相同，加速度必相等</em></li>
+              <li>追及问题误用角速度相加 → <em>同向绕行最近相距满足 (ω<sub>低</sub> − ω<sub>高</sub>)t = 2π</em></li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>🛰️ 实时轨道遥测</h3>
+            <div class="kv">
+              <span>当前轨道</span><b id="st-orb">霍曼转移 II</b>
+              <span>半径 r</span><b id="st-r">--</b>
+              <span>线速度 v</span><b id="st-v">--</b>
+              <span>向心加速度 a</span><b id="st-a">--</b>
+            </div>
+            <div class="status" id="st-status">正在转移椭圆运行</div>
+          </div>
+          <div class="sticky sticky2">
+            <h3>📊 周期比例</h3>
+            <div class="kv">
+              <span>T₁ : T₂ : T₃</span><b id="st-tratio">--</b>
+              <span>半长轴 a</span><b id="st-semi">--</b>
+              <span>v₂P : v₂Q</span><b id="st-vpq">--</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const MU = 10.0;
+const $ = id => document.getElementById(id);
+const state = { r1: 1.6, r2: 3.4, mode: 'transfer', phase: 'I', theta: 0, chaseT: 0, play: true, showLbl: true };
+
+function showToast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+
+const lblRenderer = new CSS2DRenderer();
+lblRenderer.domElement.className = 'labels';
+stage.appendChild(lblRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0b172a');
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(0, 7.6, 5.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+scene.add(new THREE.AmbientLight('#8fb5ff', 0.65));
+const sun = new THREE.DirectionalLight('#fff5db', 1.45);
+sun.position.set(8, 10, 6);
+scene.add(sun);
+
+// 星空点
+const starGeo = new THREE.BufferGeometry();
+const pts = [];
+for (let i = 0; i < 420; i++) pts.push((Math.random() - 0.5) * 40, (Math.random() - 0.5) * 28, (Math.random() - 0.5) * 40);
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#dbeafe', size: 0.08 })));
+
+// 地球
+const earth = new THREE.Mesh(
+  new THREE.SphereGeometry(0.72, 32, 32),
+  new THREE.MeshStandardMaterial({ color: '#1d4ed8', emissive: '#0c275e', roughness: 0.55 })
+);
+scene.add(earth);
+
+const sat = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 18), new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#92400e' }));
+scene.add(sat);
+const satChaser = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), new THREE.MeshStandardMaterial({ color: '#38bdf8' }));
+scene.add(satChaser);
+if (window.NB_ASSETS) {
+  const skyTex = window.NB_ASSETS.tex(THREE, 'TEX-SPACE-STAR', { wrap: 'clamp' });
+  const spaceSky = new THREE.Mesh(
+    new THREE.SphereGeometry(42, 32, 20),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false })
+  );
+  scene.add(spaceSky);
+  window.NB_ASSETS.applyTex(THREE, earth, 'TEX-PLANET-EARTH', { wrap: 'clamp', tint: '#ffffff', roughness: 0.65 });
+  earth.material.emissive.set('#08172e'); earth.material.emissiveIntensity = 0.22;
+  window.NB_ASSETS.applyTex(THREE, sat, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#fde68a', metalness: 0.45, roughness: 0.3 });
+  window.NB_ASSETS.applyTex(THREE, satChaser, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#bae6fd', metalness: 0.45, roughness: 0.3 });
+  const solarMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.28 });
+  window.NB_ASSETS.applyPropTex(THREE, solarMat, 'PROP-SATELLITE', { wrap: 'clamp', tint: '#ffffff' });
+  const addSolarWings = (host, s = 1) => {
+    const wGeo = new THREE.BoxGeometry(0.62 * s, 0.03 * s, 0.30 * s);
+    const wL = new THREE.Mesh(wGeo, solarMat); wL.position.set(-0.46 * s, 0, 0);
+    const wR = new THREE.Mesh(wGeo, solarMat); wR.position.set( 0.46 * s, 0, 0);
+    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * s, 0.022 * s, 0.96 * s, 8).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.6 }));
+    host.add(strut, wL, wR);
+  };
+  addSolarWings(sat, 1.0);
+  addSolarWings(satChaser, 0.82);
+}
+
+function makeLabel(text, cls = 'plabel') {
+  const d = document.createElement('div'); d.className = cls; d.textContent = text;
+  const o = new CSS2DObject(d); scene.add(o); return o;
+}
+const lblP = makeLabel('近地点 P', 'plabel p-gold');
+const lblQ = makeLabel('远地点 Q', 'plabel p-red');
+const lblSat = makeLabel('卫星', 'plabel p-aux');
+
+let orb1, orb2, orbE;
+function rebuildOrbits() {
+  [orb1, orb2, orbE].forEach(o => { if (o) scene.remove(o); });
+  const mkCircle = (r, c) => {
+    const arr = [];
+    for (let i = 0; i <= 96; i++) { const t = i / 96 * Math.PI * 2; arr.push(new THREE.Vector3(r * Math.cos(t), 0, r * Math.sin(t))); }
+    return new THREE.Line(new THREE.BufferGeometry().setFromPoints(arr), new THREE.LineBasicMaterial({ color: c }));
+  };
+  orb1 = mkCircle(state.r1, 0x38bdf8);
+  orb2 = mkCircle(state.r2, 0x16a34a);
+  const a = (state.r1 + state.r2) / 2, e = (state.r2 - state.r1) / (state.r1 + state.r2);
+  const ep = [];
+  for (let i = 0; i <= 96; i++) {
+    const th = i / 96 * Math.PI * 2;
+    const r = a * (1 - e * e) / (1 + e * Math.cos(th));
+    ep.push(new THREE.Vector3(r * Math.cos(th), 0, r * Math.sin(th)));
+  }
+  orbE = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ep), new THREE.LineDashedMaterial({ color: 0xf59e0b, dashSize: 0.22, gapSize: 0.14 }));
+  orbE.computeLineDistances();
+  scene.add(orb1, orb2, orbE);
+  lblP.position.set(state.r1, 0.35, 0);
+  lblQ.position.set(-state.r2, 0.35, 0);
+}
+
+/* ---------- rough.js ---------- */
+let roughLib = null;
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawFigs(); }).catch(() => drawFigs());
+
+function drawFigs() {
+  const svg = $('fig-hohmann'); svg.innerHTML = '';
+  const NS = 'http://www.w3.org/2000/svg';
+  const add = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  add('circle', { cx: 235, cy: 84, r: 34, fill: 'none', stroke: '#0284c7', 'stroke-width': 2 });
+  add('circle', { cx: 235, cy: 84, r: 68, fill: 'none', stroke: '#16a34a', 'stroke-width': 2 });
+  add('ellipse', { cx: 218, cy: 84, rx: 51, ry: 48, fill: 'none', stroke: '#f59e0b', 'stroke-width': 2.2, 'stroke-dasharray': '5 4' });
+  add('circle', { cx: 235, cy: 84, r: 10, fill: '#2563eb', stroke: '#1e3a8a', 'stroke-width': 1.5 });
+  add('circle', { cx: 269, cy: 84, r: 4.5, fill: '#f59e0b' });
+  add('circle', { cx: 167, cy: 84, r: 4.5, fill: '#e11d48' });
+  const tx = (x, y, s, c) => { const e = add('text', { x, y, fill: c, 'font-size': 12.5, 'font-family': 'LXGW WenKai,serif', 'font-weight': 700 }); e.textContent = s; };
+  tx(278, 88, 'P (点火①加速)', '#b45309');
+  tx(62, 88, 'Q (点火②加速)', '#e11d48');
+  tx(235, 162, 'vII,P > vI > vIII > vII,Q', '#1f3a6e');
+}
+
+function syncUI() {
+  const r1 = state.r1, r2 = Math.max(r1 + 0.4, state.r2);
+  state.r2 = r2;
+  const a = (r1 + r2) / 2;
+  const T1 = 2 * Math.PI * Math.sqrt(r1 ** 3 / MU);
+  const TE = 2 * Math.PI * Math.sqrt(a ** 3 / MU);
+  const T2 = 2 * Math.PI * Math.sqrt(r2 ** 3 / MU);
+  $('outR1').textContent = r1.toFixed(2);
+  $('outR2').textContent = r2.toFixed(2);
+  $('st-semi').textContent = a.toFixed(2);
+  $('st-tratio').textContent = `1 : ${(TE / T1).toFixed(2)} : ${(T2 / T1).toFixed(2)}`;
+  $('st-vpq').textContent = `${(r2 / r1).toFixed(2)} : 1`;
+  $('tip-orb').innerHTML = `低轨 I 速度 <b>${Math.sqrt(MU / r1).toFixed(2)}</b> ＞ 高轨 III 速度 <b>${Math.sqrt(MU / r2).toFixed(2)}</b>；周期比 T₃/T₁ = <b>${(T2 / T1).toFixed(2)}</b>`;
+  $('tip-kep').innerHTML = `椭圆半长轴 a = <b>${a.toFixed(2)}</b>，单程转移时间 T<sub>II</sub>/2 = <b>${(TE / 2).toFixed(2)}</b>`;
+  rebuildOrbits();
+}
+
+function applyPreset(key) {
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+  state.mode = key;
+  if (key === 'low') { state.phase = 'I'; showToast('低圆轨 I：半径小，线速度大、周期短'); }
+  else if (key === 'high') { state.phase = 'III'; showToast('高圆轨 III：半径大，线速度小、周期长'); }
+  else if (key === 'chase') { state.phase = 'chase'; showToast('同向绕行追及：低轨内圈卫星周期短，追及外圈高轨卫星'); }
+  else { state.phase = 'I'; state.theta = 0; showToast('霍曼转移：点击「立即下一阶段点火」切换 I → II → III'); }
+  syncUI();
+}
+
+$('btnBurn').addEventListener('click', () => {
+  if (state.phase === 'I') { state.phase = 'II'; state.theta = 0; showToast('🔥 近地点 P 点火加速！切入霍曼转移椭圆 II'); }
+  else if (state.phase === 'II') { state.phase = 'III'; state.theta = Math.PI; showToast('🔥 远地点 Q 点火加速！进入高圆轨 III'); }
+  else { state.phase = 'I'; state.theta = 0; showToast('↺ 返回低圆轨 I'); }
+});
+
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+$('slR1').addEventListener('input', e => { state.r1 = +e.target.value; syncUI(); });
+$('slR2').addEventListener('input', e => { state.r2 = +e.target.value; syncUI(); });
+$('btnPlay').addEventListener('click', () => { state.play = !state.play; $('btnPlay').textContent = state.play ? '⏸ 暂停' : '▶ 播放'; });
+$('btnLbl').addEventListener('click', e => { state.showLbl = !state.showLbl; e.target.classList.toggle('on', state.showLbl); });
+$('btnCam').addEventListener('click', () => { camera.position.set(0, 7.6, 5.2); controls.target.set(0, 0, 0); });
+
+const binding = $('binding');
+for (let i = 0; i < 42; i++) binding.appendChild(Object.assign(document.createElement('div'), { className: 'ring' }));
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  renderer.setSize(r.width, r.height); lblRenderer.setSize(r.width, r.height);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const r1 = state.r1, r2 = state.r2, a = (r1 + r2) / 2, e = (r2 - r1) / (r1 + r2);
+  let r = r1, v = Math.sqrt(MU / r1), orbitName = '低圆轨 I';
+
+  satChaser.visible = state.phase === 'chase';
+  if (state.phase === 'chase') {
+    if (state.play) state.chaseT += dt;
+    const w1 = Math.sqrt(MU / (r1 ** 3)) * 0.85, w2 = Math.sqrt(MU / (r2 ** 3)) * 0.85;
+    satChaser.position.set(r1 * Math.cos(w1 * state.chaseT), 0, r1 * Math.sin(w1 * state.chaseT));
+    sat.position.set(r2 * Math.cos(w2 * state.chaseT), 0, r2 * Math.sin(w2 * state.chaseT));
+    r = r2; v = Math.sqrt(MU / r2); orbitName = '高低轨追及';
+  } else if (state.phase === 'I') {
+    if (state.play) state.theta += Math.sqrt(MU / (r1 ** 3)) * dt * 0.7;
+    sat.position.set(r1 * Math.cos(state.theta), 0, r1 * Math.sin(state.theta));
+    r = r1; v = Math.sqrt(MU / r1); orbitName = '低圆轨 I';
+  } else if (state.phase === 'II') {
+    r = a * (1 - e * e) / (1 + e * Math.cos(state.theta));
+    if (state.play) {
+      const h = Math.sqrt(MU * a * (1 - e * e));
+      state.theta += (h / (r * r)) * dt * 0.7;
+      if (state.theta >= Math.PI && state.mode === 'transfer') {
+        state.phase = 'III'; state.theta = Math.PI;
+        showToast('到达远地点 Q！再次加速进入高圆轨 III');
+      }
+    }
+    v = Math.sqrt(MU * (2 / r - 1 / a));
+    sat.position.set(r * Math.cos(state.theta), 0, r * Math.sin(state.theta));
+    orbitName = '霍曼转移椭圆 II';
+  } else {
+    if (state.play) state.theta += Math.sqrt(MU / (r2 ** 3)) * dt * 0.7;
+    sat.position.set(r2 * Math.cos(state.theta), 0, r2 * Math.sin(state.theta));
+    r = r2; v = Math.sqrt(MU / r2); orbitName = '高圆轨 III';
+  }
+
+  sat.rotation.y = -state.theta;
+  satChaser.rotation.y = -(Math.sqrt(MU / (r1 ** 3)) * state.chaseT);
+  lblSat.position.copy(sat.position).add(new THREE.Vector3(0, 0.34, 0));
+  lblSat.visible = state.showLbl; lblP.visible = state.showLbl; lblQ.visible = state.showLbl;
+  const acc = MU / (r * r);
+  $('readout').innerHTML = `轨道 <b>${orbitName}</b><br>半径 r = <b>${r.toFixed(2)}</b> ｜ 速度 v = <b>${v.toFixed(2)}</b><br>加速度 a = GM/r² = <b>${acc.toFixed(2)}</b>`;
+  $('st-orb').textContent = orbitName;
+  $('st-r').textContent = r.toFixed(2);
+  $('st-v').textContent = v.toFixed(2);
+  $('st-a').textContent = acc.toFixed(2);
+  $('st-status').textContent = state.phase === 'II' ? '近快远慢（开普勒面积律）' : '匀速圆周绕行中';
+
+  controls.update();
+  renderer.render(scene, camera);
+  lblRenderer.render(scene, camera);
+}
+
+syncUI();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

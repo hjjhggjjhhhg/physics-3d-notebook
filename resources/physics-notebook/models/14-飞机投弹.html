@@ -199,8 +199,19 @@ table.cmp th{background:rgba(255,235,160,.48);color:#1a2233}
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
+<script>
+window.NB_PAGES = [
+  { title: '惯性同速与提前', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '匀速连投 1:3:5', sections: ['s3'] },
+  { title: '变速投弹 a≠0',   sections: ['s4'], foldTables: true },
+  { title: '例题与易错',     sections: ['s5', 's6'] }
+];
+</script>
 <link rel="stylesheet" href="../shared/notebook-ux.css">
 <script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
 </head>
 <body>
 <div id="app">
@@ -281,8 +292,8 @@ table.cmp th{background:rgba(255,235,160,.48);color:#1a2233}
   <section id="notebook">
     <div class="paper">
       <div class="head">
-        <h1>飞机投弹<span>平抛运动 · 惯性与参考系经典</span></h1>
-        <div class="date">No. 05<br>2026.12.19 周六</div>
+        <h1>飞机投弹<span>必修第二册 · 平抛运动 · 惯性与参考系经典</span></h1>
+        <div class="date">No. 14<br>必修第二册</div>
       </div>
       <div class="toc">目录：<a href="#s1">①为何同速</a><a href="#s2">②提前投弹公式</a><a href="#s3">③匀速连投(1:3:5)</a><a href="#s4">④变速投弹(a≠0)</a><a href="#s5">⑤例题</a><a href="#s6">⑥易错</a></div>
 
@@ -550,6 +561,7 @@ const ground = new THREE.Mesh(
 );
 ground.position.set(0, 0, 0); ground.receiveShadow = true;
 scene.add(ground);
+window.NB_ASSETS?.applyTex(THREE, ground, 'TEX-GRASS-LAWN', { repeat: [120, 54], tint: '#e8f5dc', roughness: 0.96 });
 
 // 靶场浅灰中轴带 + 50m 白色测距标线
 function makeRangeTex() {
@@ -691,6 +703,11 @@ function makePlane() {
   rack.position.set(0, -2.0, 0);
 
   g.add(fuse, nose, tailCone, stripe, canopy, wing, hTail, vTail, prop, rack);
+  if (window.NB_ASSETS?.makePropCard) {
+    g.children.forEach(c => { c.visible = false; });
+    const pCard = window.NB_ASSETS.makePropCard(THREE, 'PROP-PLANE-BOMB', { width: 27, anchorY: 'center', offset: [0, 3.0, 0] });
+    g.add(pCard);
+  }
   g.userData.prop = prop;
   return g;
 }

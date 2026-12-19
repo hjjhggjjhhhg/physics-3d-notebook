@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>竖直面圆周 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cfe8f7}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);border:2px solid currentColor;white-space:nowrap}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.78);padding:2px 7px;border-radius:6px;white-space:nowrap}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.9);color:#234}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.72);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.82;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.6px;line-height:1.56;min-width:252px}
+.readout b{font-family:ui-monospace,Menlo,monospace;color:#ffe08a}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 12px;cursor:pointer;background:rgba(255,255,255,.88);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.chip.on{background:#ffd54a}
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;font-size:15px;font-weight:700;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.82);backdrop-filter:blur(10px);border-radius:15px;padding:9px 13px 10px;color:#eef4ff}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;cursor:pointer;background:rgba(255,255,255,.1);color:#e2eeff;white-space:nowrap}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}
+.sl{display:grid;grid-template-columns:82px 1fr 62px;align-items:center;gap:6px;font-size:12.6px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 13px var(--hand);border:none;border-radius:9px;padding:5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16.5px;line-height:1.72}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:29px;letter-spacing:2px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border:2px solid #1a2233;border-radius:50%;font-size:14px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.8deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.formula{margin:9px 0 9px 4px;padding:7px 14px;display:inline-block;background:rgba(255,255,255,.64);font-size:16.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:8px 0;padding:7px 12px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.65);font-size:14.5px}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:6px 0 4px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 6px}
+.demo{font:700 14px var(--hand);color:var(--ink);background:rgba(255,255,255,.82);cursor:pointer;margin:5px 6px 2px 0;border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 11px}
+.demo:hover{background:#ffe680}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:18px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px;background:rgba(255,255,255,.65)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:20px 13px 11px;transform:rotate(1deg);box-shadow:0 10px 18px -8px rgba(0,0,0,.32);font-size:14.2px;line-height:1.5}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;text-align:right;white-space:nowrap}
+.status{margin-top:7px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.7);border:1.5px dashed #a08c2a}
+.sticky2{margin-top:18px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '轻绳与轻杆对比', sections: ['s1'], foldTables: true },
+  { title: '水流星 6mg 差', sections: ['s2'] },
+  { title: '拱桥与脱轨', sections: ['s3'] },
+  { title: '例题与易错', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl"><div class="hud-card">
+      <div class="hud-title">竖直面圆周<small>轻绳 · 轻杆/管道 · 拱桥</small></div>
+      <div class="legend">
+        <span><i style="background:#ff7a1a"></i>绳拉力/杆弹力</span>
+        <span><i style="background:#e11d48"></i>重力 mg</span>
+        <span><i style="background:#16a34a"></i>瞬时速度 v</span>
+      </div>
+      <div class="readout" id="readout"></div>
+    </div></div>
+    <div class="hud tr">
+      <button class="chip on" id="btnVec">矢量箭头 ✓</button>
+      <button class="chip on" id="btnLbl">标签 ✓</button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="rope_crit">① 轻绳刚好过顶 (√gR)</button>
+        <button class="pbtn" data-preset="rope_drop">② 轻绳脱轨斜抛</button>
+        <button class="pbtn" data-preset="rod_push">③ 轻杆过顶 · 向上托</button>
+        <button class="pbtn" data-preset="rod_pull">④ 轻杆过顶 · 向下拉</button>
+        <button class="pbtn" data-preset="bridge">⑤ 拱桥最高点失重</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span>底端速度 v₀</span><input id="slV0" type="range" min="2.0" max="11.0" step="0.1" value="8.9" style="--c:#16a34a"><output id="outV0"></output></label>
+        <label class="sl"><span>圆周半径 R</span><input id="slR" type="range" min="1.0" max="2.5" step="0.1" value="1.6" style="--c:#ff7a1a"><output id="outR"></output></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="btnPlay">⏸ 暂停</button>
+        <button class="btn" id="btnReset">↺ 重置</button>
+        <button class="btn" id="btnCam">🎥 复位视角</button>
+        <span style="margin-left:auto;font-size:12px;opacity:.82">m = 1 kg · g = 10 m/s²</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <aside id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>竖直面圆周运动 <span>必修第二册 · 临界模型</span></h1>
+        <div class="date">No. 17<br>必修第二册</div>
+      </div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>轻绳 vs 轻杆/管道：最高点临界</h2>
+            <p>竖直面圆周运动机械能守恒，但不同约束对最高点速度的要求截然不同：</p>
+            <table class="cmp">
+              <tr><th>模型</th><th>最高点约束</th><th>最小速度 v<sub>顶</sub></th><th>最低点最小速度 v<sub>底</sub></th></tr>
+              <tr><td>轻绳 / 光滑内轨</td><td>只能拉/压向下</td><td><b>√(gR)</b>（T=0）</td><td><b>√(5gR)</b></td></tr>
+              <tr><td>轻杆 / 光滑管道</td><td>可向上托也可向下拉</td><td><b>0</b>（N=mg 托）</td><td><b>√(4gR) = 2√(gR)</b></td></tr>
+              <tr><td>拱桥 / 球面外侧</td><td>只能向上托</td><td>最大 <b>√(gR)</b>（脱桥）</td><td>—</td></tr>
+            </table>
+            <svg class="fig" id="fig-cmp" viewBox="0 0 430 160"></svg>
+            <p class="cap">✎ 轻杆最高点分界：<i>v</i> = √(<i>gR</i>) 时弹力为零；小于它杆向上支持，大于它杆向下拉。</p>
+            <div class="tip" id="tip-crit"></div>
+            <button class="demo" data-preset="rope_crit">▶ 轻绳临界</button>
+            <button class="demo" data-preset="rod_push">▶ 轻杆向上托</button>
+            <button class="demo" data-preset="rod_pull">▶ 轻杆向下拉</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>水流星结论：最低点与最高点拉力差 6mg</h2>
+            <p>只要小球能完成完整圆周运动，无论最低点速度多大，最低点拉力 <i>T<sub>底</sub></i> 与最高点拉力 <i>T<sub>顶</sub></i> 之差恒为定值：</p>
+            <div class="formula key">
+              <div class="row">最低点：<i>T<sub>底</sub> − mg = mv<sub>底</sub>² / R</i></div>
+              <div class="row">最高点：<i>T<sub>顶</sub> + mg = mv<sub>顶</sub>² / R</i></div>
+              <div class="row">机械能守恒：<i>½mv<sub>底</sub>² = ½mv<sub>顶</sub>² + 2mgR</i></div>
+              <div class="row">联立得：<b>ΔT = T<sub>底</sub> − T<sub>顶</sub> = 6mg</b>（与 <i>R</i>、<i>v</i> 均无关！）</div>
+            </div>
+            <p><span class="redpen">口诀：绳轨最高根号gR，杆管为零最低二根；两极拉力差六倍重！</span></p>
+            <button class="demo" data-preset="rope_drop">▶ 演示：速度不足时脱轨斜抛</button>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>拱桥模型：完全失重与脱桥飞出</h2>
+            <p>汽车过凸形拱桥最高点时，合力向下提供向心力：</p>
+            <div class="formula key">
+              <div class="row"><i>mg − N = mv² / R</i> &nbsp;⇒&nbsp; <b>N = mg − mv² / R</b></div>
+            </div>
+            <ul class="pen">
+              <li>速度越大，支持力 <i>N</i> 越小，车处于<b>失重</b>状态；</li>
+              <li>当 <i>v = √(gR)</i> 时 <i>N = 0</i>，汽车<b>恰好脱离桥面做平抛运动</b>。</li>
+            </ul>
+            <svg class="fig" id="fig-bridge" viewBox="0 0 430 140"></svg>
+            <button class="demo" data-preset="bridge">▶ 演示：拱桥最高点</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>典型例题 &amp; 高频易错</h2>
+            <div class="ex">
+              <p class="q">例：长 <i>R</i> = 1.6 m 的轻绳拴着质量 <i>m</i> = 1 kg 的小球在竖直面做圆周运动，<i>g</i> = 10 m/s²。求刚好过最高点时的 v<sub>顶</sub>、v<sub>底</sub> 与 T<sub>底</sub>。</p>
+              <p class="ans">解：v<sub>顶</sub> = √(gR) = √16 = <b>4 m/s</b>；<br>
+              v<sub>底</sub> = √(5gR) = √80 ≈ <b>8.94 m/s</b>；<br>
+              由 ΔT = 6mg 且 T<sub>顶</sub> = 0，得 <b>T<sub>底</sub> = 6×1×10 = 60 N</b>。</p>
+            </div>
+            <ul class="check">
+              <li>轻绳未达 √(gR) 时认为小球能沿圆弧停在半空 → <em>T=0 后立即脱离圆周做斜抛运动</em></li>
+              <li>混淆轻杆“弹力为零”和“速度为零” → <em>v=√(gR) 弹力为零；v=0 弹力向上等于 mg</em></li>
+              <li>拱桥超速 √(gR) 后误判仍受支持力 → <em>路面不能拉车，N=0 后即平抛</em></li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时运动状态</h3>
+            <div class="kv">
+              <span>当前模型</span><b id="st-mode">轻绳</b>
+              <span>位置角 φ</span><b id="st-phi">0°</b>
+              <span>瞬时速度 v</span><b id="st-v">--</b>
+              <span>约束力 T/N</span><b id="st-f">--</b>
+              <span>ΔT = T底−T顶</span><b id="st-dt">60.0 N</b>
+            </div>
+            <div class="status" id="st-status">稳定圆周运动</div>
+          </div>
+          <div class="sticky sticky2">
+            <h3>🎯 临界速度</h3>
+            <div class="kv">
+              <span>√(gR)</span><b id="st-v1">--</b>
+              <span>√(4gR)</span><b id="st-v4">--</b>
+              <span>√(5gR)</span><b id="st-v5">--</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const G = 10, M = 1;
+const $ = id => document.getElementById(id);
+const state = { mode: 'rope', v0: 8.94, R: 1.6, play: true, showVec: true, showLbl: true, phi: 0, detached: false, proj: { x: 0, y: 0, vx: 0, vy: 0 } };
+
+const PRESETS = {
+  rope_crit: { mode: 'rope', v0: 8.95, R: 1.6, txt: '轻绳临界：v底 = √(5gR) = 8.94 m/s，最高点 T = 0，最低点 T = 6mg = 60 N' },
+  rope_drop: { mode: 'rope', v0: 7.4,  R: 1.6, txt: '速度不足：过水平位置后 T 降为 0，小球脱轨做斜抛！' },
+  rod_push:  { mode: 'rod',  v0: 8.2,  R: 1.6, txt: '轻杆低速过顶 (v顶 < √gR)：最高点杆提供向上的支持力！' },
+  rod_pull:  { mode: 'rod',  v0: 9.8,  R: 1.6, txt: '轻杆高速过顶 (v顶 > √gR)：最高点杆提供向下的拉力！' },
+  bridge:    { mode: 'bridge', v0: 4.0, R: 1.6, txt: '拱桥临界 v = √(gR)：支持力 N 恰好减为 0！' }
+};
+
+function showToast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+
+const lblRenderer = new CSS2DRenderer();
+lblRenderer.domElement.className = 'labels';
+stage.appendChild(lblRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#cfe8f7');
+window.addLabBackdrop?.(THREE, scene, { theme: 'sky', scale: 0.52, centerX: 0, wallZ: -2.2, floorY: -0.02, width: 15, height: 7.4, boardW: 6.8, boardH: 4.4, boardY: 2.6, boardStyle: 'circle', label: 'PHYSICS LAB · 竖直面圆周演示板', addFloor: true });
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(0, 2.2, 7.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 1.9, 0);
+
+scene.add(new THREE.HemisphereLight('#ffffff', '#94b8d7', 0.95));
+const dl = new THREE.DirectionalLight('#fff8eb', 1.1);
+dl.position.set(5, 9, 6);
+scene.add(dl);
+scene.add(new THREE.GridHelper(20, 20, '#9ab8d3', '#c2d7ea'));
+
+function makeArrow(color) {
+  const a = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, color, 0.22, 0.11);
+  scene.add(a); return a;
+}
+function makeLabel(text, cls = 'vlabel', color = '#1f3a6e') {
+  const d = document.createElement('div'); d.className = cls; d.style.color = color; d.textContent = text;
+  const obj = new CSS2DObject(d); scene.add(obj); return obj;
+}
+const vecF = makeArrow(0xff7a1a), vecG = makeArrow(0xe11d48), vecV = makeArrow(0x16a34a);
+const lblF = makeLabel('T', 'vlabel', '#ff7a1a'), lblG = makeLabel('mg', 'vlabel', '#e11d48'), lblV = makeLabel('v', 'vlabel', '#16a34a');
+
+const orbitRing = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.025, 8, 64), new THREE.MeshBasicMaterial({ color: '#475569', transparent: true, opacity: 0.5 }));
+scene.add(orbitRing);
+const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), new THREE.MeshStandardMaterial({ color: '#334155' }));
+scene.add(pivot);
+const bob = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 24), new THREE.MeshStandardMaterial({ color: '#1e88e5', roughness: 0.3 }));
+scene.add(bob);
+const rodGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const rodLine = new THREE.Line(rodGeo, new THREE.LineBasicMaterial({ color: '#1e293b' }));
+scene.add(rodLine);
+
+const bridgeArch = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.12, 10, 40, Math.PI), new THREE.MeshStandardMaterial({ color: '#cbd5e1' }));
+window.NB_ASSETS?.applyTex(THREE, pivot, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#cbd5e1', metalness: 0.5, roughness: 0.3 });
+window.NB_ASSETS?.applyPropTex(THREE, bridgeArch, 'PROP-ARCH-BRIDGE', { repeat: [7, 1], tint: '#ffffff', roughness: 0.82 });
+window.NB_SPRITES?.attachFace(THREE, bob, 'ball-mech', 'happy', { size: 0.34, offset: [0, 0, 0.21], billboard: true });
+scene.add(bridgeArch);
+
+function setVec(arr, lbl, origin, dir, len, show) {
+  const active = show && len > 0.05;
+  arr.visible = active; lbl.visible = active && state.showLbl;
+  if (!active) return;
+  const n = dir.clone().normalize();
+  arr.position.copy(origin); arr.setDirection(n); arr.setLength(len, Math.min(0.22, len * 0.32), Math.min(0.11, len * 0.18));
+  lbl.position.copy(origin).addScaledVector(n, len + 0.18);
+}
+
+/* ---------- rough.js 图 ---------- */
+let roughLib = null;
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawFigs(); }).catch(() => drawFigs());
+
+function pen(svg, seed = 9) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const NS = 'http://www.w3.org/2000/svg';
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 1.0, bowing: 0.6, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: o.c || '#1f3a6e', strokeWidth: o.w || 1.8, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: o.c || '#1f3a6e', 'stroke-width': o.w || 1.8 });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 7, a = Math.atan2(y2 - y1, x2 - x1);
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.3 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    path(d, o = {}) { return plain('path', { d, fill: 'none', stroke: o.c || '#1f3a6e', 'stroke-width': o.w || 2.2 }); },
+    text(x, y, s, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 12.5, 'font-family': 'LXGW WenKai,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.textContent = s; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawFigs() {
+  const p = pen($('fig-cmp'), 31); p.clear();
+  // 轻绳
+  p.circle(105, 84, 52, { c: '#64748b', w: 1.5 });
+  p.circle(105, 32, 7, { c: '#e11d48', fill: '#fecdd3' });
+  p.arrow(105, 32, 105, 62, { c: '#e11d48', w: 2 });
+  p.text(105, 152, '轻绳：v顶 ≥ √(gR)', { a: 'middle', c: '#d6336c', b: true });
+  p.text(105, 20, 'T ≥ 0', { a: 'middle', c: '#ff7a1a', b: true });
+  // 轻杆
+  p.circle(315, 84, 52, { c: '#475569', w: 2.2 });
+  p.circle(315, 32, 7, { c: '#1e88e5', fill: '#bfdbfe' });
+  p.arrow(315, 32, 315, 8, { c: '#16a34a', w: 2 });
+  p.arrow(315, 32, 315, 58, { c: '#e11d48', w: 2 });
+  p.text(315, 152, '轻杆：v顶 ≥ 0', { a: 'middle', c: '#1e88e5', b: true });
+  p.text(350, 18, 'N 可向上托', { c: '#16a34a', b: true, s: 11.5 });
+
+  const b = pen($('fig-bridge'), 37); b.clear();
+  b.path('M45,120 Q215,10 385,120', { c: '#475569', w: 3 });
+  b.circle(215, 56, 8, { c: '#ff7a1a', fill: '#fed7aa' });
+  b.arrow(215, 56, 215, 108, { c: '#e11d48', w: 2.2 });
+  b.arrow(215, 56, 215, 26, { c: '#ff7a1a', w: 2.1 });
+  b.text(228, 104, 'mg', { c: '#e11d48', b: true });
+  b.text(228, 30, 'N = mg − mv²/R', { c: '#ff7a1a', b: true });
+  b.text(215, 132, 'v = √(gR) 时 N = 0 脱桥平抛', { a: 'middle', c: '#d6336c', b: true });
+}
+
+function resetSim() {
+  state.phi = state.mode === 'bridge' ? Math.PI * 0.28 : 0;
+  state.detached = false;
+  state.landed = false;
+  state.play = true;
+  $('btnPlay').textContent = '⏸ 暂停';
+  syncUI();
+}
+
+function syncUI() {
+  const R = state.R;
+  const v1 = Math.sqrt(G * R), v4 = Math.sqrt(4 * G * R), v5 = Math.sqrt(5 * G * R);
+  $('outV0').textContent = state.v0.toFixed(1) + ' m/s';
+  $('outR').textContent = R.toFixed(1) + ' m';
+  $('st-v1').textContent = v1.toFixed(2) + ' m/s';
+  $('st-v4').textContent = v4.toFixed(2) + ' m/s';
+  $('st-v5').textContent = v5.toFixed(2) + ' m/s';
+  $('st-mode').textContent = state.mode === 'rope' ? '轻绳' : (state.mode === 'rod' ? '轻杆' : '拱桥');
+  $('st-dt').textContent = (6 * M * G).toFixed(1) + ' N';
+  $('tip-crit').innerHTML = `当前 <i>R</i> = <b>${R.toFixed(1)} m</b> ⇒ √(gR) = <b>${v1.toFixed(2)}</b>，√(4gR) = <b>${v4.toFixed(2)}</b>，√(5gR) = <b>${v5.toFixed(2)} m/s</b>`;
+}
+
+function applyPreset(key) {
+  const p = PRESETS[key]; if (!p) return;
+  state.mode = p.mode; state.v0 = p.v0; state.R = p.R;
+  $('slV0').value = p.v0; $('slR').value = p.R;
+  state.play = true; $('btnPlay').textContent = '⏸ 暂停';
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+  showToast(p.txt);
+  resetSim();
+}
+
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+$('slV0').addEventListener('input', e => { state.v0 = +e.target.value; resetSim(); });
+$('slR').addEventListener('input', e => { state.R = +e.target.value; resetSim(); });
+$('btnPlay').addEventListener('click', () => { if (state.landed) { resetSim(); return; } state.play = !state.play; $('btnPlay').textContent = state.play ? '⏸ 暂停' : '▶ 播放'; });
+$('btnReset').addEventListener('click', resetSim);
+$('btnVec').addEventListener('click', e => { state.showVec = !state.showVec; e.target.classList.toggle('on', state.showVec); e.target.textContent = state.showVec ? '矢量箭头 ✓' : '矢量箭头'; });
+$('btnLbl').addEventListener('click', e => { state.showLbl = !state.showLbl; e.target.classList.toggle('on', state.showLbl); e.target.textContent = state.showLbl ? '标签 ✓' : '标签'; });
+$('btnCam').addEventListener('click', () => { camera.position.set(0, 2.2, 7.6); controls.target.set(0, 1.9, 0); });
+
+const binding = $('binding');
+for (let i = 0; i < 42; i++) binding.appendChild(Object.assign(document.createElement('div'), { className: 'ring' }));
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  renderer.setSize(r.width, r.height); lblRenderer.setSize(r.width, r.height);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const R = state.R, cy = R + 0.5;
+  orbitRing.visible = state.mode !== 'bridge';
+  rodLine.visible = state.mode !== 'bridge' && !state.detached;
+  pivot.visible = state.mode !== 'bridge';
+  bridgeArch.visible = state.mode === 'bridge';
+  orbitRing.position.set(0, cy, -0.22);
+  orbitRing.scale.setScalar(R / 1.6);
+  pivot.position.set(0, cy, 0);
+  bridgeArch.position.set(0, 0.25, 0);
+  bridgeArch.scale.setScalar(R / 1.6);
+
+  if (state.mode === 'bridge') {
+    const rSurface = R + 0.12 * (R / 1.6) + 0.18;
+    const vCrit = Math.sqrt(G * R);
+    if (!state.detached) {
+      if (state.play) {
+        state.phi += dt * 0.65;
+        // 到达桥顶且 v >= √gR 时，支持力 N 降为 0，真实水平平抛脱桥飞出！
+        if (state.v0 >= vCrit - 0.02 && state.phi >= Math.PI * 0.5) {
+          state.phi = Math.PI * 0.5;
+          state.detached = true;
+          state.proj = { x: 0, y: 0.25 + rSurface, vx: state.v0, vy: 0 };
+          showToast('🚀 v ≥ √(gR)，支持力 N=0，从桥顶水平平抛飞出！');
+        } else if (state.phi > Math.PI * 0.88) {
+          state.phi = Math.PI * 0.12;
+        }
+      }
+      const x = rSurface * Math.cos(Math.PI - state.phi);
+      const y = 0.25 + rSurface * Math.sin(Math.PI - state.phi);
+      bob.position.set(x, y, 0);
+      const N = Math.max(0, M * G * Math.sin(state.phi) - M * state.v0 * state.v0 / R);
+      lblF.element.textContent = N > 0.1 ? 'N' : 'N=0!';
+      setVec(vecG, lblG, bob.position, new THREE.Vector3(0, -1, 0), 0.9, state.showVec);
+      setVec(vecF, lblF, bob.position, new THREE.Vector3(x, y - 0.25, 0), Math.min(1.1, N * 0.08), state.showVec);
+      setVec(vecV, lblV, bob.position, new THREE.Vector3(Math.sin(state.phi), -Math.cos(state.phi), 0), 0.85, state.showVec);
+      $('readout').innerHTML = `模式 <b>拱桥</b> ｜ 速度 v = <b>${state.v0.toFixed(1)} m/s</b>（临界 √gR = <b>${vCrit.toFixed(2)}</b>）<br>支持力 N = <b>${N.toFixed(1)} N</b>（${N <= 0.1 ? '临界失重!' : '失重'}）`;
+      $('st-v').textContent = state.v0.toFixed(2) + ' m/s';
+      $('st-f').textContent = N.toFixed(1) + ' N';
+      $('st-phi').textContent = (state.phi * 180 / Math.PI).toFixed(0) + '°';
+      $('st-status').textContent = N <= 0.1 ? 'N = 0，即将脱桥飞出！' : '桥面失重行驶中';
+    } else {
+      if (state.play && !state.landed) {
+        state.proj.x += state.proj.vx * dt * 0.45;
+        state.proj.y += state.proj.vy * dt * 0.45;
+        state.proj.vy -= G * dt * 0.45;
+        if (state.proj.y <= 0.18) {
+          state.proj.y = 0.18;
+          state.proj.vx = 0; state.proj.vy = 0;
+          state.landed = true; state.play = false;
+          $('btnPlay').textContent = '▶ 重播';
+        }
+      }
+      bob.position.set(state.proj.x, state.proj.y, 0);
+      const sp = Math.hypot(state.proj.vx, state.proj.vy);
+      setVec(vecF, lblF, bob.position, new THREE.Vector3(0, 1, 0), 0, false);
+      setVec(vecG, lblG, bob.position, new THREE.Vector3(0, -1, 0), 0.9, state.showVec);
+      setVec(vecV, lblV, bob.position, new THREE.Vector3(state.proj.vx || 1, state.proj.vy, 0), sp > 0.1 ? 0.85 : 0, state.showVec && sp > 0.1);
+      $('readout').innerHTML = `模式 <b>拱桥脱桥平抛</b> ｜ 支持力 N = <b>0.0 N</b><br>${state.landed ? '已落地静止（点击重播）' : `平抛飞行中 v = <b>${sp.toFixed(2)} m/s</b>`}`;
+      $('st-v').textContent = sp.toFixed(2) + ' m/s';
+      $('st-f').textContent = '0.0 N';
+      $('st-status').textContent = state.landed ? '已落地停稳' : '已脱桥 · 平抛飞行中！';
+    }
+  } else {
+    const h = R * (1 - Math.cos(state.phi));
+    const v2 = state.v0 * state.v0 - 2 * G * h;
+    if (state.play && !state.detached) {
+      if (v2 <= 0.05 && state.mode === 'rod') {
+        state.phi = Math.acos(Math.max(-1, 1 - state.v0 * state.v0 / (2 * G * R)));
+        state.v0 = -Math.abs(state.v0);
+      } else {
+        const w = Math.sqrt(Math.max(0.2, v2)) / R;
+        state.phi += w * dt * 0.45;
+        if (state.phi > Math.PI * 2) state.phi -= Math.PI * 2;
+      }
+    }
+    const v = Math.sqrt(Math.max(0, v2));
+    const T = M * v2 / R + M * G * Math.cos(state.phi);
+    if (state.mode === 'rope' && T < 0 && Math.cos(state.phi) < 0 && !state.detached) {
+      state.detached = true;
+      const x = R * Math.sin(state.phi), y = cy - R * Math.cos(state.phi);
+      state.proj = { x, y, vx: v * Math.cos(state.phi), vy: v * Math.sin(state.phi) };
+      showToast('轻绳松弛 T = 0，小球脱轨斜抛！');
+    }
+
+    if (state.detached) {
+      if (state.play) {
+        state.proj.x += state.proj.vx * dt * 0.45;
+        state.proj.y += state.proj.vy * dt * 0.45;
+        state.proj.vy -= G * dt * 0.45;
+        if (state.proj.y <= 0.18) {
+          state.proj.y = 0.18; state.proj.vx = 0; state.proj.vy = 0;
+          state.landed = true; state.play = false;
+          $('btnPlay').textContent = '▶ 重播';
+        }
+      }
+      bob.position.set(state.proj.x, state.proj.y, 0);
+      const sp = Math.hypot(state.proj.vx, state.proj.vy);
+      setVec(vecF, lblF, bob.position, new THREE.Vector3(0, 1, 0), 0, false);
+      setVec(vecG, lblG, bob.position, new THREE.Vector3(0, -1, 0), 0.9, state.showVec);
+      setVec(vecV, lblV, bob.position, new THREE.Vector3(state.proj.vx || 1, state.proj.vy, 0), sp > 0.1 ? 0.85 : 0, state.showVec && sp > 0.1);
+      $('st-status').textContent = state.landed ? '已落地停稳（点击重播）' : '已脱轨 · 斜抛运动中';
+    } else {
+      const x = R * Math.sin(state.phi), y = cy - R * Math.cos(state.phi);
+      bob.position.set(x, y, 0);
+      const pC = new THREE.Vector3(0, cy, 0), dR = bob.position.clone().sub(pC).normalize();
+      rodGeo.setFromPoints([pC.clone().addScaledVector(dR, 0.08), bob.position.clone().addScaledVector(dR, -0.18)]);
+      const inDir = new THREE.Vector3(-x, cy - y, 0).normalize();
+      const fDir = T >= 0 ? inDir : inDir.clone().negate();
+      lblF.element.textContent = state.mode === 'rope' ? 'T' : (T >= 0 ? 'N拉' : 'N托');
+      setVec(vecF, lblF, bob.position, fDir, Math.min(1.5, Math.abs(T) * 0.028), state.showVec);
+      setVec(vecG, lblG, bob.position, new THREE.Vector3(0, -1, 0), 0.85, state.showVec);
+      setVec(vecV, lblV, bob.position, new THREE.Vector3(Math.cos(state.phi), Math.sin(state.phi), 0), Math.min(1.3, v * 0.14), state.showVec);
+      $('readout').innerHTML = `模式 <b>${state.mode === 'rope' ? '轻绳' : '轻杆'}</b> ｜ φ = <b>${(state.phi * 180 / Math.PI).toFixed(0)}°</b> ｜ v = <b>${v.toFixed(2)} m/s</b><br>约束力 = <b>${T.toFixed(1)} N</b>（${T >= 0 ? '拉向圆心' : '向上支持!'}）<br>最低与最高拉力差 ΔT = <b>6mg = ${(6 * M * G).toFixed(0)} N</b>`;
+      $('st-v').textContent = v.toFixed(2) + ' m/s';
+      $('st-f').textContent = `${T.toFixed(1)} N`;
+      $('st-phi').textContent = (state.phi * 180 / Math.PI).toFixed(0) + '°';
+      $('st-status').textContent = T >= 0 ? '约束提供拉力（指向圆心）' : '轻杆提供向外支持力！';
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  lblRenderer.render(scene, camera);
+}
+
+drawFigs();
+syncUI();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

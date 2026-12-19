@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自由落体与竖直上抛 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cce6fa;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+/* 3D 标签修饰类一律加 p- 前缀，绝不用 .red 以免与笔记本 .red 冲突 */
+.plabel{font:700 12.2px var(--hand);color:#fff;background:rgba(20,30,50,.8);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 195px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.55;min-width:248px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.4px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.9);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:15px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12.4px;font-weight:400;color:#475569;margin-top:3px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.8px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px}
+.sl{display:grid;grid-template-columns:64px 1fr 52px;align-items:center;gap:5px;font-size:12.2px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.5px}
+.panrow{display:grid;grid-template-columns:84px 1fr 52px;align-items:center;gap:6px;margin-top:5px;padding-top:5px;
+  border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:#cbd5e1}
+.panrow output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#93c5fd;font-size:11.5px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
+.btn{font:700 12.5px var(--hand);border:none;border-radius:9px;padding:4.5px 10px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.on{background:#16a34a}
+.tog{display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:3.5px 8px;border-radius:8px;
+  background:rgba(255,255,255,.1);user-select:none}
+.tog input{accent-color:#f59e0b;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16px;line-height:1.7}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:28px;letter-spacing:1.5px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.68);font-size:16.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:2px 0}
+.note-aside{margin:5px 0 8px;padding:5px 10px;font-size:14.2px;color:var(--red);display:inline-block;border-left:3px solid var(--red);background:rgba(255,240,245,.7)}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.68);font-size:14.5px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.5px var(--hand);color:var(--ink);background:rgba(255,255,255,.84);cursor:pointer;margin:4px 5px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.8px;background:rgba(255,255,255,.68)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+/* 便利贴（自动收进每页顶部常驻折叠抽屉） */
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.8px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.8px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.72);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '落体与1:3:5滴水', sections: ['s1', 's2'] },
+  { title: '竖直上抛对称性', sections: ['s3'], foldTables: true },
+  { title: '双球空中相遇',   sections: ['s4'] },
+  { title: '例题与易错',     sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">自由落体与竖直上抛<small>必修一 · 匀变速直线运动</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>球 A（上抛/首发）</span>
+          <span><i style="background:var(--c2)"></i>球 B（下落/后发）</span>
+          <span><i style="background:var(--c3)"></i>等时水滴序列</span>
+          <span><i style="background:var(--aux)"></i>相遇高度 / 最高点</span>
+        </div>
+        <div class="readout">
+          时刻 t = <b id="r-t">0.00</b> s　重力加速度 g = <b id="r-g">10</b> m/s²<br>
+          A球：h<sub>A</sub> = <b id="r-ha">0.0</b> m, v<sub>A</sub> = <b id="r-va">20.0</b> m/s<br>
+          B球：h<sub>B</sub> = <b id="r-hb">40.0</b> m, v<sub>B</sub> = <b id="r-vb">0.0</b> m/s<br>
+          <span class="muted" id="r-info">点击播放观察运动对称性与空中相遇</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip" id="b-view">🎥 正视</button>
+      <label class="chip"><input type="checkbox" id="c-vec" checked> 显示速度矢量</label>
+      <label class="chip"><input type="checkbox" id="c-ghost" checked> 显示频闪残影</label>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 上抛下落相遇</button>
+        <button class="pbtn" data-preset="p2">② 最高点恰相遇</button>
+        <button class="pbtn" data-preset="p3">③ 上抛全过程对称</button>
+        <button class="pbtn" data-preset="p4">④ 屋檐等时滴水 1:3:5</button>
+        <button class="pbtn" data-preset="p5">⑤ 双球错时上抛</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">塔高 <b>H</b></span>
+          <input type="range" id="s-H" min="10" max="60" step="2" value="40" style="--c:#a855f7"><output id="o-H">40 m</output></label>
+        <label class="sl"><span class="nm">A初速 <b>v₀</b></span>
+          <input type="range" id="s-v0" min="0" max="35" step="1" value="20" style="--c:#ff7a1a"><output id="o-v0">20 m/s</output></label>
+        <label class="sl"><span class="nm">B延迟 <b>Δt</b></span>
+          <input type="range" id="s-dt" min="0" max="2.0" step="0.1" value="0" style="--c:#1e88e5"><output id="o-dt">0.0 s</output></label>
+        <label class="sl"><span class="nm">滴水间隔 <b>T</b></span>
+          <input type="range" id="s-T" min="0.2" max="1.0" step="0.1" value="0.5" style="--c:#16a34a"><output id="o-T">0.5 s</output></label>
+        <label class="sl"><span class="nm">倍速 <b>×</b></span>
+          <input type="range" id="s-spd" min="0.25" max="2" step="0.25" value="0.75" style="--c:#34d399"><output id="o-spd">0.75×</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+  <div id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>自由落体与竖直上抛<span>必修第一册 · 匀变速直线运动</span></h1>
+        <div class="date">No. 02<br>必修第一册</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>自由落体核心公式与推论</h2>
+            <p>初速度为 0、加速度恒为 g（向下）的匀加速直线运动，最常考<span class="hl">比例法</span>与<span class="hl">屋檐滴水</span>：</p>
+            <div class="formula key">
+              <div class="row">v = gt　　h = ½gt²　　v² = 2gh</div>
+            </div>
+            <ul class="pen">
+              <li><b>等时位移比</b>：第 1T、2T、3T、4T 内下落高度比为 <span class="circ">1 : 3 : 5 : 7</span>（屋檐同时在空中的相邻水滴间距！）。</li>
+              <li><b>逐差法</b>：相邻相等时间 T 内位移差恒为 <span class="circ">Δh = gT²</span>。</li>
+              <li><b>杆/窗通过时间</b>：长度 L 的杆通过高 h 的窗户，本质是两段下落时间差 t = t<sub>下</sub> − t<sub>上</sub>。</li>
+            </ul>
+            <button class="demo" data-preset="p4">▶ 演示：屋檐等时滴水 1:3:5:7</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>等时滴水与频闪图解</h2>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 165"></svg>
+            <p class="cap">图1　自由落体等时频闪间距 1:3:5:7 与竖直上抛双向对称</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>竖直上抛的「整体法」与「对称性」</h2>
+            <p>取向上为正方向，全过程（上升 + 下降）加速度恒为 <span class="red">a = −g</span>，可直接套用一条方程：</p>
+            <div class="formula">
+              <div class="row">v = v₀ − gt　　h = v₀t − ½gt²</div>
+            </div>
+            <table class="cmp">
+              <tr><th>物理量</th><th>公式</th><th>对称特征</th></tr>
+              <tr><td>上升时间</td><td>t<sub>上</sub> = v₀ / g</td><td>回落原处总时间 t<sub>总</sub> = 2v₀ / g</td></tr>
+              <tr><td>最大高度</td><td>H<sub>m</sub> = v₀² / (2g)</td><td>过同一点上下速度等大反向 v<sub>上</sub> = −v<sub>下</sub></td></tr>
+              <tr><td>时间多解</td><td>h = v₀t − ½gt²</td><td>h &gt; 0 时 t 有两正根：t₁(上升)、t₂(下降)</td></tr>
+            </table>
+            <button class="demo" data-preset="p3">▶ 演示：竖直上抛全程对称与残影</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>双球空中相遇的「相对匀速」秒杀法</h2>
+            <p>A 球从地面以 v₀ 竖直上抛，同时 B 球从高 H 处自由下落。由于两球加速度<b>完全相同（均为 g 向下）</b>，以 B 为参考系，A 相对 B 做<b>速度为 v₀ 的匀速直线运动</b>！</p>
+            <div class="formula key">
+              <div class="row">相遇时刻：t = H / v₀　　相遇高度：h = H − ½g(H/v₀)²</div>
+            </div>
+            <ul class="pen">
+              <li><b>空中能相遇条件</b>：t &lt; t<sub>A落地</sub> = 2v₀/g ⇒ <span class="circ">v₀ &gt; √(gH/2)</span>。</li>
+              <li><b>恰在 A 上升段相遇</b>：t &lt; v₀/g ⇒ <span class="circ">v₀ &gt; √(gH)</span>；若 v₀ = √(gH)，恰在最高点相遇！</li>
+              <li><b>下降段相遇</b>：√(gH/2) &lt; v₀ &lt; √(gH)。</li>
+            </ul>
+            <button class="demo" data-preset="p1">▶ 演示：上升段相遇</button>
+            <button class="demo" data-preset="p2">▶ 演示：最高点恰相遇</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>高考典型例题与易错清单</h2>
+            <div class="ex">
+              <div class="q">例：塔高 H = 40 m，B 球从塔顶自由下落，同时 A 球从地面以 v₀ = 20 m/s 竖直上抛（g = 10 m/s²）。求两球相遇时间及相遇时高度与速度。</div>
+              <div class="ans"><b>解：</b>相对速度 v<sub>相</sub> = 20 m/s，故相遇时刻 t = H / v₀ = 40 / 20 = <b>2.0 s</b>。<br>
+              此时 v<sub>A</sub> = 20 − 10×2 = <b>0 m/s</b>（恰在最高点！），高度 h = 40 − ½×10×2² = <b>20 m</b>，v<sub>B</sub> = −20 m/s。</div>
+            </div>
+            <ul class="check">
+              <li>忘记位移 h 的正负号：<em>竖直上抛落回抛出点下方时 h 取负值！</em></li>
+              <li>求「路程」直接代 h = v₀t − ½gt²：<em>路程必须分段，过最高点后 s = H<sub>m</sub> + (H<sub>m</sub> − h)！</em></li>
+              <li>误认为水滴刚脱离屋檐时速度不为 0：<em>滴水模型初速为 0，且把「多个水滴的瞬间位置」等效为「一个水滴的频闪照」。</em></li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时运动状态</h3>
+            <div class="kv">
+              <span>模式</span><b id="st-mode">双球相遇</b>
+              <span>相遇时刻</span><b id="st-tmeet">2.00 s</b>
+              <span>相遇高度</span><b id="st-hmeet">20.0 m</b>
+              <span>A 最高点</span><b id="st-hmax">20.0 m</b>
+            </div>
+            <div class="status" id="st-msg">恰在最高点相遇！</div>
+            <svg id="live-svg" viewBox="0 0 210 115"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 考场速算口诀</h3>
+            <p>自由落体 1·3·5，上抛全程 −g 控；<br>双球同时空中飞，<b>相对匀速 H 除 v₀</b>！</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const g = 10;
+let roughLib = null;
+
+const P = { mode: 'meet', H: 40, v0: 20, dt: 0, T: 0.5, spd: 0.75 };
+let simT = 0, playing = false, toastTimer = null, metShown = false;
+
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdbeafe);
+scene.fog = new THREE.Fog(0xdbeafe, 65, 160);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
+camera.position.set(16, 15, 36);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+stage.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 12, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.95));
+const dirL = new THREE.DirectionalLight(0xffffff, 1.0);
+dirL.position.set(15, 35, 22);
+dirL.castShadow = true;
+scene.add(dirL);
+
+// 地面与标尺塔（1m = 0.5 场景单位）
+const S = 0.5;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }));
+window.NB_ASSETS?.applyTex(THREE, ground, 'TEX-LAB-FLOOR', { repeat: [14, 14] });
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+const grid = new THREE.GridHelper(60, 30, 0x94a3b8, 0xcbd5e1);
+grid.position.y = 0.02;
+scene.add(grid);
+
+// 高塔结构
+const towerGroup = new THREE.Group();
+const towerBody = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1, 3.2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }));
+const towerRoof = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.35, 3.6), new THREE.MeshStandardMaterial({ color: 0xdbe4ef, roughness: 0.55 }));
+window.NB_ASSETS?.applyTex(THREE, towerBody, 'TEX-BRICK-WALL', { repeat: [1, 4], tint: '#e2e8f0' });
+window.NB_ASSETS?.applyTex(THREE, towerRoof, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#cbd5e1' });
+towerGroup.add(towerBody, towerRoof);
+towerGroup.position.set(-4.2, 0, 0);
+scene.add(towerGroup);
+
+// 标尺线与刻度
+const rulerGroup = new THREE.Group();
+scene.add(rulerGroup);
+
+function makeLabel(txt, cls='plabel') {
+  const div = document.createElement('div');
+  div.className = cls;
+  div.innerHTML = txt;
+  return new CSS2DObject(div);
+}
+
+// 球 A（橙色）、球 B（蓝色）
+const ballA = new THREE.Mesh(new THREE.SphereGeometry(0.65, 24, 24), new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.35, metalness: 0.1 }));
+ballA.castShadow = true;
+const ballB = new THREE.Mesh(new THREE.SphereGeometry(0.65, 24, 24), new THREE.MeshStandardMaterial({ color: 0x1e88e5, roughness: 0.35, metalness: 0.1 }));
+ballB.castShadow = true;
+scene.add(ballA, ballB);
+window.NB_SPRITES?.attachFace(THREE, ballA, 'ball-mech', 'rush', { size: 0.95, offset: [0, 0, 0.68], billboard: true });
+window.NB_SPRITES?.attachFace(THREE, ballB, 'ball-mech', 'happy', { size: 0.95, offset: [0, 0, 0.68], billboard: true });
+
+const lblA = makeLabel('A', 'vlabel'); lblA.element.style.color = '#ff7a1a'; ballA.add(lblA); lblA.position.set(1.4, 0, 0);
+const lblB = makeLabel('B', 'vlabel'); lblB.element.style.color = '#1e88e5'; ballB.add(lblB); lblB.position.set(-1.4, 0, 0);
+
+// 速度箭头
+const arrA = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 2, 0xff7a1a, 0.7, 0.4);
+const arrB = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 2, 0x1e88e5, 0.7, 0.4);
+scene.add(arrA, arrB);
+
+// 频闪残影与水滴组
+const ghostGroup = new THREE.Group();
+const dropGroup = new THREE.Group();
+scene.add(ghostGroup, dropGroup);
+
+// 相遇高度平面提示环
+const meetRing = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.35, 32), new THREE.MeshBasicMaterial({ color: 0x9333ea, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+meetRing.rotation.x = -Math.PI / 2;
+scene.add(meetRing);
+const meetLbl = makeLabel('相遇高度', 'plabel p-aux');
+meetRing.add(meetLbl);
+meetLbl.position.set(2.4, 0, 0);
+
+function rebuildTower() {
+  const hScene = P.H * S;
+  towerBody.scale.y = Math.max(0.5, hScene);
+  towerBody.position.y = hScene / 2;
+  towerRoof.position.set(0.45, hScene + 0.17, 0);
+  while (rulerGroup.children.length) rulerGroup.remove(rulerGroup.children[0]);
+  const mat = new THREE.LineBasicMaterial({ color: 0x64748b });
+  const pts = [new THREE.Vector3(-2.1, 0, 0), new THREE.Vector3(-2.1, hScene, 0)];
+  rulerGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+  for (let h = 0; h <= P.H; h += 10) {
+    const y = h * S;
+    rulerGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-2.4, y, 0), new THREE.Vector3(-1.8, y, 0)]), mat));
+    const tl = makeLabel(`${h}m`, 'plabel p-dim');
+    tl.position.set(-3.1, y, 0);
+    rulerGroup.add(tl);
+  }
+}
+
+function evalState(t) {
+  if (P.mode === 'drip') {
+    const drops = [];
+    const maxN = 10;
+    for (let k = 0; k < maxN; k++) {
+      const td = t - k * P.T;
+      if (td >= 0) {
+        const y = P.H - 0.5 * g * td * td;
+        if (y >= 0) drops.push({ k, td, h: y, v: -g * td });
+      }
+    }
+    return { drops, ha: 0, va: 0, hb: P.H, vb: 0 };
+  }
+  // A 球：地面竖直上抛
+  const tAland = (2 * P.v0) / g;
+  const ha = t <= tAland ? Math.max(0, P.v0 * t - 0.5 * g * t * t) : 0;
+  const va = t <= tAland ? P.v0 - g * t : 0;
+
+  // B 球：
+  let hb = P.H, vb = 0;
+  if (P.mode === 'throw2') {
+    // 错时双上抛
+    const tb = Math.max(0, t - P.dt);
+    const tBland = (2 * P.v0) / g;
+    hb = (t >= P.dt && tb <= tBland) ? Math.max(0, P.v0 * tb - 0.5 * g * tb * tb) : 0;
+    vb = (t >= P.dt && tb <= tBland) ? P.v0 - g * tb : 0;
+  } else if (P.mode === 'sym') {
+    hb = -10; vb = 0; // 隐藏 B 球
+  } else {
+    const tb = Math.max(0, t - P.dt);
+    hb = Math.max(0, P.H - 0.5 * g * tb * tb);
+    vb = hb > 0 && t >= P.dt ? -g * tb : 0;
+  }
+  return { ha, va, hb, vb, drops: [] };
+}
+
+function analyze() {
+  const hMax = (P.v0 * P.v0) / (2 * g);
+  let tMeet = null, hMeet = null, msg = '', tEnd = 5;
+  if (P.mode === 'drip') {
+    tEnd = Math.sqrt(2 * P.H / g) + 3 * P.T;
+    msg = `相邻水滴间距比 1:3:5:7，Δh = gT² = ${(g * P.T * P.T).toFixed(2)} m`;
+  } else if (P.mode === 'sym') {
+    tEnd = Math.max(2, (2 * P.v0) / g);
+    msg = `上升与下降完全对称，最高点 Hₘ = ${hMax.toFixed(1)} m，总时间 ${tEnd.toFixed(2)} s`;
+  } else if (P.mode === 'throw2') {
+    if (P.dt > 0 && P.dt < (2 * P.v0) / g) {
+      tMeet = P.v0 / g + P.dt / 2;
+      hMeet = P.v0 * tMeet - 0.5 * g * tMeet * tMeet;
+      msg = `错时相遇：t = ${tMeet.toFixed(2)} s，h = ${hMeet.toFixed(1)} m（A下B上）`;
+    } else {
+      msg = '延迟过大，A 已落地后 B 才抛出';
+    }
+    tEnd = (2 * P.v0) / g + P.dt;
+  } else {
+    // 自由下落 + 上抛相遇：v0*t - 0.5*g*t^2 = H - 0.5*g*(t - dt)^2
+    // => (v0 - g*dt)*t = H - 0.5*g*dt^2
+    const denom = P.v0 - g * P.dt;
+    if (denom > 0.01) {
+      const tm = (P.H - 0.5 * g * P.dt * P.dt) / denom;
+      if (tm >= P.dt && tm <= (2 * P.v0) / g) {
+        const hm = P.v0 * tm - 0.5 * g * tm * tm;
+        if (hm >= 0) { tMeet = tm; hMeet = hm; }
+      }
+    }
+    const tA = (2 * P.v0) / g;
+    const tB = P.dt + Math.sqrt(2 * P.H / g);
+    tEnd = Math.max(tA, tB, 2);
+    if (tMeet !== null) {
+      const vAm = P.v0 - g * tMeet;
+      if (Math.abs(vAm) < 0.6) msg = `恰在 A 最高点相遇！t = ${tMeet.toFixed(2)} s`;
+      else if (vAm > 0) msg = `在 A 上升段空中相遇（vₐ = +${vAm.toFixed(1)} m/s）`;
+      else msg = `在 A 下降段空中相遇（vₐ = ${vAm.toFixed(1)} m/s）`;
+    } else {
+      msg = `初速偏小（需 v₀ > ${Math.sqrt(g * P.H / 2).toFixed(1)} m/s），空中不相遇`;
+    }
+  }
+  return { hMax, tMeet, hMeet, msg, tEnd };
+}
+
+let an = analyze();
+
+function showToast(title, sub) {
+  const el = $('toast');
+  el.innerHTML = `${title}<small>${sub}</small>`;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function updateGhosts() {
+  while (ghostGroup.children.length) ghostGroup.remove(ghostGroup.children[0]);
+  if (!$('c-ghost').checked || P.mode === 'drip') return;
+  const step = 0.4;
+  const gMatA = new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.25 });
+  const gMatB = new THREE.MeshBasicMaterial({ color: 0x1e88e5, transparent: true, opacity: 0.25 });
+  const geo = new THREE.SphereGeometry(0.32, 12, 12);
+  for (let tt = 0; tt <= Math.min(simT, an.tEnd); tt += step) {
+    const st = evalState(tt);
+    const mA = new THREE.Mesh(geo, gMatA);
+    mA.position.set(P.mode === 'sym' ? 0 : 0.8, st.ha * S + 0.65, 0);
+    ghostGroup.add(mA);
+    if (P.mode !== 'sym') {
+      const mB = new THREE.Mesh(geo, gMatB);
+      mB.position.set(-0.8, st.hb * S + 0.65, 0);
+      ghostGroup.add(mB);
+    }
+  }
+}
+
+function drawStatic() {
+  const svg = $('fig-1');
+  svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const add = (tag, attrs, txt) => {
+    const el = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (txt) el.textContent = txt;
+    svg.appendChild(el);
+    return el;
+  };
+  // 左半：1:3:5 滴水
+  add('line', { x1: 60, y1: 18, x2: 60, y2: 148, stroke: '#1f3a6e', 'stroke-width': 2 });
+  const ys = [18, 26, 50, 90, 146];
+  const labels = ['0', '1h₀', '3h₀', '5h₀', '7h₀'];
+  ys.forEach((y, i) => {
+    add('circle', { cx: 60, cy: y, r: 5, fill: '#16a34a' });
+    if (i > 0) {
+      add('text', { x: 75, y: (ys[i - 1] + y) / 2 + 4, fill: '#16a34a', 'font-size': 12, 'font-weight': 700 }, labels[i]);
+    }
+  });
+  add('text', { x: 22, y: 160, fill: '#334155', 'font-size': 12 }, '屋檐等时滴水 1:3:5:7');
+
+  // 右半：竖直上抛对称
+  add('path', { d: 'M 260 142 Q 290 22 320 142', fill: 'none', stroke: '#ff7a1a', 'stroke-width': 2.5, 'stroke-dasharray': '5 4' });
+  add('line', { x1: 230, y1: 86, x2: 350, y2: 86, stroke: '#9333ea', 'stroke-width': 1.4, 'stroke-dasharray': '4 3' });
+  add('circle', { cx: 290, cy: 22, r: 4, fill: '#e11d48' });
+  add('text', { x: 298, y: 26, fill: '#e11d48', 'font-size': 12, 'font-weight': 700 }, 'v=0 最高点');
+  add('text', { x: 222, y: 80, fill: '#9333ea', 'font-size': 11.5 }, '↑ +v (t₁)');
+  add('text', { x: 324, y: 80, fill: '#9333ea', 'font-size': 11.5 }, '↓ −v (t₂)');
+  add('text', { x: 245, y: 160, fill: '#334155', 'font-size': 12 }, '同高度速度等大反向');
+}
+
+function drawLiveSVG() {
+  const svg = $('live-svg');
+  svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const add = (tag, attrs, txt) => {
+    const el = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    if (txt) el.textContent = txt;
+    svg.appendChild(el);
+  };
+  add('line', { x1: 26, y1: 100, x2: 198, y2: 100, stroke: '#475569', 'stroke-width': 1.5 });
+  add('line', { x1: 26, y1: 12, x2: 26, y2: 100, stroke: '#475569', 'stroke-width': 1.5 });
+  add('text', { x: 6, y: 18, fill: '#475569', 'font-size': 10 }, 'h');
+  add('text', { x: 190, y: 112, fill: '#475569', 'font-size': 10 }, 't');
+
+  const maxH = Math.max(P.H, an.hMax, 10);
+  const tMax = Math.max(an.tEnd, 1);
+  const px = t => 26 + (t / tMax) * 165;
+  const py = h => 100 - (Math.max(0, h) / maxH) * 82;
+
+  if (P.mode !== 'drip') {
+    let dA = '', dB = '';
+    for (let i = 0; i <= 50; i++) {
+      const t = (i / 50) * tMax;
+      const st = evalState(t);
+      dA += (i === 0 ? 'M' : 'L') + `${px(t).toFixed(1)},${py(st.ha).toFixed(1)} `;
+      if (P.mode !== 'sym') dB += (i === 0 ? 'M' : 'L') + `${px(t).toFixed(1)},${py(st.hb).toFixed(1)} `;
+    }
+    add('path', { d: dA, fill: 'none', stroke: '#ff7a1a', 'stroke-width': 2 });
+    if (dB) add('path', { d: dB, fill: 'none', stroke: '#1e88e5', 'stroke-width': 2 });
+    if (an.tMeet !== null) {
+      add('circle', { cx: px(an.tMeet), cy: py(an.hMeet), r: 3.5, fill: '#9333ea' });
+    }
+    add('line', { x1: px(simT), y1: 14, x2: px(simT), y2: 100, stroke: '#d6336c', 'stroke-width': 1.2, 'stroke-dasharray': '3 2' });
+  } else {
+    const st = evalState(simT);
+    st.drops.forEach((d, idx) => {
+      add('circle', { cx: 110, cy: py(d.h), r: 4, fill: '#16a34a' });
+      add('text', { x: 120, y: py(d.h) + 3, fill: '#166534', 'font-size': 9.5 }, `#${d.k + 1} (${d.h.toFixed(1)}m)`);
+    });
+  }
+}
+
+function syncScene() {
+  const st = evalState(simT);
+  const showVec = $('c-vec').checked;
+
+  while (dropGroup.children.length) dropGroup.remove(dropGroup.children[0]);
+
+  if (P.mode === 'drip') {
+    ballA.visible = false; ballB.visible = false;
+    arrA.visible = false; arrB.visible = false;
+    meetRing.visible = false;
+    const dGeo = new THREE.SphereGeometry(0.42, 16, 16);
+    const dMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.25 });
+    st.drops.forEach((d, i) => {
+      let m;
+      if (window.NB_ASSETS?.makePropSprite) {
+        m = window.NB_ASSETS.makePropSprite(THREE, 'PROP-WATERDROP', { height: 1.55, anchorY: 'bottom' });
+        m.position.set(0, d.h * S + 0.02, 0);
+      } else {
+        m = new THREE.Mesh(dGeo, dMat);
+        m.position.set(0, d.h * S + 0.42, 0);
+      }
+      dropGroup.add(m);
+      if (i > 0) {
+        const dh = st.drops[i - 1].h - d.h;
+        const lbl = makeLabel(`Δh=${Math.abs(dh).toFixed(1)}m`, 'plabel p-green');
+        lbl.position.set(2.2, ((st.drops[i - 1].h + d.h) / 2) * S, 0);
+        dropGroup.add(lbl);
+      }
+    });
+    $('r-ha').textContent = '—'; $('r-va').textContent = '—';
+    $('r-hb').textContent = `${st.drops.length} 滴在空`; $('r-vb').textContent = `T=${P.T.toFixed(1)}s`;
+  } else {
+    ballA.visible = true;
+    ballA.position.set(P.mode === 'sym' ? 0 : 0.8, st.ha * S + 0.65, 0);
+    ballB.visible = P.mode !== 'sym';
+    ballB.position.set(-0.8, st.hb * S + 0.65, 0);
+
+    arrA.visible = showVec && Math.abs(st.va) > 0.3;
+    if (arrA.visible) {
+      arrA.position.copy(ballA.position);
+      arrA.setDirection(new THREE.Vector3(0, st.va > 0 ? 1 : -1, 0));
+      arrA.setLength(Math.min(7, Math.abs(st.va) * 0.22), 0.6, 0.35);
+    }
+    arrB.visible = showVec && ballB.visible && Math.abs(st.vb) > 0.3;
+    if (arrB.visible) {
+      arrB.position.copy(ballB.position);
+      arrB.setDirection(new THREE.Vector3(0, st.vb > 0 ? 1 : -1, 0));
+      arrB.setLength(Math.min(7, Math.abs(st.vb) * 0.22), 0.6, 0.35);
+    }
+
+    if (an.tMeet !== null) {
+      meetRing.visible = true;
+      meetRing.position.set(0, an.hMeet * S + 0.65, 0);
+      meetLbl.element.textContent = `相遇 h=${an.hMeet.toFixed(1)}m (t=${an.tMeet.toFixed(2)}s)`;
+    } else {
+      meetRing.visible = false;
+    }
+
+    $('r-ha').textContent = st.ha.toFixed(1);
+    $('r-va').textContent = st.va.toFixed(1);
+    $('r-hb').textContent = ballB.visible ? st.hb.toFixed(1) : '—';
+    $('r-vb').textContent = ballB.visible ? st.vb.toFixed(1) : '—';
+  }
+
+  $('r-t').textContent = simT.toFixed(2);
+  $('r-info').textContent = an.msg;
+  $('st-mode').textContent = { meet: '上抛+下落', sym: '单球上抛', drip: '屋檐滴水', throw2: '错时双上抛' }[P.mode];
+  $('st-tmeet').textContent = an.tMeet !== null ? `${an.tMeet.toFixed(2)} s` : '—';
+  $('st-hmeet').textContent = an.hMeet !== null ? `${an.hMeet.toFixed(1)} m` : '—';
+  $('st-hmax').textContent = `${an.hMax.toFixed(1)} m`;
+  $('st-msg').textContent = an.msg;
+  $('live-sub').innerHTML = `👉 当前代入：H = <b>${P.H} m</b>，v₀ = <b>${P.v0} m/s</b>，g = 10 m/s² ⇒ ${an.msg}`;
+
+  updateGhosts();
+  drawLiveSVG();
+}
+
+const PRESETS = {
+  p1: { mode: 'meet', H: 36, v0: 24, dt: 0, T: 0.5 },
+  p2: { mode: 'meet', H: 40, v0: 20, dt: 0, T: 0.5 },
+  p3: { mode: 'sym',  H: 40, v0: 22, dt: 0, T: 0.5 },
+  p4: { mode: 'drip', H: 40, v0: 0,  dt: 0, T: 0.5 },
+  p5: { mode: 'throw2', H: 40, v0: 22, dt: 1.0, T: 0.5 }
+};
+
+function applyPreset(key, autoPlay = true) {
+  Object.assign(P, PRESETS[key]);
+  $('s-H').value = P.H; $('o-H').textContent = `${P.H} m`;
+  $('s-v0').value = P.v0; $('o-v0').textContent = `${P.v0} m/s`;
+  $('s-dt').value = P.dt; $('o-dt').textContent = `${P.dt.toFixed(1)} s`;
+  $('s-T').value = P.T; $('o-T').textContent = `${P.T.toFixed(1)} s`;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+  simT = 0; metShown = false;
+  rebuildTower();
+  an = analyze();
+  syncScene();
+  playing = autoPlay;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+}
+
+[['s-H','H','o-H',' m'], ['s-v0','v0','o-v0',' m/s'], ['s-dt','dt','o-dt',' s'], ['s-T','T','o-T',' s'], ['s-spd','spd','o-spd','×']].forEach(([sid, key, oid, unit]) => {
+  $(sid).addEventListener('input', e => {
+    P[key] = parseFloat(e.target.value);
+    $(oid).textContent = `${P[key]}${unit}`;
+    if (key !== 'spd') { simT = 0; metShown = false; rebuildTower(); an = analyze(); syncScene(); }
+  });
+});
+
+$('b-play').onclick = () => {
+  if (simT >= an.tEnd) { simT = 0; metShown = false; }
+  playing = !playing;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+};
+$('b-reset').onclick = () => { simT = 0; metShown = false; playing = false; $('b-play').textContent = '▶ 播放'; syncScene(); };
+$('b-view').onclick = () => { camera.position.set(0, P.H * S * 0.55, 38); controls.target.set(0, P.H * S * 0.5, 0); };
+$('c-vec').onchange = syncScene;
+$('c-ghost').onchange = syncScene;
+document.querySelectorAll('.pbtn, .demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h); labelRenderer.setSize(w, h);
+}
+new ResizeObserver(resize).observe(stage);
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  for (let i = 0; i < Math.ceil(innerHeight / 33) + 1; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+let prev = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+  if (playing) {
+    const oldT = simT;
+    simT = Math.min(an.tEnd, simT + dt * P.spd);
+    if (an.tMeet !== null && oldT < an.tMeet && simT >= an.tMeet && !metShown) {
+      metShown = true;
+      showToast('🎯 双球空中相遇！', `t = ${an.tMeet.toFixed(2)} s，高度 h = ${an.hMeet.toFixed(1)} m`);
+    }
+    if (simT >= an.tEnd) { playing = false; $('b-play').textContent = '▶ 重播'; }
+    syncScene();
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+resize(); buildRings(); drawStatic(); applyPreset('p1', false); requestAnimationFrame(tick);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多过程功能关系 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cfe8f7}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.82;margin-left:6px;font-weight:400}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.6px;line-height:1.56;min-width:252px}
+.readout b{font-family:ui-monospace,Menlo,monospace;color:#ffe08a}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 12px;cursor:pointer;background:rgba(255,255,255,.88);color:#123}
+.chip.on{background:#ffd54a}
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;font-size:15px;font-weight:700;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);border-radius:15px;padding:9px 13px 10px;color:#eef4ff}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;cursor:pointer;background:rgba(255,255,255,.1);color:#e2eeff;white-space:nowrap}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}
+.sl{display:grid;grid-template-columns:80px 1fr 62px;align-items:center;gap:6px;font-size:12.6px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 13px var(--hand);border:none;border-radius:9px;padding:5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16.5px;line-height:1.72}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:28px;letter-spacing:1.5px;color:#1a2233}
+.head h1 span{font-size:14px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border:2px solid #1a2233;border-radius:50%;font-size:14px;margin-right:7px;vertical-align:2px;background:#fff}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.8deg);font-weight:700}
+.formula{margin:9px 0 9px 4px;padding:7px 14px;display:inline-block;background:rgba(255,255,255,.64);font-size:16.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:8px 0;padding:7px 12px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.65);font-size:14.5px}
+.ebar{margin:6px 0;display:flex;align-items:center;gap:8px;font-size:13.5px}
+.ebar .track{flex:1;height:14px;background:#e2e8f0;border-radius:7px;overflow:hidden}
+.ebar .fill{height:100%;transition:width .08s linear}
+.demo{font:700 14px var(--hand);color:var(--ink);background:rgba(255,255,255,.82);cursor:pointer;margin:5px 6px 2px 0;border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 11px}
+.demo:hover{background:#ffe680}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:18px}
+.check li em{color:#2b8a3e;font-style:normal}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:20px 13px 11px;transform:rotate(1deg);box-shadow:0 10px 18px -8px rgba(0,0,0,.32);font-size:14.2px;line-height:1.5}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;text-align:right;white-space:nowrap}
+.status{margin-top:7px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.7);border:1.5px dashed #a08c2a}
+.sticky2{margin-top:18px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '能量转化总览', sections: ['s1'] },
+  { title: '摩擦生热与往复', sections: ['s2'] },
+  { title: '弹簧压缩与反弹', sections: ['s3'] },
+  { title: '例题与易错', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl"><div class="hud-card">
+      <div class="hud-title">多过程功能关系<small>斜面 · 粗糙平道 · 弹簧缓冲</small></div>
+      <div class="readout" id="readout"></div>
+    </div></div>
+    <div class="hud tr"><button class="chip on" id="btnLbl">分段标签 ✓</button></div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="bounce">① 往复耗散停在平道</button>
+        <button class="pbtn" data-preset="ideal">② 光滑无摩擦守恒</button>
+        <button class="pbtn" data-preset="high">③ 高落差大压缩</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span>初始高度 h</span><input id="slH" type="range" min="1.0" max="3.0" step="0.1" value="2.2" style="--c:#1e88e5"><output id="outH"></output></label>
+        <label class="sl"><span>平道摩擦 μ</span><input id="slMu" type="range" min="0" max="0.45" step="0.02" value="0.16" style="--c:#e11d48"><output id="outMu"></output></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="btnPlay">⏸ 暂停</button>
+        <button class="btn" id="btnReset">↺ 重置释放</button>
+        <button class="btn" id="btnCam">🎥 复位视角</button>
+        <span style="margin-left:auto;font-size:12px;opacity:.82">m = 1 kg · g = 10 m/s² · k = 160 N/m</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <aside id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>多过程功能关系 <span>必修第二册 · 能量守恒</span></h1>
+        <div class="date">No. 21<br>必修第二册</div>
+      </div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>实时能量守恒柱状图</h2>
+            <p>任意时刻，系统总能量满足 <b>E<sub>p</sub> + E<sub>k</sub> + E<sub>弹性</sub> + Q = mgh<sub>0</sub></b>：</p>
+            <div class="ebar"><span style="width:52px">重力 E<sub>p</sub></span><div class="track"><div class="fill" id="bar-ep" style="background:#1e88e5;width:100%"></div></div><b id="num-ep" style="width:52px;text-align:right">22 J</b></div>
+            <div class="ebar"><span style="width:52px">动能 E<sub>k</sub></span><div class="track"><div class="fill" id="bar-ek" style="background:#16a34a;width:0%"></div></div><b id="num-ek" style="width:52px;text-align:right">0 J</b></div>
+            <div class="ebar"><span style="width:52px">弹性 E<sub>弹</sub></span><div class="track"><div class="fill" id="bar-es" style="background:#f59e0b;width:0%"></div></div><b id="num-es" style="width:52px;text-align:right">0 J</b></div>
+            <div class="ebar"><span style="width:52px">生热 Q</span><div class="track"><div class="fill" id="bar-q" style="background:#e11d48;width:0%"></div></div><b id="num-q" style="width:52px;text-align:right">0 J</b></div>
+            <button class="demo" data-preset="ideal">▶ 光滑无损耗对比</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>摩擦生热与最终停下位置</h2>
+            <div class="formula key">
+              <div class="row">总摩擦生热：<b>Q = f · s<sub>总路程</sub> = μmg · s<sub>总路程</sub> = mgh<sub>0</sub></b></div>
+              <div class="row">粗糙平道总路程：<b>s<sub>总</sub> = h<sub>0</sub> / μ</b>（往复叠加，直到动能耗尽）</div>
+            </div>
+            <p><span class="redpen">口诀：有往复看总路程，能量守恒一步到位！</span></p>
+            <div class="tip" id="tip-stop"></div>
+            <button class="demo" data-preset="bounce">▶ 演示：往复耗散停下</button>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>弹簧最大压缩量与反弹</h2>
+            <p>滑块经粗糙平道进入弹簧并压缩至速度为零，弹性势能达极大值：</p>
+            <div class="formula key">
+              <div class="row"><b>mgh<sub>0</sub> − μmgL = ½ k x<sub>max</sub>²</b></div>
+            </div>
+            <p>压缩过程中，<b>当弹力 kx = μmg（平道光滑时 x = 0）瞬间滑块动能最大</b>。</p>
+            <button class="demo" data-preset="high">▶ 高落差大压缩</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>典型例题 &amp; 高频易错</h2>
+            <div class="ex">
+              <p class="q">例：m = 1 kg 物块从高 h = 2.0 m 光滑斜面下滑，水平粗糙道长 L = 4.0 m，μ = 0.25，右端接弹簧。求物块在粗糙平道滑行的总路程 s<sub>总</sub>。</p>
+              <p class="ans">解：全过程能量守恒，重力势能全部转化为摩擦生热：<br>
+              <i>mgh = μmg · s<sub>总</sub></i> ⇒ <b>s<sub>总</sub> = h / μ = 2.0 / 0.25 = 8.0 m</b>（恰好往复 2 次停在左侧起点）。</p>
+            </div>
+            <ul class="check">
+              <li>求摩擦生热误用初末位移差 → <em>滑动摩擦力做负功，必须乘「总路程」s<sub>总</sub></em></li>
+              <li>误以为滑块撞上弹簧瞬间速度最大 → <em>刚接触后弹力大于阻力前仍在加速，F<sub>合</sub>=0 时速度最大</em></li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>🔋 能量快照</h3>
+            <div class="kv">
+              <span>总机械能 E₀</span><b id="st-e0">22.0 J</b>
+              <span>累计生热 Q</span><b id="st-q">0.0 J</b>
+              <span>累计路程 s</span><b id="st-s">0.00 m</b>
+              <span>最大压缩 xₘ</span><b id="st-xm">--</b>
+            </div>
+            <div class="status" id="st-status">从光滑斜面下滑</div>
+          </div>
+          <div class="sticky sticky2">
+            <h3>📍 终局预测</h3>
+            <div class="kv">
+              <span>预计总路程</span><b id="st-stotal">--</b>
+              <span>弹簧劲度 k</span><b>160 N/m</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const G = 10, M = 1, K = 160;
+const $ = id => document.getElementById(id);
+const state = { h0: 2.2, mu: 0.16, play: true, showLbl: true,
+  x: -3.2, vx: 0, Q: 0, sTot: 0, xMax: 0, onRamp: true, stopped: false };
+
+const L_FLAT = 4.0; // flat track from x=0 to x=4.0, spring starts at x=4.0
+const RAMP_X = -3.2;
+
+function showToast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const lblRenderer = new CSS2DRenderer();
+lblRenderer.domElement.className = 'labels';
+stage.appendChild(lblRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#cfe8f7');
+window.addLabBackdrop?.(THREE, scene, { theme: 'sky', scale: 0.62, centerX: 1.0, wallZ: -2.5, floorY: -0.22, width: 19, height: 8.8, boardW: 9.2, boardH: 4.8, boardY: 2.9, boardStyle: 'track', label: 'PHYSICS LAB · 机械能转化实验台', addFloor: true });
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(1.2, 4.2, 9.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0.8, 1.0, 0);
+
+scene.add(new THREE.HemisphereLight('#ffffff', '#8fb3cf', 0.95));
+const dl = new THREE.DirectionalLight('#fff8eb', 1.1);
+dl.position.set(6, 10, 6);
+scene.add(dl);
+const grid21 = new THREE.GridHelper(24, 24, '#9ab8d3', '#c2d7ea'); grid21.position.y = -0.205; scene.add(grid21);
+
+// 轨道：左侧斜坡 (x: -3.2 -> 0)，中间粗糙平道 (0 -> 4.0)，右侧挡墙 (5.4)
+const flatTrack = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.2, 1.6), new THREE.MeshStandardMaterial({ color: '#94a3b8' }));
+flatTrack.position.set(2.8, -0.1, 0);
+scene.add(flatTrack);
+const wall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.6, 1.8), new THREE.MeshStandardMaterial({ color: '#475569' }));
+wall.position.set(5.45, 0.80, 0);
+scene.add(wall);
+
+const rampLineGeo = new THREE.BufferGeometry();
+const rampMesh = new THREE.Line(rampLineGeo, new THREE.LineBasicMaterial({ color: '#1e88e5' }));
+const rampSolidMat = new THREE.MeshStandardMaterial({ color: '#e0f2fe', roughness: 0.35 });
+window.NB_ASSETS?.applyTex(THREE, rampSolidMat, 'TEX-ICE-SMOOTH', { repeat: [0.4, 0.4], tint: '#e0f2fe', roughness: 0.35 });
+const rampSolid = new THREE.Mesh(new THREE.BufferGeometry(), rampSolidMat);
+scene.add(rampMesh, rampSolid);
+
+const block = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.45), new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.35 }));
+scene.add(block);
+window.NB_ASSETS?.applyTex(THREE, flatTrack, 'TEX-ROUGH-GRIT', { repeat: [5, 2], tint: '#e2e8f0', roughness: 0.85 });
+window.NB_ASSETS?.applyTex(THREE, wall, 'TEX-BRICK-WALL', { repeat: [1, 2], tint: '#f8fafc', roughness: 0.85 });
+window.NB_ASSETS?.applyTex(THREE, block, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#fdba74', roughness: 0.5 });
+window.NB_SPRITES?.attachFace(THREE, block, 'blk-orange', 'happy', { size: [0.36, 0.36], offset: [0, 0, 0.24] });
+
+const springGeo = new THREE.BufferGeometry();
+const springLine = new THREE.Line(springGeo, new THREE.LineBasicMaterial({ color: '#16a34a' }));
+scene.add(springLine);
+
+function makeLabel(t, cls) { const d = document.createElement('div'); d.className = cls; d.textContent = t; const o = new CSS2DObject(d); scene.add(o); return o; }
+const lblRamp = makeLabel('光滑斜面', 'plabel');
+const lblFlat = makeLabel('粗糙平道 μ', 'plabel p-red');
+const lblSpr = makeLabel('弹簧缓冲', 'plabel p-gold');
+lblRamp.position.set(-1.6, 1.8, 0);
+lblFlat.position.set(2.0, -0.5, 0.7);
+lblSpr.position.set(4.8, 0.85, 0);
+
+function rampY(x) {
+  if (x >= 0) return 0;
+  const t = Math.min(1, -x / Math.abs(RAMP_X));
+  return state.h0 * t * t;
+}
+function rampSlope(x) {
+  if (x >= 0) return 0;
+  const t = Math.min(1, -x / Math.abs(RAMP_X));
+  return -2 * state.h0 * t / Math.abs(RAMP_X);
+}
+
+function updateRampGeom() {
+  const pts = [];
+  const sh = new THREE.Shape();
+  sh.moveTo(RAMP_X, -0.20);
+  for (let i = 0; i <= 24; i++) {
+    const x = RAMP_X + (i / 24) * Math.abs(RAMP_X);
+    const y = rampY(x);
+    pts.push(new THREE.Vector3(x, y + 0.01, 0));
+    sh.lineTo(x, y);
+  }
+  sh.lineTo(0, -0.20);
+  sh.closePath();
+  rampLineGeo.setFromPoints(pts);
+  rampSolid.geometry.dispose();
+  rampSolid.geometry = new THREE.ExtrudeGeometry(sh, { depth: 1.56, bevelEnabled: false }).translate(0, 0, -0.78);
+}
+
+function updateSpring(endX) {
+  const startX = 5.3;
+  const coils = 10, pts = [];
+  for (let i = 0; i <= coils * 2; i++) {
+    const f = i / (coils * 2);
+    const x = startX + (endX - startX) * f;
+    const y = 0.25 + (i % 2 === 0 ? 0.14 : -0.14);
+    pts.push(new THREE.Vector3(x, y, 0));
+  }
+  springGeo.setFromPoints(pts);
+}
+
+function resetSim() {
+  state.x = RAMP_X;
+  state.vx = 0;
+  state.Q = 0;
+  state.sTot = 0;
+  state.xMax = 0;
+  state.stopped = false;
+  updateRampGeom();
+  syncUI();
+}
+
+function syncUI() {
+  $('outH').textContent = state.h0.toFixed(1) + ' m';
+  $('outMu').textContent = state.mu.toFixed(2);
+  const E0 = M * G * state.h0;
+  $('st-e0').textContent = E0.toFixed(1) + ' J';
+  $('st-stotal').textContent = state.mu > 0 ? (state.h0 / state.mu).toFixed(2) + ' m' : '∞';
+  $('tip-stop').innerHTML = state.mu > 0
+    ? `当前 <i>h₀</i> = <b>${state.h0.toFixed(1)} m</b>，<i>μ</i> = <b>${state.mu.toFixed(2)}</b> ⇒ 预计总滑行路程 <b>${(state.h0 / state.mu).toFixed(2)} m</b>`
+    : '当前 μ = 0（光滑），机械能守恒，滑块永不停息！';
+}
+
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.pbtn').forEach(x => x.classList.toggle('active', x === b));
+  if (b.dataset.preset === 'ideal') { state.h0 = 2.0; state.mu = 0.0; showToast('光滑无摩擦：重力势能 ⇌ 动能 ⇌ 弹性势能'); }
+  else if (b.dataset.preset === 'high') { state.h0 = 2.8; state.mu = 0.08; showToast('高落差：弹簧压缩量 xₘ 显著增大！'); }
+  else { state.h0 = 2.2; state.mu = 0.16; showToast('往复耗散：每次经过粗糙平道都损耗 μmg·s'); }
+  $('slH').value = state.h0; $('slMu').value = state.mu;
+  resetSim();
+}));
+$('slH').addEventListener('input', e => { state.h0 = +e.target.value; resetSim(); });
+$('slMu').addEventListener('input', e => { state.mu = +e.target.value; resetSim(); });
+$('btnPlay').addEventListener('click', () => { if (state.stopped) { resetSim(); state.play = true; $('btnPlay').textContent = '⏸ 暂停'; return; } state.play = !state.play; $('btnPlay').textContent = state.play ? '⏸ 暂停' : '▶ 播放'; });
+$('btnReset').addEventListener('click', resetSim);
+$('btnLbl').addEventListener('click', e => { state.showLbl = !state.showLbl; e.target.classList.toggle('on', state.showLbl); });
+$('btnCam').addEventListener('click', () => { camera.position.set(1.2, 4.2, 9.6); controls.target.set(0.8, 1.0, 0); });
+
+const binding = $('binding');
+for (let i = 0; i < 42; i++) binding.appendChild(Object.assign(document.createElement('div'), { className: 'ring' }));
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  renderer.setSize(r.width, r.height); lblRenderer.setSize(r.width, r.height);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.03, (now - last) / 1000); last = now;
+  const sub = 6, h = dt / sub;
+  const E0 = M * G * state.h0;
+  if (state.play && !state.stopped) {
+    const ydd = (2 * state.h0) / (RAMP_X * RAMP_X);
+    for (let i = 0; i < sub; i++) {
+      let ax = 0;
+      if (state.x < 0) {
+        const sl = rampSlope(state.x);
+        ax = -(G * sl + state.vx * state.vx * sl * ydd) / (1 + sl * sl);
+      } else {
+        const comp = Math.max(0, state.x - L_FLAT);
+        if (comp > 0) {
+          state.xMax = Math.max(state.xMax, comp);
+          ax -= (K * comp) / M;
+        }
+        const fMax = state.mu * M * G;
+        if (Math.abs(state.vx) > 0.025) {
+          ax += (state.vx > 0 ? -fMax : fMax) / M;
+        } else if (state.mu > 0 && K * comp <= fMax + 1e-4) {
+          state.vx = 0; state.stopped = true; state.play = false;
+          $('btnPlay').textContent = '▶ 重播';
+          break;
+        }
+      }
+      const oldX = state.x;
+      const prevVx = state.vx;
+      state.vx += ax * h;
+      if (oldX >= 0 && oldX <= L_FLAT && state.mu > 0 && prevVx * state.vx < 0) {
+        state.vx = 0; state.stopped = true; state.play = false;
+        $('btnPlay').textContent = '▶ 重播';
+        break;
+      }
+      state.x += state.vx * h;
+      if (state.x < RAMP_X) { state.x = RAMP_X; state.vx = Math.abs(state.vx); }
+      if (state.x > 4.98) { state.x = 4.98; state.vx = -Math.abs(state.vx); }
+      if (state.x > 0 && oldX >= 0) {
+        const ds = Math.abs(state.x - oldX);
+        state.sTot += ds;
+        const epNow = M * G * rampY(state.x);
+        const esNow = state.x > L_FLAT ? 0.5 * K * (state.x - L_FLAT) ** 2 : 0;
+        state.Q = Math.min(E0 - epNow - esNow, state.Q + state.mu * M * G * ds);
+      }
+    }
+  }
+
+  const y = rampY(state.x);
+  const slAng = state.x < 0 ? Math.atan(rampSlope(state.x)) : 0;
+  block.rotation.z = slAng;
+  block.position.set(state.x - Math.sin(slAng) * 0.225, y + Math.cos(slAng) * 0.225, 0);
+  updateSpring(Math.max(L_FLAT, state.x + 0.225));
+  lblRamp.visible = state.showLbl; lblFlat.visible = state.showLbl; lblSpr.visible = state.showLbl;
+
+  const Ep = M * G * y;
+  const Es = state.x > L_FLAT ? 0.5 * K * (state.x - L_FLAT) ** 2 : 0;
+  const Ek = Math.max(0, E0 - Ep - Es - state.Q);
+  const pct = v => Math.min(100, Math.max(0, (v / E0) * 100)).toFixed(1) + '%';
+  $('bar-ep').style.width = pct(Ep); $('num-ep').textContent = Ep.toFixed(1) + ' J';
+  $('bar-ek').style.width = pct(Ek); $('num-ek').textContent = Ek.toFixed(1) + ' J';
+  $('bar-es').style.width = pct(Es); $('num-es').textContent = Es.toFixed(1) + ' J';
+  $('bar-q').style.width = pct(state.Q); $('num-q').textContent = state.Q.toFixed(1) + ' J';
+
+  $('readout').innerHTML = `E₀ = <b>${E0.toFixed(1)} J</b> ｜ Q = <b>${state.Q.toFixed(1)} J</b><br>平道路程 s = <b>${state.sTot.toFixed(2)} m</b> ｜ 最大压缩 xₘ = <b>${state.xMax.toFixed(2)} m</b>`;
+  $('st-q').textContent = state.Q.toFixed(1) + ' J';
+  $('st-s').textContent = state.sTot.toFixed(2) + ' m';
+  $('st-xm').textContent = state.xMax.toFixed(2) + ' m';
+  $('st-status').textContent = state.stopped ? '动能耗尽，停在粗糙平道！' : (state.x > L_FLAT ? '压缩弹簧缓冲中…' : (state.x < 0 ? '在光滑斜面滑行' : '在粗糙平道生热耗散'));
+
+  controls.update();
+  renderer.render(scene, camera);
+  lblRenderer.render(scene, camera);
+}
+
+resetSim();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

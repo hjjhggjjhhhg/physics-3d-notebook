@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>斜面与叠加体静摩擦临界 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cce6fa;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+/* 3D 标签修饰类一律加 p- 前缀，绝不用 .red 以免与笔记本 .red 冲突 */
+.plabel{font:700 12.2px var(--hand);color:#fff;background:rgba(20,30,50,.8);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 195px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.55;min-width:248px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.4px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.9);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:15px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12.4px;font-weight:400;color:#475569;margin-top:3px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.8px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px}
+.sl{display:grid;grid-template-columns:64px 1fr 52px;align-items:center;gap:5px;font-size:12.2px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.5px}
+.panrow{display:grid;grid-template-columns:84px 1fr 52px;align-items:center;gap:6px;margin-top:5px;padding-top:5px;
+  border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:#cbd5e1}
+.panrow output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#93c5fd;font-size:11.5px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
+.btn{font:700 12.5px var(--hand);border:none;border-radius:9px;padding:4.5px 10px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.on{background:#16a34a}
+.tog{display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:3.5px 8px;border-radius:8px;
+  background:rgba(255,255,255,.1);user-select:none}
+.tog input{accent-color:#f59e0b;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16px;line-height:1.7}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:28px;letter-spacing:1.5px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.68);font-size:16.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:2px 0}
+.note-aside{margin:5px 0 8px;padding:5px 10px;font-size:14.2px;color:var(--red);display:inline-block;border-left:3px solid var(--red);background:rgba(255,240,245,.7)}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.68);font-size:14.5px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.5px var(--hand);color:var(--ink);background:rgba(255,255,255,.84);cursor:pointer;margin:4px 5px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.8px;background:rgba(255,255,255,.68)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+/* 便利贴（自动收进每页顶部常驻折叠抽屉） */
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.8px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.8px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.72);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '摩擦角与斜面自锁', sections: ['s1', 's2'] },
+  { title: '叠加体临界判别',   sections: ['s3'], foldTables: true },
+  { title: '整体隔离双法',     sections: ['s4'] },
+  { title: '例题与易错',       sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">斜面与叠加体静摩擦临界<small>必修一 · 相互作用</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>物块 A（上）</span>
+          <span><i style="background:var(--c2)"></i>物块 B（下/斜面）</span>
+          <span><i style="background:var(--c4)"></i>外推力 / 拉力 F</span>
+          <span><i style="background:var(--c3)"></i>静摩擦力 f</span>
+        </div>
+        <div class="readout">
+          模式：<b id="r-mode">斜面自锁（μ 与 tanθ）</b><br>
+          倾角 θ = <b id="r-th">30°</b>（tanθ = <b id="r-tan">0.58</b>）　μ = <b id="r-mu">0.60</b><br>
+          状态：<b id="r-state">自锁静止</b>　a = <b id="r-a">0.00</b> m/s²<br>
+          <span class="muted" id="r-info">当 μ ≥ tanθ 时，无论多大的力沿斜面向下压都推不动（自锁）！</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip" id="b-view">🎥 正视</button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 斜面自锁（μ≥tanθ）</button>
+        <button class="pbtn" data-preset="p2">② 斜面下滑（μ&lt;tanθ）</button>
+        <button class="pbtn" data-preset="p3">③ 叠加体：拉上块 A</button>
+        <button class="pbtn" data-preset="p4">④ 叠加体：拉下块 B</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">倾角 <b>θ</b></span>
+          <input type="range" id="s-th" min="10" max="55" step="1" value="30" style="--c:#1e88e5"><output id="o-th">30°</output></label>
+        <label class="sl"><span class="nm">摩擦因数 <b>μ</b></span>
+          <input type="range" id="s-mu" min="0.1" max="1.2" step="0.05" value="0.60" style="--c:#16a34a"><output id="o-mu">0.60</output></label>
+        <label class="sl"><span class="nm">外力 <b>F</b></span>
+          <input type="range" id="s-F" min="0" max="40" step="1" value="10" style="--c:#e11d48"><output id="o-F">10 N</output></label>
+        <label class="sl"><span class="nm">质量比 <b>m₁:m₂</b></span>
+          <input type="range" id="s-m1" min="1" max="5" step="0.5" value="2" style="--c:#ff7a1a"><output id="o-m1">2:4 kg</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 释放/演示</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+  <div id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>斜面与叠加体静摩擦临界<span>必修第一册 · 相互作用</span></h1>
+        <div class="date">No. 06<br>必修第一册</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>斜面生死线：μ 与 tanθ（摩擦角自锁）</h2>
+            <p>物体放在倾角 θ 的粗糙斜面上，下滑分力 G<sub>x</sub> = mg sinθ，最大静摩擦力 f<sub>m</sub> = μmg cosθ：</p>
+            <div class="formula key">
+              <div class="row">μ ≥ tanθ ⇒ 静止（且存在自锁）　　μ &lt; tanθ ⇒ 加速下滑 a = g(sinθ − μcosθ)</div>
+            </div>
+            <ul class="pen">
+              <li><b>摩擦角 φ</b>：满足 tanφ = μ，它是支持力 N 与最大静摩擦 f<sub>m</sub> 的合力（全反力 R）与法线的夹角。</li>
+              <li><b>自锁现象</b>：若推力方向在摩擦角圆锥之内（与法线夹角 ≤ φ），无论推力多大都推不动！</li>
+            </ul>
+            <button class="demo" data-preset="p1">▶ 演示：μ ≥ tanθ 自锁</button>
+            <button class="demo" data-preset="p2">▶ 演示：μ &lt; tanθ 加速下滑</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>全反力圆锥与叠加体受力图</h2>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 160"></svg>
+            <p class="cap">图1　左：摩擦角 tanφ=μ 自锁判据；右：水平叠加体（光滑地面）临界加速度</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>叠加体静摩擦临界：谁先打滑？</h2>
+            <p>物块 A（m₁）叠放在光滑地面上的物块 B（m₂）上，A、B 间摩擦因数为 μ（最大静摩擦 f<sub>m</sub> = μm₁g）：</p>
+            <table class="cmp">
+              <tr><th>施力对象</th><th>依靠静摩擦加速的「从动体」</th><th>临界最大共同加速度 a<sub>临</sub></th><th>发生相对滑动的临界拉力 F<sub>临</sub></th></tr>
+              <tr><td><b>拉上块 A</b></td><td>下块 B（质量 m₂）</td><td>a<sub>临</sub> = f<sub>m</sub> / m₂ = μ(m₁/m₂)g</td><td>F<sub>临</sub> = (m₁+m₂)a<sub>临</sub> = μm₁g(1 + m₁/m₂)</td></tr>
+              <tr><td><b>拉下块 B</b></td><td>上块 A（质量 m₁）</td><td>a<sub>临</sub> = f<sub>m</sub> / m₁ = μg</td><td>F<sub>临</sub> = (m₁+m₂)μg</td></tr>
+            </table>
+            <button class="demo" data-preset="p3">▶ 演示：拉上块 A 临界</button>
+            <button class="demo" data-preset="p4">▶ 演示：拉下块 B 临界</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>「假设共速 → 隔离算 f → 对比 f<sub>m</sub>」三步通法</h2>
+            <ul class="pen">
+              <li><b>第一步（整体法）</b>：先假设 A、B 不打滑，求出共同加速度 a<sub>共</sub> = F / (m₁ + m₂)。</li>
+              <li><b>第二步（隔离法）</b>：隔离<b>不受外力 F 的那一物体</b>（从动体），求出所需静摩擦力 f<sub>需</sub> = m<sub>从</sub>·a<sub>共</sub>。</li>
+              <li><b>第三步（判临界）</b>：若 f<sub>需</sub> ≤ f<sub>m</sub>，确实一起动；若 f<sub>需</sub> &gt; f<sub>m</sub>，必发生相对滑动，改用滑动摩擦力 f = μN 分别求 a<sub>A</sub>、a<sub>B</sub>！</li>
+            </ul>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>高考典型例题与易错清单</h2>
+            <div class="ex">
+              <div class="q">例：光滑水平面上叠放 A(2 kg)、B(4 kg)，μ = 0.3（g=10 m/s²）。分别水平拉 A 和拉 B，求刚好相对滑动的拉力。</div>
+              <div class="ans"><b>解：</b>f<sub>m</sub> = μm₁g = 6 N。<br>
+              ① 拉 A 时，B 为从动体：a<sub>临</sub> = 6 / 4 = 1.5 m/s² ⇒ F<sub>临A</sub> = (2+4)×1.5 = <b>9 N</b>。<br>
+              ② 拉 B 时，A 为从动体：a<sub>临</sub> = 6 / 2 = 3.0 m/s² ⇒ F<sub>临B</sub> = (2+4)×3.0 = <b>18 N</b>！</div>
+            </div>
+            <ul class="check">
+              <li>拉 A 与拉 B 临界力一样大：<em>错！从动体质量不同，临界加速度和临界拉力完全不同！</em></li>
+              <li>静摩擦力直接套 μN：<em>未打滑前，静摩擦力必须由平衡或牛顿第二定律求，绝不能直接用 μN！</em></li>
+            </ul>
+          </section>
+        </div>
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时临界判别</h3>
+            <div class="kv">
+              <span>最大静摩 f<sub>m</sub></span><b id="st-fm">6.0 N</b>
+              <span>所需/下滑力</span><b id="st-need">5.0 N</b>
+              <span>临界值</span><b id="st-crit">9.0 N</b>
+              <span>加速度</span><b id="st-acc">0.0 m/s²</b>
+            </div>
+            <div class="status" id="st-msg">未超临界，相对静止</div>
+            <svg id="live-svg" viewBox="0 0 210 110"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 考场秒杀口诀</h3>
+            <p><b>斜面生死 μ 比 tanθ；<br>叠加先找从动体，隔离算出 a 临界，整体乘总就是 F！</b></p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const g = 10;
+const P = { mode: 'slope', th: 30, mu: 0.60, F: 10, m1: 2, m2: 4 };
+let simT = 0, playing = false;
+
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeef2ff);
+window.addLabBackdrop?.(THREE, scene, { theme: 'indigo', centerX: 0, wallZ: -3.6, floorY: 0, width: 28, height: 12.6, boardW: 12.6, boardH: 7.4, boardY: 4.5, boardStyle: 'angle', label: 'PHYSICS LAB · 斜面与静摩擦临界', addFloor: false });
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+camera.position.set(0, 4.5, 16);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 1.5, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.0));
+const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(10, 18, 12); scene.add(dl);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+const slopeGroup = new THREE.Group(); scene.add(slopeGroup);
+const rampMesh = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+const blockS = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.0, 1.5), new THREE.MeshStandardMaterial({ color: 0xff7a1a }));
+slopeGroup.add(rampMesh, blockS);
+
+const stackGroup = new THREE.Group(); scene.add(stackGroup);
+const blkB = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.9, 2.2), new THREE.MeshStandardMaterial({ color: 0x1e88e5 }));
+const blkA = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.85, 1.6), new THREE.MeshStandardMaterial({ color: 0xff7a1a }));
+const arrF = new THREE.ArrowHelper(new THREE.Vector3(1,0,0), new THREE.Vector3(), 2, 0xe11d48, 0.5, 0.3);
+stackGroup.add(blkB, blkA, arrF);
+window.NB_ASSETS?.applyTex(THREE, ground, 'TEX-LAB-FLOOR', { repeat: [10, 5], tint: '#ffffff', roughness: 0.85 });
+window.NB_ASSETS?.applyTex(THREE, rampMesh, 'TEX-ROUGH-GRIT', { repeat: [4, 1], tint: '#e2e8f0', roughness: 0.82 });
+window.NB_ASSETS?.applyTex(THREE, blockS, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#fdba74', roughness: 0.55 });
+window.NB_ASSETS?.applyTex(THREE, blkB, 'TEX-WOOD-BOARD', { repeat: [2, 1], tint: '#93c5fd', roughness: 0.55 });
+window.NB_ASSETS?.applyTex(THREE, blkA, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#fdba74', roughness: 0.55 });
+const faceS = window.NB_SPRITES?.attachFace(THREE, blockS, 'blk-orange', 'calm', { size: [1.0, 0.78], offset: [0, 0, 0.77] });
+const faceB = window.NB_SPRITES?.attachFace(THREE, blkB, 'blk-blue', 'calm', { size: [1.15, 0.72], offset: [0, 0, 1.12] });
+const faceA = window.NB_SPRITES?.attachFace(THREE, blkA, 'blk-orange', 'calm', { size: [1.0, 0.68], offset: [0, 0, 0.82] });
+let lastRampMuZero = null;
+
+function analyze() {
+  if (P.mode === 'slope') {
+    const th = P.th * Math.PI / 180;
+    const tanTh = Math.tan(th);
+    const m = P.m1;
+    const gx = m * g * Math.sin(th);
+    const fm = P.mu * m * g * Math.cos(th);
+    const locked = P.mu >= tanTh;
+    const a = locked ? 0 : g * (Math.sin(th) - P.mu * Math.cos(th));
+    return { locked, aA: a, aB: 0, fm, need: gx, crit: tanTh, msg: locked ? 'μ ≥ tanθ：斜面自锁静止！' : `μ < tanθ：加速下滑 a=${a.toFixed(2)} m/s²` };
+  } else {
+    const fm = P.mu * P.m1 * g;
+    const pullA = P.mode === 'pullA';
+    const aCrit = pullA ? fm / P.m2 : fm / P.m1;
+    const fCrit = (P.m1 + P.m2) * aCrit;
+    const slip = P.F > fCrit + 1e-6;
+    let aA, aB, fNeed;
+    if (!slip) {
+      aA = aB = P.F / (P.m1 + P.m2);
+      fNeed = (pullA ? P.m2 : P.m1) * aA;
+    } else {
+      fNeed = fm;
+      if (pullA) { aA = (P.F - fm) / P.m1; aB = fm / P.m2; }
+      else { aA = fm / P.m1; aB = (P.F - fm) / P.m2; }
+    }
+    return { locked: !slip, aA, aB, fm, need: fNeed, crit: fCrit, msg: slip ? `超过临界 F=${fCrit.toFixed(1)}N，发生相对滑动！` : `未超临界 F=${fCrit.toFixed(1)}N，A、B 共同加速！` };
+  }
+}
+
+let an = analyze();
+
+function drawStatic() {
+  const svg = $('fig-1'); svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const add = (t,a,txt)=>{const e=document.createElementNS(ns,t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);if(txt)e.textContent=txt;svg.appendChild(e);};
+  // 斜面
+  add('polygon', { points: '25,135 175,135 175,55', fill: '#e2e8f0', stroke: '#475569', 'stroke-width': 2 });
+  add('rect', { x: 105, y: 65, width: 32, height: 22, fill: '#ff7a1a', transform: 'rotate(-28 121 76)' });
+  add('text', { x: 45, y: 152, fill: '#334155', 'font-size': 12 }, '斜面：μ ≥ tanθ 自锁');
+  // 叠加体
+  add('rect', { x: 245, y: 100, width: 140, height: 32, fill: '#1e88e5', opacity: 0.85, rx: 3 });
+  add('rect', { x: 280, y: 68, width: 65, height: 32, fill: '#ff7a1a', rx: 3 });
+  add('line', { x1: 345, y1: 84, x2: 405, y2: 84, stroke: '#e11d48', 'stroke-width': 2.5 });
+  add('text', { x: 305, y: 88, fill: '#fff', 'font-size': 12, 'font-weight': 700 }, 'A');
+  add('text', { x: 310, y: 120, fill: '#fff', 'font-size': 12, 'font-weight': 700 }, 'B');
+  add('text', { x: 255, y: 152, fill: '#334155', 'font-size': 12 }, '叠加体：隔离从动体定临界');
+}
+
+function drawLiveSVG() {
+  const svg = $('live-svg'); svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const add = (t,a,txt)=>{const e=document.createElementNS(ns,t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);if(txt)e.textContent=txt;svg.appendChild(e);};
+  const ratio = Math.min(1.5, an.need / Math.max(0.1, an.fm));
+  add('rect', { x: 16, y: 38, width: 176, height: 22, fill: '#e2e8f0', rx: 6 });
+  add('rect', { x: 16, y: 38, width: Math.min(176, ratio * 117), height: 22, fill: an.locked ? '#16a34a' : '#e11d48', rx: 6 });
+  add('line', { x1: 133, y1: 26, x2: 133, y2: 72, stroke: '#1f3a6e', 'stroke-width': 2, 'stroke-dasharray': '3 2' });
+  add('text', { x: 112, y: 20, fill: '#1f3a6e', 'font-size': 10, 'font-weight': 700 }, '临界线 fₘ');
+  add('text', { x: 16, y: 86, fill: '#334155', 'font-size': 11 }, an.locked ? '未突破最大静摩擦（相对静止）' : '已突破最大静摩擦（相对滑动）');
+}
+
+function sync() {
+  an = analyze();
+  const isSlope = P.mode === 'slope';
+  slopeGroup.visible = isSlope;
+  stackGroup.visible = !isSlope;
+
+  if (isSlope) {
+    const th = P.th * Math.PI / 180;
+    slopeGroup.position.set(0, 5 * Math.sin(th) + 0.22 * Math.cos(th) + 0.04, 0);
+    rampMesh.rotation.z = th;
+    const s = Math.min(6.5, 0.5 * an.aA * simT * simT);
+    const d = 3.2 - s;
+    blockS.rotation.z = th;
+    blockS.position.set(d * Math.cos(th) - 0.7 * Math.sin(th), d * Math.sin(th) + 0.7 * Math.cos(th), 0);
+    const muZero = P.mu <= 0.001;
+    if (muZero !== lastRampMuZero) {
+      lastRampMuZero = muZero;
+      window.NB_ASSETS?.applyTex(THREE, rampMesh, muZero ? 'TEX-ICE-SMOOTH' : 'TEX-ROUGH-GRIT', { repeat: [4, 1], tint: muZero ? '#e0f2fe' : '#e2e8f0', roughness: muZero ? 0.3 : 0.84 });
+    }
+    faceS?.setMood(an.locked ? 'calm' : 'sweat');
+    $('r-mode').textContent = '斜面自锁（μ 与 tanθ）';
+    $('r-th').textContent = `${P.th}°`; $('r-tan').textContent = Math.tan(th).toFixed(2);
+    $('r-a').textContent = an.aA.toFixed(2);
+    $('st-crit').textContent = `tanθ=${an.crit.toFixed(2)}`;
+  } else {
+    const xA = Math.min(8, -3 + 0.5 * an.aA * simT * simT);
+    const xB = Math.min(8, -3 + 0.5 * an.aB * simT * simT);
+    blkB.position.set(xB, 0.45, 0);
+    blkA.position.set(xA, 1.325, 0);
+    const isPullA = P.mode === 'pullA';
+    arrF.position.set(isPullA ? xA + 0.9 : xB + 2.1, isPullA ? 1.32 : 0.45, 0);
+    arrF.setLength(Math.max(0.8, Math.min(3.5, P.F * 0.08)), 0.45, 0.25);
+    if (!an.locked) {
+      faceA?.setMood(isPullA ? 'push' : 'panic');
+      faceB?.setMood(isPullA ? 'panic' : 'push');
+    } else if (P.F > 0.1) {
+      faceA?.setMood('happy'); faceB?.setMood('happy');
+    } else {
+      faceA?.setMood('calm'); faceB?.setMood('calm');
+    }
+    $('r-mode').textContent = isPullA ? '叠加体：水平拉上块 A' : '叠加体：水平拉下块 B';
+    $('r-a').textContent = an.locked ? an.aA.toFixed(2) : `A:${an.aA.toFixed(1)} / B:${an.aB.toFixed(1)}`;
+    $('st-crit').textContent = `F临=${an.crit.toFixed(1)} N`;
+  }
+  $('r-mu').textContent = P.mu.toFixed(2);
+  $('r-state').textContent = an.locked ? (isSlope ? '自锁静止' : '共同加速') : (isSlope ? '加速下滑' : '相对滑动');
+  $('r-info').textContent = an.msg;
+  $('st-fm').textContent = `${an.fm.toFixed(1)} N`;
+  $('st-need').textContent = `${an.need.toFixed(1)} N`;
+  $('st-acc').textContent = `${an.aA.toFixed(2)} m/s²`;
+  $('st-msg').textContent = an.msg;
+  $('live-sub').innerHTML = `👉 当前代入：μ=<b>${P.mu.toFixed(2)}</b>，F=<b>${P.F} N</b> ⇒ ${an.msg}`;
+  drawLiveSVG();
+}
+
+const PRESETS = {
+  p1: { mode: 'slope', th: 30, mu: 0.65, F: 0, m1: 2 },
+  p2: { mode: 'slope', th: 37, mu: 0.25, F: 0, m1: 2 },
+  p3: { mode: 'pullA', th: 30, mu: 0.30, F: 12, m1: 2 },
+  p4: { mode: 'pullB', th: 30, mu: 0.30, F: 15, m1: 2 }
+};
+
+function applyPreset(k, auto=true) {
+  Object.assign(P, PRESETS[k]);
+  $('s-th').value = P.th; $('o-th').textContent = `${P.th}°`;
+  $('s-mu').value = P.mu; $('o-mu').textContent = P.mu.toFixed(2);
+  $('s-F').value = P.F; $('o-F').textContent = `${P.F} N`;
+  $('s-m1').value = P.m1; $('o-m1').textContent = `${P.m1}:${P.m2} kg`;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === k));
+  simT = 0; playing = auto;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 释放/演示';
+  sync();
+}
+
+[['s-th','th','o-th','°'],['s-mu','mu','o-mu',''],['s-F','F','o-F',' N'],['s-m1','m1','o-m1','']].forEach(([s,k,o,u])=>{
+  $(s).addEventListener('input', e => {
+    P[k] = parseFloat(e.target.value);
+    $(o).textContent = k==='m1' ? `${P.m1}:${P.m2} kg` : (k==='mu' ? P.mu.toFixed(2) : `${P[k]}${u}`);
+    simT = 0; sync();
+  });
+});
+function getMaxT() {
+  if (P.mode === 'slope') {
+    return an.aA > 1e-4 ? Math.min(2.6, Math.sqrt(2 * 6.4 / an.aA)) : 1.2;
+  }
+  const aMax = Math.max(an.aA, an.aB);
+  const tTrack = aMax > 1e-4 ? Math.sqrt(2 * 9.5 / aMax) : 1.2;
+  const da = Math.abs(an.aA - an.aB);
+  // 相对滑动时在 A 刚滑至 B 边缘 (|xA-xB|=1.25) 处精准停止，绝不让 A 悬空飘出 B 之外！
+  const tSlip = da > 1e-4 ? Math.sqrt(2 * 1.25 / da) : Infinity;
+  return Math.min(2.4, tTrack, tSlip);
+}
+$('b-play').onclick = () => { const tMax = getMaxT(); if (simT >= tMax - 1e-3) simT = 0; playing = !playing; $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 释放/演示'; };
+$('b-reset').onclick = () => { simT = 0; playing = false; $('b-play').textContent = '▶ 释放/演示'; sync(); };
+$('b-view').onclick = () => { camera.position.set(0, 4.5, 16); controls.target.set(0, 1.5, 0); };
+document.querySelectorAll('.pbtn, .demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+function resize() { const w=stage.clientWidth,h=stage.clientHeight; camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); labelRenderer.setSize(w,h); }
+new ResizeObserver(resize).observe(stage);
+function buildRings() { const b=$('binding'); b.innerHTML=''; for(let i=0;i<Math.ceil(innerHeight/33)+1;i++) b.appendChild(Object.assign(document.createElement('span'),{className:'ring'})); }
+addEventListener('resize', buildRings);
+let prev = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (playing) {
+    const tMax = getMaxT();
+    simT = Math.min(tMax, simT + dt);
+    if (simT >= tMax) { playing = false; $('b-play').textContent = '▶ 重播'; }
+    sync();
+  }
+  controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera);
+}
+resize(); buildRings(); drawStatic(); applyPreset('p1', false); requestAnimationFrame(tick);
+
+</script>
+</body>
+</html>

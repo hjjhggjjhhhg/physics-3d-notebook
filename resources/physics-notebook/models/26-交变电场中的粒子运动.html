@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>交变电场中的粒子周期运动 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#1e88e5; --c3:#16a34a; --c4:#ff7a1a; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#d6ebf8;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.plabel{font:700 12.2px var(--hand);color:#fff;background:rgba(20,30,50,.8);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.55;min-width:255px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.5px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.9);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;
+  font-size:15px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:80%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.82);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px}
+.sl{display:grid;grid-template-columns:82px 1fr 56px;align-items:center;gap:6px;font-size:12.8px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 12.6px var(--hand);border:none;border-radius:9px;padding:5px 10px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:26px 24px 90px 58px;font-size:16px;line-height:1.68}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:27px;letter-spacing:1px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:24px}
+h2{font-size:20px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.68);font-size:16.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.68);font-size:14.5px}
+svg.fig{display:block;width:100%;max-width:445px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.8px var(--hand);color:var(--ink);background:rgba(255,255,255,.84);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.8px;background:rgba(255,255,255,.68)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.52)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 13px 11px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.6px;background:rgba(255,255,255,.72);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '方波与 v-t 锯齿图', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: 't₀=0 vs t₀=T/4', sections: ['s3'] },
+  { title: '任意时刻入射规律', sections: ['s4'], foldTables: true },
+  { title: '例题与易错', sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">交变电场中的粒子运动<small>3D 极板 · 方波翻向 · v–t 锯齿图</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>正向场 +E</span>
+          <span><i style="background:var(--c2)"></i>反向场 −E</span>
+          <span><i style="background:var(--c3)"></i>速度 v</span>
+        </div>
+        <div class="readout">
+          时刻 t = <b id="r-t">0.00</b> s（释放 t₀ = <b id="r-t0">0.00</b> T）｜ 场向 <b id="r-dir">→ +a</b><br>
+          位移 x = <b id="r-x">0.00</b> m / d=<b id="r-d">12.0</b> m ｜ 速度 v = <b id="r-v">0.00</b> m/s<br>
+          <span class="muted">A 板在 x=0，B 板在 x=d；每半周期 T/2 电场瞬时反向</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">📐 正视</button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="t0">① t₀=0 单向加速</button>
+        <button class="pbtn" data-preset="t4">② t₀=T/4 对称往复</button>
+        <button class="pbtn" data-preset="t8">③ t₀=T/8 进三退一</button>
+        <button class="pbtn" data-preset="t38">④ t₀=3T/8 反向打 A 板</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">释放 <b>t₀/T</b></span>
+          <input type="range" id="s-t0" min="0" max="0.5" step="0.0625" value="0" style="--c:#a855f7"><output id="o-t0">0.00 T</output></label>
+        <label class="sl"><span class="nm">加速度 <b>a</b></span>
+          <input type="range" id="s-a" min="1" max="8" step="1" value="4" style="--c:#f43f5e"><output id="o-a">4.0 m/s²</output></label>
+        <label class="sl"><span class="nm">周期 <b>T</b></span>
+          <input type="range" id="s-T" min="1.0" max="4.0" step="0.5" value="2.0" style="--c:#38bdf8"><output id="o-T">2.0 s</output></label>
+        <label class="sl"><span class="nm">板间距 <b>d</b></span>
+          <input type="range" id="s-d" min="4" max="20" step="2" value="12" style="--c:#22c55e"><output id="o-d">12.0 m</output></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="b-play">⏸ 暂停</button>
+        <button class="btn" id="b-reset">↺ 重新释放</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>交变电场中的粒子运动<span>必修第三册 · 静电场</span></h1>
+        <div class="date">No. 26<br>必修第三册</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>核心武器：v–t 锯齿图面积法</h2>
+            <p>方波交变电场下，加速度 <span class="m">a</span> 在 +<span class="m">a</span> 与 −<span class="m">a</span> 间周期切换。<span class="hl">别硬套分段公式！直接画 v–t 锯齿图</span>：斜率 = ±<span class="m">a</span>，图形与时间轴围成的<span class="circ">面积就是位移 x</span>！</p>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 175"></svg>
+            <p class="cap">图1　对称方波 E–t 图对应的两条经典 v–t 锯齿图（t₀=0 单向 vs t₀=T/4 往复）</p>
+            <button class="demo" data-preset="t0">▶ 演示 t₀=0 单向脉动</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>单周期净位移通式</h2>
+            <div class="formula key">
+              <div class="row">每周期净位移 Δ<span class="m">x</span><sub>T</sub> = <span class="frac"><span>1</span><span>4</span></span><span class="m">aT</span>² · (1 − 4<span class="frac"><span>t₀</span><span>T</span></span>)　（0 ≤ <span class="m">t₀</span> ≤ <span class="m">T</span>/2）</div>
+            </div>
+            <div class="tip" id="live-sub">👉 左边当前参数代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>两大必考时刻：t₀ = 0 与 t₀ = T/4</h2>
+            <ul class="pen">
+              <li><b>t₀ = 0 释放</b>：0~<span class="m">T</span>/2 匀加速，T/2~<span class="m">T</span> 匀减速至 0；速度始终 ≥ 0，<span class="circ">一直向 B 板单向运动</span>，每周期前进 Δ<span class="m">x</span> = <span class="m">aT</span>²/4！</li>
+              <li><b>t₀ = T/4 释放</b>：加速 <span class="m">T</span>/4 后减速 <span class="m">T</span>/4 至 0，再反向加速 <span class="m">T</span>/4、减速 <span class="m">T</span>/4 回到起点！<span class="hl">正负面积相等，净位移为 0</span>，最大位移 <span class="m">x</span><sub>max</sub> = <span class="m">aT</span>²/16！</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 165"></svg>
+            <p class="cap">图2　t₀ = T/8 时“前进 3T/8、后退 T/8”的锯齿面积差（进 9 份退 1 份！）</p>
+            <button class="demo" data-preset="t4">▶ 演示 t₀=T/4 对称往复</button>
+            <button class="demo" data-preset="t8">▶ 演示 t₀=T/8 进多退少</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>任意释放时刻 t₀ 分类对比</h2>
+            <p>判断粒子最终去向，只看 <span class="m">t₀</span> 落在 <span class="m">T</span>/4 之前还是之后（对称分界线就是 <span class="hl">t₀ = T/4</span>）：</p>
+            <table class="cmp">
+              <tr><th>释放时刻 t₀</th><th>速度方向</th><th>每周期净位移 Δx</th><th>最终去向</th></tr>
+              <tr><td>t₀ = 0</td><td>始终 ≥ 0</td><td>+aT²/4</td><td>单向直达 B 板</td></tr>
+              <tr><td>0 &lt; t₀ &lt; T/4</td><td>先正后负</td><td>&gt; 0（进多退少）</td><td>曲折到达 B 板</td></tr>
+              <tr><td>t₀ = T/4</td><td>正负对称</td><td><b>0</b>（来回摆动）</td><td>若 d &gt; aT²/16 永不打板</td></tr>
+              <tr><td>T/4 &lt; t₀ &lt; T/2</td><td>正少负多</td><td>&lt; 0（退多进少）</td><td>反向打回 A 板</td></tr>
+            </table>
+            <button class="demo" data-preset="t38">▶ 演示 t₀=3T/8 反向打回 A 板</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1　A、B 两平行板相距 d = 12 m，加上周期 T = 2.0 s 的对称方波电压，正粒子在板间加速度大小 a = 4.0 m/s²。粒子从 A 板静止释放，求：(1) t₀ = 0 释放时经多长时间到达 B 板？(2) t₀ = T/4 = 0.5 s 释放时，粒子能到达 B 板吗？离 A 板最远多远？</p>
+              <p class="ans">解：(1) t₀ = 0 时每周期单向前进 Δx = ¼aT² = ¼×4×4 = <span class="hl">4.0 m</span>；到达 d = 12 m 恰好需 12 / 4 = <span class="hl">3 个周期 = 6.0 s</span>。<br>(2) t₀ = T/4 时正负面积对称，粒子在 A 板附近做往复运动，最远位移 x<sub>max</sub> = aT²/16 = 4×4/16 = <span class="hl">1.0 m &lt; 12 m</span>，故<span class="hl">不能到达 B 板</span>！</p>
+              <button class="demo" data-preset="t0">▶ 一键代入左边验算</button>
+            </div>
+            <ul class="check">
+              <li>认为电场反向时粒子速度立刻反向　<em>→ 错！反向的是加速度 a，粒子先减速到 0 才可能反向！</em></li>
+              <li>忽略粒子在第一周期内就可能已打到 B 板　<em>→ 先算首个正向最大位移是否 ≥ d，再看后续周期！</em></li>
+            </ul>
+            <p style="margin-top:10px" class="redpen">✔ 口诀：交变电场画锯齿，斜率看 a 面积 x；零点单向 T/4 摆，进退分界四分 T。</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时 v–t 锯齿图</h3>
+            <div class="kv">
+              <span>当前位移 x</span><b id="n-x">0.00 m</b>
+              <span>当前速度 v</span><b id="n-v">0.00 m/s</b>
+              <span>每周期净位移</span><b id="n-dx">+4.00 m</b>
+              <span>单次最远 x<sub>max</sub></span><b id="n-xmax">4.00 m</b>
+            </div>
+            <div class="status" id="n-status">▶ 单向脉动前进中</div>
+            <svg id="fig-live" viewBox="0 0 250 120"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>⚡ 临界判别速查</h3>
+            <div class="kv">
+              <span>不打 B 板需 d &gt;</span><b id="n-dcrit">4.00 m</b>
+              <span>预计到达 B 板</span><b id="n-eta">6.00 s</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+/* ---------- 1. Three.js 场景 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: { topColor: { value: new THREE.Color(0x63ace5) }, botColor: { value: new THREE.Color(0xeaf4fc) } },
+  vertexShader: 'varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 topColor, botColor; varying vec3 vPos; void main(){ float h = clamp((vPos.y+15.0)/75.0, 0.0, 1.0); gl_FragColor = vec4(mix(botColor, topColor, pow(h,0.75)), 1.0); }'
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(80, 20, 14), skyMat));
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 160);
+camera.position.set(0, 2.5, 8.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.2, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x99b8d0, 1.05));
+const sun = new THREE.DirectionalLight(0xfffdf5, 1.1);
+sun.position.set(5, 10, 7);
+scene.add(sun);
+
+const desk = new THREE.Mesh(new THREE.BoxGeometry(10, 0.25, 5), new THREE.MeshStandardMaterial({ color: 0xe8f1f8, roughness: 0.85 }));
+desk.position.set(0, -1.5, 0);
+scene.add(desk);
+
+// 左右极板 A、B（固定在 3D x = -2.6 和 +2.6，内部物理坐标 0..d 线性映射）
+const X_A = -2.6, X_B = 2.6;
+const plateGeo = new THREE.BoxGeometry(0.16, 2.4, 2.0);
+const matA = new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.45, roughness: 0.3 });
+const matB = new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.45, roughness: 0.3 });
+const plateA = new THREE.Mesh(plateGeo, matA); plateA.position.set(X_A, 0, 0);
+const plateB = new THREE.Mesh(plateGeo, matB); plateB.position.set(X_B, 0, 0);
+scene.add(plateA, plateB);
+
+// 底部刻度标尺线
+const rail = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X_A, 0, 0), new THREE.Vector3(X_B, 0, 0)]),
+  new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 0.14, gapSize: 0.1 })
+);
+rail.computeLineDistances();
+scene.add(rail);
+
+// 交变电场方向箭头群（随方波翻向变红/蓝）
+const fieldArrows = new THREE.Group();
+const arrowShafts = [], arrowCones = [];
+for (let y = -0.7; y <= 0.71; y += 0.7) {
+  for (let x = -1.4; x <= 1.41; x += 1.4) {
+    const g = new THREE.Group();
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.85, 8), new THREE.MeshStandardMaterial({ color: 0xe11d48, transparent: true, opacity: 0.55 }));
+    sh.rotation.z = -Math.PI / 2;
+    const cn = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0xe11d48, transparent: true, opacity: 0.75 }));
+    cn.rotation.z = -Math.PI / 2; cn.position.x = 0.48;
+    g.add(sh, cn);
+    g.position.set(x, y, -0.55);
+    fieldArrows.add(g);
+    arrowShafts.push(sh); arrowCones.push(cn);
+  }
+}
+scene.add(fieldArrows);
+
+function mkLabel(html, cls = 'plabel') {
+  const el = document.createElement('div');
+  el.className = cls; el.innerHTML = html;
+  return { obj: new CSS2DObject(el), el };
+}
+const lblA = mkLabel('A 板 (x=0)', 'plabel p-red');
+const lblB = mkLabel('B 板 (x=d)', 'plabel');
+plateA.add(lblA.obj); lblA.obj.position.set(0, 1.45, 0);
+plateB.add(lblB.obj); lblB.obj.position.set(0, 1.45, 0);
+
+// 运动带正电粒子 + 速度箭头 + 撞板红环
+const particle = new THREE.Mesh(
+  new THREE.SphereGeometry(0.15, 22, 18),
+  new THREE.MeshStandardMaterial({ color: 0x16a34a, emissive: 0x14532d, emissiveIntensity: 0.3, roughness: 0.25 })
+);
+scene.add(particle);
+window.NB_ASSETS?.applyTex(THREE, desk, 'TEX-WOOD-BOARD', { repeat: [4, 2], tint: '#f5efe6', roughness: 0.78 });
+window.NB_ASSETS?.applyTex(THREE, matA, 'TEX-METAL-BRUSH', { repeat: [1, 2], tint: '#fda4af', metalness: 0.45, roughness: 0.28 });
+window.NB_ASSETS?.applyTex(THREE, matB, 'TEX-METAL-BRUSH', { repeat: [1, 2], tint: '#93c5fd', metalness: 0.45, roughness: 0.28 });
+window.NB_SPRITES?.attachFace(THREE, particle, 'charge-pos', 'smile', { size: 0.30, offset: [0, 0, 0.17], billboard: true });
+const lblQ = mkLabel('+q', 'plabel p-gold');
+particle.add(lblQ.obj); lblQ.obj.position.set(0, 0.34, 0);
+
+const hitRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.28, 0.04, 12, 28),
+  new THREE.MeshBasicMaterial({ color: 0xe11d48 })
+);
+hitRing.rotation.y = Math.PI / 2;
+hitRing.visible = false;
+scene.add(hitRing);
+
+// 速度矢量箭头
+const vGrp = new THREE.Group();
+const vMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.3 });
+const vShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1, 10), vMat);
+const vHead = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.2, 12), vMat);
+vGrp.add(vShaft, vHead);
+const lblV = mkLabel('v', 'vlabel');
+lblV.el.style.color = '#16a34a';
+scene.add(vGrp, lblV.obj);
+
+function setVArrow(origin, vx) {
+  const len = Math.min(1.5, Math.abs(vx) * 0.22);
+  if (len < 0.08) { vGrp.visible = false; lblV.obj.visible = false; return; }
+  vGrp.visible = true; lblV.obj.visible = true;
+  vGrp.position.copy(origin);
+  vGrp.rotation.z = vx >= 0 ? -Math.PI / 2 : Math.PI / 2;
+  const slen = Math.max(0.1, len - 0.18);
+  vShaft.scale.set(1, slen, 1); vShaft.position.y = slen * 0.5;
+  vHead.position.y = slen + 0.09;
+  lblV.obj.position.set(origin.x + (vx >= 0 ? len + 0.22 : -len - 0.22), origin.y + 0.22, origin.z);
+}
+
+/* ---------- 2. 精确分段解析求解器 ---------- */
+const state = {
+  t0Frac: 0, // t0 / T in [0, 0.5]
+  a: 4.0,
+  T: 2.0,
+  d: 12.0,
+  elapsed: 0, // 自释放起经过的时间 tau = t - t0
+  playing: true,
+  hit: null   // 'A' | 'B' | null
+};
+
+// 给定全局时刻 t，方波加速度 sign: [nT, nT+T/2) 为 +a, [nT+T/2, (n+1)T) 为 -a
+function evalAnalytic(tau) {
+  const T = state.T, half = T / 2, a = state.a;
+  const tStart = state.t0Frac * T;
+  let tCur = tStart, rem = tau;
+  let x = 0, v = 0;
+  let guard = 0;
+  while (rem > 1e-9 && guard++ < 200) {
+    const k = Math.floor(tCur / half);
+    const nextSwitch = (k + 1) * half;
+    const dt = Math.min(rem, nextSwitch - tCur);
+    const acc = (k % 2 === 0) ? a : -a;
+    x += v * dt + 0.5 * acc * dt * dt;
+    v += acc * dt;
+    tCur += dt;
+    rem -= dt;
+  }
+  const kNow = Math.floor((tStart + tau) / half);
+  const accNow = (kNow % 2 === 0) ? a : -a;
+  return { x, v, acc: accNow, tGlobal: tStart + tau };
+}
+
+function fmt(v, n = 2) { return Number(v).toFixed(n); }
+
+function updateVisuals() {
+  const res = evalAnalytic(state.elapsed);
+  const xClamped = Math.max(0, Math.min(state.d, res.x));
+  const padP = 0.24;
+  const x3D = (X_A + padP) + (xClamped / state.d) * ((X_B - padP) - (X_A + padP));
+  particle.position.set(x3D, 0, 0);
+  setVArrow(particle.position, state.hit ? 0 : res.v);
+
+  // 电场箭头翻向与变色
+  const posField = res.acc >= 0;
+  fieldArrows.children.forEach((g, idx) => {
+    g.rotation.y = posField ? 0 : Math.PI;
+    const col = posField ? 0xe11d48 : 0x2563eb;
+    arrowShafts[idx].material.color.setHex(col);
+    arrowCones[idx].material.color.setHex(col);
+  });
+  matA.color.setHex(posField ? 0xe11d48 : 0x2563eb);
+  matB.color.setHex(posField ? 0x2563eb : 0xe11d48);
+
+  hitRing.visible = !!state.hit;
+  if (state.hit === 'A') hitRing.position.set(X_A + 0.12, 0, 0);
+  else if (state.hit === 'B') hitRing.position.set(X_B - 0.12, 0, 0);
+
+  // 理论周期净位移与首周期最大正向位移
+  const dxT = 0.25 * state.a * state.T * state.T * (1 - 4 * state.t0Frac);
+  const dtPos = (0.5 - state.t0Frac) * state.T; // 首个正向加速时长
+  const xFirstPeak = state.a * dtPos * dtPos;   // 加速 dtPos 后再减速 dtPos 的最远正向位移
+
+  $('r-t').textContent = fmt(res.tGlobal);
+  $('r-t0').textContent = fmt(state.t0Frac);
+  $('r-dir').textContent = posField ? '→ +a (向右)' : '← −a (向左)';
+  $('r-x').textContent = fmt(xClamped);
+  $('r-d').textContent = fmt(state.d, 1);
+  $('r-v').textContent = fmt(state.hit ? 0 : res.v);
+
+  $('n-x').textContent = `${fmt(xClamped)} m`;
+  $('n-v').textContent = `${fmt(state.hit ? 0 : res.v)} m/s`;
+  $('n-dx').textContent = `${dxT >= 0 ? '+' : ''}${fmt(dxT)} m`;
+  $('n-xmax').textContent = `${fmt(xFirstPeak)} m`;
+  $('n-dcrit').textContent = `${fmt(xFirstPeak)} m`;
+
+  let etaTxt = '永不打 B 板';
+  if (dxT > 1e-4) {
+    // 估算打 B 板时间（近似周期数）
+    let tHit = 0;
+    for (let ts = 0.02; ts <= 24; ts += 0.02) {
+      if (evalAnalytic(ts).x >= state.d) { tHit = ts; break; }
+    }
+    etaTxt = tHit > 0 ? `${fmt(tHit)} s` : '> 24 s';
+  } else if (xFirstPeak >= state.d) {
+    etaTxt = '首周期内直达';
+  }
+  $('n-eta').textContent = etaTxt;
+
+  let st = '▶ 运动中';
+  if (state.hit === 'B') st = '🎯 粒子已到达 B 板！';
+  else if (state.hit === 'A') st = '💥 粒子反向打回 A 板！';
+  else if (Math.abs(state.t0Frac) < 0.01) st = '➡ t₀=0：单向脉动前进，永不回头';
+  else if (Math.abs(state.t0Frac - 0.25) < 0.01) st = '🔁 t₀=T/4：正负对称往复，净位移 = 0';
+  else if (state.t0Frac < 0.25) st = '📈 0 < t₀ < T/4：进多退少，曲折向 B 板';
+  else st = '⬅ T/4 < t₀ < T/2：退多进少，即将打回 A 板';
+  $('n-status').textContent = st;
+
+  $('live-sub').innerHTML = `👉 当前代入：a = <b>${fmt(state.a, 1)} m/s²</b>, T = <b>${fmt(state.T, 1)} s</b>, t₀ = <b>${fmt(state.t0Frac)}T</b> ⇒ 单周期净位移 Δx = <b>${dxT >= 0 ? '+' : ''}${fmt(dxT)} m</b>，首个正向峰值 <b>${fmt(xFirstPeak)} m</b>。`;
+
+  drawLiveVT(state.elapsed);
+}
+
+/* ---------- 3. rough.js 教学图与实时 v-t 锯齿图 ---------- */
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 0.9, bowing: 0.7, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.7;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 7, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.4 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    poly(pts, o = {}) { return plain('polygon', { points: pts.map(p => p.join(',')).join(' '), fill: o.fill || 'none', stroke: o.c || 'none', 'stroke-width': o.w || 1 }); },
+    path(d, o = {}) { return plain('path', { d, fill: 'none', stroke: o.c || '#16a34a', 'stroke-width': o.w || 2 }); },
+    text(x, y, s, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 12, 'font-family': 'LXGW WenKai,Kaiti SC,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.textContent = s; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawStatic() {
+  const p1 = pen($('fig-1'), 15); p1.clear();
+  // 左：t0=0 锯齿
+  p1.arrow(22, 134, 200, 134, { c: '#1f3a6e', w: 1.4 }); p1.arrow(30, 146, 30, 24, { c: '#1f3a6e', w: 1.4 });
+  p1.poly([[30, 134], [70, 56], [110, 134]], { fill: 'rgba(34,197,94,0.22)' });
+  p1.poly([[110, 134], [150, 56], [190, 134]], { fill: 'rgba(34,197,94,0.22)' });
+  p1.path('M30,134 L70,56 L110,134 L150,56 L190,134', { c: '#16a34a', w: 2.3 });
+  p1.text(110, 158, 't₀=0：全在上方（单向加速）', { a: 'middle', c: '#16a34a', b: true });
+
+  // 右：t0=T/4 锯齿
+  p1.arrow(240, 88, 424, 88, { c: '#1f3a6e', w: 1.4 }); p1.arrow(248, 146, 248, 24, { c: '#1f3a6e', w: 1.4 });
+  p1.poly([[248, 88], [272, 46], [296, 88]], { fill: 'rgba(34,197,94,0.22)' });
+  p1.poly([[296, 88], [320, 130], [344, 88]], { fill: 'rgba(225,29,72,0.2)' });
+  p1.poly([[344, 88], [368, 46], [392, 88]], { fill: 'rgba(34,197,94,0.22)' });
+  p1.path('M248,88 L272,46 L320,130 L368,46 L416,130', { c: '#9333ea', w: 2.3 });
+  p1.text(334, 158, 't₀=T/4：上下对称（净位移 0）', { a: 'middle', c: '#9333ea', b: true });
+
+  const p2 = pen($('fig-2'), 25); p2.clear();
+  p2.arrow(26, 98, 412, 98, { c: '#1f3a6e', w: 1.5 }); p2.arrow(38, 146, 38, 20, { c: '#1f3a6e', w: 1.5 });
+  p2.poly([[38, 98], [134, 34], [230, 98]], { fill: 'rgba(34,197,94,0.24)' });
+  p2.poly([[230, 98], [262, 120], [294, 98]], { fill: 'rgba(225,29,72,0.24)' });
+  p2.path('M38,98 L134,34 L262,120 L358,56', { c: '#0284c7', w: 2.4 });
+  p2.text(134, 80, '+9 份', { a: 'middle', c: '#15803d', b: true, s: 13 });
+  p2.text(262, 136, '−1 份', { a: 'middle', c: '#e11d48', b: true, s: 12 });
+  p2.text(220, 156, 't₀ = T/8：正向 3T/8（面积 9）> 反向 T/8（面积 1）⇒ 进多退少！', { a: 'middle', c: '#1f3a6e', b: true });
+}
+
+function drawLiveVT(tauNow) {
+  const p = pen($('fig-live'), 9); p.clear();
+  const ox = 22, oy = 62, W = 214, H = 44;
+  p.arrow(ox - 6, oy, ox + W + 6, oy, { c: '#475569', w: 1.2, h: 5 });
+  p.arrow(ox, oy + H + 4, ox, oy - H - 6, { c: '#475569', w: 1.2, h: 5 });
+  p.text(ox + 6, oy - H, 'v', { s: 10.5, c: '#475569', b: true });
+  p.text(ox + W, oy - 4, 't', { a: 'end', s: 10.5, c: '#475569' });
+
+  const spanT = 2.5 * state.T;
+  const vMax = Math.max(0.5, state.a * state.T * 0.55);
+  let d = '';
+  const steps = 80;
+  for (let i = 0; i <= steps; i++) {
+    const tau = (i / steps) * spanT;
+    const { v } = evalAnalytic(tau);
+    const sx = ox + (tau / spanT) * W;
+    const sy = oy - (v / vMax) * H;
+    d += (i === 0 ? 'M' : ' L') + `${sx.toFixed(1)},${sy.toFixed(1)}`;
+  }
+  p.path(d, { c: '#0284c7', w: 2 });
+
+  const curTau = Math.min(spanT, tauNow);
+  const curV = evalAnalytic(curTau).v;
+  const cx = ox + (curTau / spanT) * W;
+  const cy = oy - (curV / vMax) * H;
+  p.line(cx, oy, cx, cy, { c: '#e11d48', w: 1.2, dash: true });
+  p.circle(cx, cy, 3.8, { c: '#e11d48', fill: '#e11d48' });
+}
+
+/* ---------- 4. 预设与事件 ---------- */
+function showToast(msg) {
+  const t = $('toast'); t.innerHTML = msg; t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), 2300);
+}
+function syncSliders() {
+  $('s-t0').value = state.t0Frac; $('o-t0').textContent = `${fmt(state.t0Frac)} T`;
+  $('s-a').value = state.a; $('o-a').textContent = `${fmt(state.a, 1)} m/s²`;
+  $('s-T').value = state.T; $('o-T').textContent = `${fmt(state.T, 1)} s`;
+  $('s-d').value = state.d; $('o-d').textContent = `${fmt(state.d, 1)} m`;
+}
+
+function resetSim() {
+  state.elapsed = 0;
+  state.hit = null;
+  state.playing = true;
+  $('b-play').textContent = '⏸ 暂停';
+  updateVisuals();
+}
+
+function applyPreset(name, flash = false) {
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  if (name === 't0') {
+    Object.assign(state, { t0Frac: 0, a: 4, T: 2.0, d: 12 });
+    showToast('➡ t₀ = 0：单向脉动前进，每周期前进 4.0 m，3 周期直达 B 板！');
+  } else if (name === 't4') {
+    Object.assign(state, { t0Frac: 0.25, a: 4, T: 2.0, d: 12 });
+    showToast('🔁 t₀ = T/4：正负速度完全对称，粒子在 x=0~1.0 m 间往复摆动！');
+  } else if (name === 't8') {
+    Object.assign(state, { t0Frac: 0.125, a: 4, T: 2.0, d: 12 });
+    showToast('📈 t₀ = T/8：每周期前进 9 份、后退 1 份，曲折前进到达 B 板！');
+  } else if (name === 't38') {
+    Object.assign(state, { t0Frac: 0.375, a: 4, T: 2.0, d: 12 });
+    showToast('⬅ t₀ = 3T/8：先短距前进，随后反向加速直接打回 A 板！');
+  }
+  syncSliders();
+  resetSim();
+  if (flash) { stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 450); }
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+$('s-t0').addEventListener('input', e => { state.t0Frac = +e.target.value; syncSliders(); resetSim(); });
+$('s-a').addEventListener('input', e => { state.a = +e.target.value; syncSliders(); resetSim(); });
+$('s-T').addEventListener('input', e => { state.T = +e.target.value; syncSliders(); resetSim(); });
+$('s-d').addEventListener('input', e => { state.d = +e.target.value; syncSliders(); resetSim(); });
+$('b-play').addEventListener('click', () => {
+  if (state.hit) { resetSim(); return; }
+  state.playing = !state.playing;
+  $('b-play').textContent = state.playing ? '⏸ 暂停' : '▶ 继续';
+});
+$('b-reset').addEventListener('click', () => resetSim());
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    controls.enableDamping = false;
+    if (btn.dataset.view === 'persp') camera.position.set(0, 2.5, 8.6);
+    else camera.position.set(0, 0.2, 7.2);
+    controls.target.set(0, 0.2, 0);
+    controls.update();
+    controls.enableDamping = true;
+  });
+});
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStatic();
+applyPreset('t0');
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.03, (now - lastT) / 1000);
+  lastT = now;
+
+  if (state.playing && !state.hit) {
+    state.elapsed += dt;
+    const res = evalAnalytic(state.elapsed);
+    if (res.x >= state.d) {
+      state.hit = 'B';
+      state.playing = false;
+      $('b-play').textContent = '↺ 重放';
+      showToast(`🎯 粒子在 τ = ${fmt(state.elapsed)} s 时到达 B 板！`);
+    } else if (res.x < -0.02 && state.elapsed > 0.15) {
+      state.hit = 'A';
+      state.playing = false;
+      $('b-play').textContent = '↺ 重放';
+      showToast(`💥 粒子在 τ = ${fmt(state.elapsed)} s 时反向打回 A 板！`);
+    }
+    updateVisuals();
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); updateVisuals(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

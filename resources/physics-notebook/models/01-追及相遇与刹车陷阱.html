@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>追及相遇与刹车陷阱 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cce6fa;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+/* 3D 标签修饰类一律加 p- 前缀，绝不用 .red 以免与笔记本 .red 冲突 */
+.plabel{font:700 12.2px var(--hand);color:#fff;background:rgba(20,30,50,.8);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 195px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.55;min-width:248px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.4px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.9);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:15px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12.4px;font-weight:400;color:#475569;margin-top:3px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.8px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px}
+.sl{display:grid;grid-template-columns:64px 1fr 52px;align-items:center;gap:5px;font-size:12.2px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.5px}
+.panrow{display:grid;grid-template-columns:84px 1fr 52px;align-items:center;gap:6px;margin-top:5px;padding-top:5px;
+  border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:#cbd5e1}
+.panrow output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#93c5fd;font-size:11.5px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
+.btn{font:700 12.5px var(--hand);border:none;border-radius:9px;padding:4.5px 10px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.on{background:#16a34a}
+.tog{display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:3.5px 8px;border-radius:8px;
+  background:rgba(255,255,255,.1);user-select:none}
+.tog input{accent-color:#f59e0b;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16px;line-height:1.7}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:28px;letter-spacing:1.5px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.68);font-size:16.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:2px 0}
+.note-aside{margin:5px 0 8px;padding:5px 10px;font-size:14.2px;color:var(--red);display:inline-block;border-left:3px solid var(--red);background:rgba(255,240,245,.7)}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.68);font-size:14.5px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.5px var(--hand);color:var(--ink);background:rgba(255,255,255,.84);cursor:pointer;margin:4px 5px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.8px;background:rgba(255,255,255,.68)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+/* 便利贴（自动收进每页顶部常驻折叠抽屉） */
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.8px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.8px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.72);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+// 修正 importmap 为完整 CDN 路径见下方，声明式横向分页配置
+window.NB_PAGES = [
+  { title: '追及总纲与 v-t', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '两类基本追及',   sections: ['s3'], foldTables: true },
+  { title: '刹车陷阱专项',   sections: ['s4'] },
+  { title: '例题与易错',     sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">追及相遇与刹车陷阱<small>必修一 · 匀变速直线运动</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>后车 A（橙）</span>
+          <span><i style="background:var(--c2)"></i>前车 B（蓝）</span>
+          <span><i style="background:var(--aux)"></i>实时间距 Δx</span>
+          <span><i style="background:var(--c4)"></i>刹停/预警</span>
+        </div>
+        <div class="readout">
+          时刻 t = <b id="r-t">0.00</b> s　间距 Δx = <b id="r-dx">16.0</b> m<br>
+          A车：x = <b id="r-xa">0.0</b> m, v = <b id="r-va">10.0</b> m/s<br>
+          B车：x = <b id="r-xb">16.0</b> m, v = <b id="r-vb">0.0</b> m/s<br>
+          <span class="muted" id="r-info">解析：t₁=2.0s追上，t=5.0s共速，t₂=8.0s反超</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="top">📐 俯视</button>
+      <button class="chip on" id="c-pan">✋ 左键平移</button>
+      <button class="chip on" id="c-follow">🚗 跟随双车</button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 二次相遇</button>
+        <button class="pbtn" data-preset="p2">② 临界相切</button>
+        <button class="pbtn" data-preset="p3">③ 追不上</button>
+        <button class="pbtn" data-preset="p4">④ 刹车陷阱</button>
+        <button class="pbtn" data-preset="p5">⑤ 双刹防追尾</button>
+        <button class="pbtn" data-preset="p6">⑥ 警车追匀速</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">初距 <b>x₀</b></span>
+          <input type="range" id="s-x0" min="0" max="60" step="1" value="16" style="--c:#a855f7"><output id="o-x0">16 m</output></label>
+        <label class="sl"><span class="nm">A初速 <b>vₐ₀</b></span>
+          <input type="range" id="s-va" min="0" max="25" step="1" value="10" style="--c:#ff7a1a"><output id="o-va">10 m/s</output></label>
+        <label class="sl"><span class="nm">A加速 <b>aₐ</b></span>
+          <input type="range" id="s-aa" min="-6" max="6" step="0.5" value="0" style="--c:#fb923c"><output id="o-aa">0.0</output></label>
+        <label class="sl"><span class="nm">B初速 <b>v_b₀</b></span>
+          <input type="range" id="s-vb" min="0" max="25" step="1" value="0" style="--c:#1e88e5"><output id="o-vb">0 m/s</output></label>
+        <label class="sl"><span class="nm">B加速 <b>a_b</b></span>
+          <input type="range" id="s-ab" min="-6" max="6" step="0.5" value="2" style="--c:#60a5fa"><output id="o-ab">2.0</output></label>
+        <label class="sl"><span class="nm">倍速 <b>×</b></span>
+          <input type="range" id="s-spd" min="0.25" max="2" step="0.25" value="1" style="--c:#34d399"><output id="o-spd">1.0×</output></label>
+      </div>
+      <div class="panrow">
+        <span>↔ 长镜头平移</span>
+        <input type="range" id="s-cam" min="-10" max="160" step="1" value="20" style="--c:#93c5fd">
+        <output id="o-cam">20 m</output>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="b-play">▶ 播放</button>
+        <button class="btn" id="b-reset">↺ 重置</button>
+        <button class="btn" id="b-center">🎯 回双车</button>
+        <label class="tog" title="关闭后可观察盲代公式导致的倒车假解"><input type="checkbox" id="chk-brake" checked> 🛑 刹车防倒车（真实物理）</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>追及相遇与刹车陷阱<span>必修第一册 · 匀变速直线运动</span></h1>
+        <div class="date">No. 01<br>必修第一册</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+
+          <!-- 第 1 页：追及总纲与 v-t 面积法 -->
+          <section id="s1">
+            <h2><span class="no">1</span>追及相遇总纲：一位置 + 一临界</h2>
+            <p>所有追及相遇问题，本质只有<span class="hl">两条主线</span>：</p>
+            <ul class="pen">
+              <li><b>相遇位置条件</b>：同一时刻到达同一坐标，<span class="circ">x<sub>A</sub>(t) = x<sub>B</sub>(t)</span>（即 Δx = x<sub>B</sub> − x<sub>A</sub> = 0）。</li>
+              <li><b>极值临界条件</b>：<span class="circ">v<sub>A</sub>(t) = v<sub>B</sub>(t)</span>（共速瞬间，两车间距取<b>最大</b>或<b>最小</b>！）。</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 185"></svg>
+            <p class="cap">图1　v–t 图像面积法：两速度线围成的阴影面积 = 间距变化量 Δs</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>二次方程判别式 Δ 法（进阶速判）</h2>
+            <p>把位移公式代入 x<sub>A</sub> = x<sub>B</sub>，整理为关于 t 的一元二次方程：</p>
+            <div class="formula key">
+              <div class="row">½(a<sub>A</sub> − a<sub>B</sub>)t² + (v<sub>A0</sub> − v<sub>B0</sub>)t − x<sub>0</sub> = 0</div>
+            </div>
+            <ul class="pen">
+              <li><b>Δ &gt; 0</b>（两个正根）：先追上，共速后再被反超（<b>两次相遇</b>）；</li>
+              <li><b>Δ = 0</b>（重根）：共速瞬间恰好擦肩而过（<b>刚好不相撞</b>）；</li>
+              <li><b>Δ &lt; 0</b>（无实根）：共速时仍未追上，此时即<b>最小间距 Δx<sub>min</sub></b>。</li>
+            </ul>
+            <div class="note-aside">⚠️ 警告：只要有一车减速刹车，<strong>严禁</strong>直接套二次方程！必须先判刹停时间！</div>
+          </section>
+
+          <!-- 第 2 页：两类基本追及 -->
+          <section id="s3">
+            <h2><span class="no">3</span>两类经典追及对比</h2>
+            <p>高中追及大题 90% 归结为下面两种基本结构，看懂速度大小翻转即秒解：</p>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 190"></svg>
+            <p class="cap">图2　左：快追慢（先近后远，共速最近）｜ 右：慢追快（先远后近，共速最远）</p>
+            <table class="cmp">
+              <tr><th>类型</th><th>典型情景</th><th>共速时刻意义</th><th>相遇次数</th></tr>
+              <tr><td><b>速度大追加速快</b></td><td>匀速 A 追静止匀加速 B</td><td><b>距离最小</b>（能否追上的分界）</td><td>0 / 1 / 2 次</td></tr>
+              <tr><td><b>初速小匀加速追匀速</b></td><td>警车静止起步追违章匀速车</td><td><b>距离最大</b>（之后越追越近）</td><td>必相遇 1 次（且 v<sub>A</sub>=2v<sub>B</sub>）</td></tr>
+            </table>
+            <button class="demo" data-preset="p1">▶ 演示二次相遇</button>
+            <button class="demo" data-preset="p2">▶ 演示临界相切</button>
+            <button class="demo" data-preset="p3">▶ 演示追不上</button>
+            <button class="demo" data-preset="p6">▶ 演示警车追匀速</button>
+          </section>
+
+          <!-- 第 3 页：刹车陷阱专项 -->
+          <section id="s4">
+            <h2><span class="no">4</span>高考头号坑：刹车陷阱（先判停！）</h2>
+            <p>真实汽车刹车减到 <span class="hl">v = 0 即静止不动，绝不会倒车</span>！但数学公式 x = v₀t + ½at² 在 t &gt; t<sub>停</sub> 后会自动把车往回拉，造出「倒车假解」。</p>
+            <div class="formula key">
+              <div class="row">第一步必算：<span class="red">t<sub>停</sub> = −v<sub>0</sub> / a</span> ，最大刹车位移 <span class="red">x<sub>停</sub> = −v<sub>0</sub>² / (2a)</span></div>
+            </div>
+            <svg class="fig" id="fig-3" viewBox="0 0 440 185"></svg>
+            <p class="cap">图3　刹车陷阱对比：实线为真实停在 x<sub>停</sub>，红虚线为盲代公式产生的「倒车假解」</p>
+            <p class="note-aside">试着在左边点「④ 刹车陷阱」，再取消勾选「🛑 刹车防倒车」，亲眼看蓝车倒车撞上橙车！</p>
+            <div>
+              <button class="demo" data-preset="p4">▶ 演示前车刹车陷阱</button>
+              <button class="demo" data-preset="p5">▶ 演示双车同刹临界防追尾</button>
+            </div>
+          </section>
+
+          <!-- 第 4 页：例题与易错 -->
+          <section id="s5">
+            <h2><span class="no">5</span>高考经典例题与易错清单</h2>
+            <div class="ex">
+              <p class="q">例1（刹车陷阱）B 车在 A 车前方 20 m 处以 20 m/s 行驶，突然以 4 m/s² 刹车；同时 A 车以 10 m/s 匀速追赶。求 A 追上 B 的时间。</p>
+              <p class="ans">解：① 先判 B 刹停：t<sub>停</sub> = 20 / 4 = 5 s，刹车位移 x<sub>停</sub> = 20² / (2×4) = 50 m。<br>
+              ② 5 s 时：x<sub>A</sub> = 10×5 = 50 m &lt; x<sub>B</sub> = 20 + 50 = 70 m，说明 B 停稳时 A 还没追上！<br>
+              ③ 之后 B 静止在 70 m 处，A 追上总时间 <span class="hl">t = 70 / 10 = 7.0 s</span>（若盲代二次方程会算出错误假解 6.53 s）。</p>
+              <button class="demo" data-preset="p4">▶ 一键代入左边验算例1</button>
+            </div>
+            <div class="ex">
+              <p class="q">例2（二次相遇）A 车以 10 m/s 匀速行驶，前方 16 m 处 B 车由静止以 2 m/s² 匀加速起步。求两车相遇的时刻及共速时最大领先距离。</p>
+              <p class="ans">解：10t = 16 + ½×2t² ⇒ t² − 10t + 16 = 0 ⇒ <span class="hl">t₁ = 2 s</span>（A 追上 B），<span class="hl">t₂ = 8 s</span>（B 反超 A）。共速 t<sub>共</sub> = 5 s 时，x<sub>A</sub> = 50 m, x<sub>B</sub> = 41 m，A 领先最大 <span class="hl">9 m</span>。</p>
+              <button class="demo" data-preset="p1">▶ 一键代入左边验算例2</button>
+            </div>
+            <ul class="check">
+              <li>见减速题直接列 x<sub>A</sub> = x<sub>B</sub> 解一元二次方程　<em>→ 必先算 t<sub>停</sub> = v₀/|a|，判断停下前还是停下后相遇</em></li>
+              <li>误以为「共速就是相遇」　<em>→ 共速只保证间距取极值，Δx = 0 才是相遇</em></li>
+              <li>警车从静止匀加速追匀速车，以为追上时速度相等　<em>→ 追上时 v<sub>追</sub> = 2v<sub>被</sub>，速度相等时是相距最远！</em></li>
+            </ul>
+            <p style="margin-top:10px" class="redpen">✔ 口诀：追及看共速，面积算间距；见刹先算停，绝不让车倒！</p>
+          </section>
+
+        </div>
+
+        <!-- 原右侧双便利贴：由 shared/notebook-ux.js 自动提拔为每页顶部常驻折叠抽屉 -->
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时物理状态 &amp; v–t 面积图</h3>
+            <div class="kv">
+              <span>当前时刻 t</span><b id="n-t">0.00 s</b>
+              <span>实时间距 Δx</span><b id="n-dx">16.0 m</b>
+              <span>A车 v / x</span><b id="n-a">10.0 / 0.0</b>
+              <span>B车 v / x</span><b id="n-b">0.0 / 16.0</b>
+            </div>
+            <div class="status" id="n-status">🏁 准备发车</div>
+            <svg id="fig-live" viewBox="0 0 250 135"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>🧮 精确解析速查</h3>
+            <div class="kv">
+              <span>共速时刻 t<sub>共</sub></span><b id="n-teq">—</b>
+              <span>共速间距 Δx<sub>共</sub></span><b id="n-dxeq">—</b>
+              <span>相遇时刻 t<sub>遇</sub></span><b id="n-tmeet">—</b>
+              <span>刹停时刻 t<sub>停</sub></span><b id="n-tstop">无刹车</b>
+              <span>盲代陷阱对比</span><b id="n-trap">无陷阱</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+// ================= 1. 精确分段解析物理求解器 =================
+const P = { x0: 16, va: 10, aa: 0, vb: 0, ab: 2, spd: 1, brakeStop: true };
+let simT = 0, playing = false, analysis = null;
+let lastToastEvent = '';
+
+function stopTime(v0, a, brakeStop) {
+  if (!brakeStop) return Infinity;
+  if (v0 > 1e-9 && a < -1e-9) return -v0 / a;
+  if (v0 < -1e-9 && a > 1e-9) return -v0 / a;
+  return Infinity;
+}
+
+function evalCar(xStart, v0, a, t, brakeStop) {
+  const ts = stopTime(v0, a, brakeStop);
+  if (t <= ts) {
+    return { x: xStart + v0 * t + 0.5 * a * t * t, v: v0 + a * t, stopped: false, braking: (v0 * a < -1e-9) };
+  }
+  return { x: xStart + v0 * ts + 0.5 * a * ts * ts, v: 0, stopped: true, braking: false };
+}
+
+function solveQuadInInterval(A, B, C, t1, t2) {
+  const roots = [];
+  const eps = 1e-7;
+  if (Math.abs(A) < 1e-9) {
+    if (Math.abs(B) > 1e-9) {
+      const r = -C / B;
+      if (r >= t1 - eps && r <= t2 + eps) roots.push(Math.max(t1, Math.min(t2, r)));
+    }
+  } else {
+    const D = B * B - 4 * A * C;
+    if (D >= -1e-7) {
+      const sq = Math.sqrt(Math.max(0, D));
+      for (const r of [(-B - sq) / (2 * A), (-B + sq) / (2 * A)]) {
+        if (r >= t1 - eps && r <= t2 + eps) roots.push(Math.max(t1, Math.min(t2, r)));
+      }
+    }
+  }
+  return roots;
+}
+
+function analyzeSystem() {
+  const tsa = stopTime(P.va, P.aa, P.brakeStop);
+  const tsb = stopTime(P.vb, P.ab, P.brakeStop);
+  const T_CAP = 30;
+  const cuts = [0, T_CAP];
+  if (tsa < T_CAP) cuts.push(tsa);
+  if (tsb < T_CAP) cuts.push(tsb);
+  cuts.sort((u, v) => u - v);
+  const uniq = cuts.filter((v, i) => i === 0 || v - cuts[i - 1] > 1e-6);
+
+  const meets = [];
+  let eqInfo = null;
+
+  for (let i = 0; i < uniq.length - 1; i++) {
+    const t1 = uniq[i], t2 = uniq[i + 1];
+    const tm = 0.5 * (t1 + t2);
+    const aActive = tm < tsa;
+    const bActive = tm < tsb;
+    const aA = aActive ? P.aa : 0, vA0 = aActive ? P.va : 0;
+    const xA0 = aActive ? 0 : evalCar(0, P.va, P.aa, tsa, true).x;
+    const aB = bActive ? P.ab : 0, vB0 = bActive ? P.vb : 0;
+    const xB0 = bActive ? P.x0 : evalCar(P.x0, P.vb, P.ab, tsb, true).x;
+
+    // 方程 xA(t) - xB(t) = 0
+    const A = 0.5 * (aA - aB);
+    const B = vA0 - vB0;
+    const C = xA0 - xB0;
+    for (const r of solveQuadInInterval(A, B, C, t1, t2)) {
+      if (r > 1e-4 && !meets.some(m => Math.abs(m.t - r) < 1e-3)) {
+        const ca = evalCar(0, P.va, P.aa, r, P.brakeStop);
+        meets.push({ t: r, x: ca.x });
+      }
+    }
+
+    // 共速 vA(t) = vB(t)
+    if (!eqInfo && Math.abs(aA - aB) > 1e-9) {
+      const te = (vB0 - vA0) / (aA - aB);
+      if (te >= t1 - 1e-6 && te <= t2 + 1e-6 && te > 1e-4) {
+        const ca = evalCar(0, P.va, P.aa, te, P.brakeStop);
+        const cb = evalCar(P.x0, P.vb, P.ab, te, P.brakeStop);
+        eqInfo = { t: te, v: ca.v, dx: cb.x - ca.x, xA: ca.x, xB: cb.x, isMin: (aA - aB) < 0 };
+      }
+    }
+  }
+  meets.sort((u, v) => u.t - v.t);
+
+  // 计算「盲代二次方程不判刹停」的假解，用于刹车陷阱对比
+  let naiveMeets = [];
+  if (isFinite(tsa) || isFinite(tsb)) {
+    const raw = solveQuadInInterval(0.5 * (P.aa - P.ab), P.va - P.vb, -P.x0, 0, T_CAP);
+    naiveMeets = raw.filter(r => r > 1e-4).sort((u, v) => u - v);
+  }
+  const hasTrap = P.brakeStop && (
+    (meets.length > 0 && naiveMeets.length > 0 && Math.abs(meets[0].t - naiveMeets[0]) > 0.08) ||
+    (meets.length === 0 && naiveMeets.length > 0)
+  );
+
+  // 决定合适的动画展示总时长 tMax
+  const keyTimes = [6, ...meets.map(m => m.t + 2)];
+  if (eqInfo) keyTimes.push(eqInfo.t + 3);
+  if (isFinite(tsa) && tsa < 22) keyTimes.push(tsa + 2);
+  if (isFinite(tsb) && tsb < 22) keyTimes.push(tsb + 2);
+  const tMax = Math.min(20, Math.max(8, Math.ceil(Math.max(...keyTimes))));
+
+  return { tsa, tsb, meets, eqInfo, naiveMeets, hasTrap, tMax };
+}
+
+// ================= 2. Three.js 明亮晴空公路舞台 =================
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+// 晴空渐层天空球
+const skyGeo = new THREE.SphereGeometry(420, 24, 16);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: { top: { value: new THREE.Color(0x5ea6e8) }, mid: { value: new THREE.Color(0xb8e0fb) }, bot: { value: new THREE.Color(0xeef6fc) } },
+  vertexShader: `varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
+  fragmentShader: `uniform vec3 top,mid,bot; varying vec3 vW; void main(){ float h = clamp(normalize(vW).y, 0., 1.); vec3 c = h < 0.25 ? mix(bot, mid, h/0.25) : mix(mid, top, (h-0.25)/0.75); gl_FragColor = vec4(c,1.); }`
+});
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.2, 800);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.48;
+controls.minDistance = 8;
+controls.maxDistance = 120;
+// 长镜头默认左键平移、右键旋转
+controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7cb07c, 0.95));
+const sun = new THREE.DirectionalLight(0xfff6e5, 1.35);
+sun.position.set(25, 45, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -80; sun.shadow.camera.right = 80;
+sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
+scene.add(sun);
+scene.add(sun.target);
+
+// 无限周期延展公路组（每 50m 循环跟随相机）
+const roadGroup = new THREE.Group();
+scene.add(roadGroup);
+
+// 制作高清晰公路贴图（双车道 + 白色虚线 + 路肩草坪）
+function makeRoadTex() {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 512;
+  const g = cv.getContext('2d');
+  // 沥青底
+  g.fillStyle = '#3b4252'; g.fillRect(0, 0, 512, 512);
+  // 细腻颗粒
+  for (let i = 0; i < 2400; i++) {
+    g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.06)';
+    g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+  // 边缘实白线
+  g.fillStyle = '#f8fafc';
+  g.fillRect(0, 22, 512, 10);
+  g.fillRect(0, 480, 512, 10);
+  // 中间虚线
+  g.fillStyle = '#fde047';
+  for (let x = 20; x < 512; x += 128) g.fillRect(x, 251, 72, 10);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(60, 1);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+const grass = new THREE.Mesh(
+  new THREE.PlaneGeometry(600, 180),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 })
+);
+window.NB_ASSETS?.applyTex(THREE, grass, 'TEX-GRASS-LAWN', { repeat: [60, 18], tint: '#dcfce7' });
+grass.rotation.x = -Math.PI / 2; grass.position.y = -0.04; grass.receiveShadow = true;
+roadGroup.add(grass);
+
+const asphalt = new THREE.Mesh(
+  new THREE.PlaneGeometry(600, 8.2),
+  new THREE.MeshStandardMaterial({ map: makeRoadTex(), roughness: 0.85 })
+);
+window.NB_ASSETS?.applyTex(THREE, asphalt, 'TEX-ASPHALT-ROAD', { repeat: [56, 1], tint: '#f1f5f9' });
+asphalt.rotation.x = -Math.PI / 2; asphalt.position.y = 0; asphalt.receiveShadow = true;
+roadGroup.add(asphalt);
+
+// 路边周期护栏与行道树（50m 一周期）
+const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x7c5335, roughness: 0.9 });
+const treeLeafMat = new THREE.MeshStandardMaterial({ color: 0x43a047, roughness: 0.8 });
+const postMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.3, roughness: 0.5 });
+for (let x = -250; x <= 250; x += 25) {
+  for (const z of [-6.8, 10.5]) {
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 1.6, 8), treeTrunkMat);
+    trunk.position.set(x, 0.8, z); trunk.castShadow = true;
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.6, 8), treeLeafMat);
+    crown.position.set(x, 2.5, z); crown.castShadow = true;
+    roadGroup.add(trunk, crown);
+  }
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.7, 0.15), postMat);
+  post.position.set(x, 0.35, -4.5);
+  roadGroup.add(post);
+}
+
+// 绝对坐标里程牌（0, 20, 40, ..., 240 m）
+const mileGroup = new THREE.Group();
+scene.add(mileGroup);
+for (let m = 0; m <= 240; m += 20) {
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.9, 0.12), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+  board.position.set(m, 0.45, -4.4);
+  mileGroup.add(board);
+  const el = document.createElement('div');
+  el.className = 'plabel p-dim';
+  el.textContent = `${m}m`;
+  const lb = new CSS2DObject(el);
+  lb.position.set(m, 1.15, -4.4);
+  mileGroup.add(lb);
+}
+
+// 3D 汽车构建函数（车长 3.6m，中心对准车头前保险杠以便对齐坐标 x）
+function makeCar(bodyColor, nameHtml, badgeColor, propName = null, flipX = false) {
+  const g = new THREE.Group();
+  // 把车身后移 1.8m，使得 g.position.x 精确对应车头中心（便于直观检验相遇对齐）
+  const bodyWrap = new THREE.Group();
+  bodyWrap.position.x = -1.8;
+  g.add(bodyWrap);
+
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.35, roughness: 0.32 });
+  const cabinMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, metalness: 0.5, roughness: 0.15 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+  const hubMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.25 });
+
+  // 底盘车身
+  const base = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.72, 1.65), bodyMat);
+  base.position.set(0, 0.62, 0); base.castShadow = true; base.receiveShadow = true;
+  bodyWrap.add(base);
+
+  // 驾驶舱
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.62, 1.44), cabinMat);
+  cabin.position.set(-0.18, 1.24, 0); cabin.castShadow = true;
+  bodyWrap.add(cabin);
+
+  // 车顶盖板
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.12, 1.46), bodyMat);
+  roof.position.set(-0.18, 1.56, 0);
+  bodyWrap.add(roof);
+
+  // 前大灯（暖白）
+  const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  for (const dz of [-0.55, 0.55]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.32), hlMat);
+    hl.position.set(1.81, 0.68, dz); bodyWrap.add(hl);
+  }
+  // 刹车尾灯（减速时高亮红）
+  const brakeMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0x000000, emissiveIntensity: 0 });
+  for (const dz of [-0.55, 0.55]) {
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.34), brakeMat);
+    tl.position.set(-1.81, 0.68, dz); bodyWrap.add(tl);
+  }
+
+  // 四个旋转车轮
+  const wheels = [];
+  for (const [wx, wz] of [[1.15, 0.84], [1.15, -0.84], [-1.15, 0.84], [-1.15, -0.84]]) {
+    const wg = new THREE.Group();
+    wg.position.set(wx, 0.36, wz);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.24, 16), wheelMat);
+    tire.rotation.x = Math.PI / 2; tire.castShadow = true;
+    const hub = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.26), hubMat);
+    wg.add(tire, hub);
+    bodyWrap.add(wg);
+    wheels.push(wg);
+  }
+
+  // 车头激光对齐参考线（方便看相遇瞬间）
+  const nose = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, 0.05, 1.9),
+    new THREE.MeshBasicMaterial({ color: bodyColor })
+  );
+  nose.position.set(0, 0.04, 0);
+  g.add(nose);
+
+  // 车顶标签
+  const el = document.createElement('div');
+  el.className = 'vlabel';
+  el.style.color = badgeColor;
+  el.innerHTML = nameHtml;
+  const label = new CSS2DObject(el);
+  label.position.set(-1.6, 2.35, 0);
+  g.add(label);
+
+  if (propName && window.NB_ASSETS?.makePropCard) {
+    bodyWrap.visible = false;
+    const card = window.NB_ASSETS.makePropCard(THREE, propName, { width: 3.7, anchorY: 'bottom', flipX, shadow: true, offset: [-1.85, 0.015, 0] });
+    g.add(card);
+    label.position.set(-1.85, (card.userData.propSize?.h || 1.8) + 0.48, 0);
+  }
+  return { group: g, wheels, brakeMat, labelEl: el };
+}
+
+const carA = makeCar(0xff7a1a, 'A车 <b>v=10</b>', '#ea580c', 'PROP-CAR-CHASE', true);
+carA.group.position.set(0, 0, 1.45);
+scene.add(carA.group);
+
+const carB = makeCar(0x1e88e5, 'B车 <b>v=0</b>', '#0284c7', 'PROP-CAR-CHASE-BLUE', false);
+carB.group.position.set(16, 0, -1.45);
+scene.add(carB.group);
+
+// 3D 矢量箭头封装（严格在 len===0 时隐藏箭头和标签，绝不留原点幽灵标签！）
+function makeArrow(colorHex, cssColor) {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 10), new THREE.MeshBasicMaterial({ color: colorHex }));
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.46, 12), new THREE.MeshBasicMaterial({ color: colorHex }));
+  g.add(shaft, head);
+  const el = document.createElement('div');
+  el.className = 'vlabel';
+  el.style.color = cssColor;
+  el.style.fontSize = '11.5px';
+  const lb = new CSS2DObject(el);
+  g.add(lb);
+  scene.add(g);
+  return {
+    set(ox, oy, oz, dx, text) {
+      const len = Math.abs(dx);
+      if (len < 0.08) {
+        g.visible = false; lb.visible = false; return;
+      }
+      g.visible = true; lb.visible = true;
+      const dir = dx >= 0 ? 1 : -1;
+      const sl = Math.max(0.1, len - 0.42);
+      g.position.set(ox, oy, oz);
+      shaft.scale.set(1, sl, 1);
+      shaft.rotation.z = -dir * Math.PI / 2;
+      shaft.position.set(dir * sl * 0.5, 0, 0);
+      head.rotation.z = -dir * Math.PI / 2;
+      head.position.set(dir * (sl + 0.21), 0, 0);
+      lb.position.set(dir * (len + 0.45), 0.35, 0);
+      el.innerHTML = text;
+    }
+  };
+}
+const arrVA = makeArrow(0xff7a1a, '#ea580c');
+const arrVB = makeArrow(0x1e88e5, '#0284c7');
+
+// 紫色实时间距卡尺（连接两车车头）
+const distGroup = new THREE.Group();
+const distLine = new THREE.Mesh(new THREE.BoxGeometry(1, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0x9333ea }));
+const distEl = document.createElement('div');
+distEl.className = 'plabel p-aux';
+const distLb = new CSS2DObject(distEl);
+distGroup.add(distLine, distLb);
+scene.add(distGroup);
+
+// 刹车胎印（双车各有两条胎印）
+function makeSkid(zCenter) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: 0x111827, transparent: true, opacity: 0.65 });
+  const m1 = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.22), mat);
+  const m2 = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.22), mat);
+  m1.rotation.x = m2.rotation.x = -Math.PI / 2;
+  m1.position.set(0, 0.025, zCenter - 0.72);
+  m2.position.set(0, 0.025, zCenter + 0.72);
+  g.add(m1, m2);
+  g.visible = false;
+  scene.add(g);
+  return {
+    update(xStart, xNow, active) {
+      const len = xNow - xStart;
+      if (!active || Math.abs(len) < 0.2) { g.visible = false; return; }
+      g.visible = true;
+      const cx = (xStart + xNow) * 0.5 - 1.8;
+      m1.scale.x = m2.scale.x = Math.abs(len);
+      m1.position.x = m2.position.x = cx;
+    }
+  };
+}
+const skidA = makeSkid(1.45);
+const skidB = makeSkid(-1.45);
+
+// 关键事件地面标志桩（相遇点、共速点、刹停点）
+const markerGroup = new THREE.Group();
+scene.add(markerGroup);
+function rebuildMarkers() {
+  while (markerGroup.children.length) {
+    const ch = markerGroup.children.pop();
+    ch.traverse(n => { if (n.isCSS2DObject && n.element.parentNode) n.element.parentNode.removeChild(n.element); });
+  }
+  const addFlag = (x, z, colorHex, cls, html) => {
+    if (!isFinite(x) || x < -40 || x > 260) return;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8), new THREE.MeshBasicMaterial({ color: colorHex }));
+    pole.position.set(x, 1.1, z);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.52, 20), new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.04, z);
+    const el = document.createElement('div');
+    el.className = `plabel ${cls}`; el.innerHTML = html;
+    const lb = new CSS2DObject(el); lb.position.set(x, 2.45, z);
+    markerGroup.add(pole, ring, lb);
+  };
+  analysis.meets.forEach((m, idx) => {
+    addFlag(m.x, 0, 0x16a34a, 'p-green', `相遇${analysis.meets.length > 1 ? idx + 1 : ''}<br>t=${m.t.toFixed(2)}s`);
+  });
+  if (analysis.eqInfo) {
+    const e = analysis.eqInfo;
+    addFlag((e.xA + e.xB) * 0.5, 3.6, 0xd97706, 'p-gold', `共速 t=${e.t.toFixed(1)}s<br>Δx=${e.dx.toFixed(1)}m`);
+  }
+  if (isFinite(analysis.tsa) && analysis.tsa < 25) {
+    const ca = evalCar(0, P.va, P.aa, analysis.tsa, true);
+    addFlag(ca.x, 3.2, 0xe11d48, 'p-red', `A刹停<br>${ca.x.toFixed(1)}m`);
+  }
+  if (isFinite(analysis.tsb) && analysis.tsb < 25) {
+    const cb = evalCar(P.x0, P.vb, P.ab, analysis.tsb, true);
+    addFlag(cb.x, -3.2, 0xe11d48, 'p-red', `B刹停<br>${cb.x.toFixed(1)}m`);
+  }
+}
+
+// ================= 3. 相机视角与跟拍控制 =================
+let curView = 'persp', followMode = true, panMode = true;
+let prevCamFocus = 8;
+
+function setCameraFocus(cx, instant = false) {
+  const dx = cx - prevCamFocus;
+  prevCamFocus = cx;
+  if (instant) {
+    const wasDamp = controls.enableDamping;
+    controls.enableDamping = false;
+    controls.target.set(cx - 1.2, 0.8, 0);
+    if (curView === 'top') camera.position.set(cx - 1.2, 38, 0.1);
+    else camera.position.set(cx - 2.2, 15.0, 34.5);
+    controls.update();
+    controls.enableDamping = wasDamp;
+  } else {
+    controls.target.x += dx;
+    camera.position.x += dx;
+  }
+  const sCam = $('s-cam');
+  const clamped = Math.max(-10, Math.min(160, Math.round(controls.target.x)));
+  sCam.value = clamped;
+  $('o-cam').textContent = `${clamped} m`;
+}
+
+function showToast(title, sub) {
+  const t = $('toast');
+  t.innerHTML = `${title}<small>${sub}</small>`;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ================= 4. rough.js 手绘静态图 + 实时 v-t 便利贴图 =================
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 0.95, bowing: 0.65, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.8;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 8, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.4 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    poly(pts, o = {}) {
+      if (rc) return add(rc.polygon(pts, { ...base, stroke: o.c || 'none', fill: o.fill || 'rgba(255,224,0,.3)', fillStyle: o.fillStyle || 'hachure', strokeWidth: o.w || 0 }));
+      return plain('polygon', { points: pts.map(p => p.join(',')).join(' '), fill: o.fill || 'rgba(255,224,0,.28)', stroke: o.c || 'none' });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    text(x, y, html, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 12.5, 'font-family': 'LXGW WenKai,Kaiti SC,STKaiti,KaiTi,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.innerHTML = html; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawStatic() {
+  // 图1：v-t 图像面积法总纲
+  const p1 = pen($('fig-1'), 11); p1.clear();
+  p1.arrow(42, 155, 42, 18); p1.arrow(42, 155, 255, 155);
+  p1.text(30, 26, 'v', { b: true }); p1.text(258, 160, 't', { b: true });
+  p1.poly([[42, 65], [148, 65], [42, 155]], { fill: 'rgba(255,152,0,.28)' });
+  p1.poly([[148, 65], [225, 18], [225, 65]], { fill: 'rgba(30,136,229,.22)' });
+  p1.line(42, 65, 232, 65, { c: '#ff7a1a', w: 2.4 });
+  p1.line(42, 155, 225, 18, { c: '#1e88e5', w: 2.4 });
+  p1.line(148, 65, 148, 155, { c: '#d97706', w: 1.5, dash: true });
+  p1.circle(148, 65, 4, { c: '#d6336c', fill: '#d6336c' });
+  p1.text(148, 172, 't共', { a: 'middle', c: '#d97706', b: true });
+  p1.text(72, 102, 'A多跑 Δs', { c: '#ea580c', b: true, s: 12 });
+  p1.text(192, 54, 'B反超', { c: '#1e88e5', b: true, s: 11.5 });
+  p1.text(275, 46, '面积判据：', { c: '#1a2233', b: true, s: 13.5 });
+  p1.text(275, 72, '• Δs > x₀ → 追上(2次)', { c: '#16a34a', s: 12.5 });
+  p1.text(275, 98, '• Δs = x₀ → 刚好相切', { c: '#d97706', s: 12.5 });
+  p1.text(275, 124, '• Δs < x₀ → 追不上', { c: '#d6336c', s: 12.5 });
+  p1.text(275, 150, '  Δx_min = x₀ − Δs', { c: '#d6336c', b: true, s: 12 });
+
+  // 图2：两类基本追及对比
+  const p2 = pen($('fig-2'), 23); p2.clear();
+  // 左图：慢追快（先近后远）
+  p2.arrow(30, 152, 30, 26); p2.arrow(30, 152, 198, 152);
+  p2.poly([[30, 66], [116, 66], [30, 152]], { fill: 'rgba(255,152,0,.25)' });
+  p2.line(30, 66, 186, 66, { c: '#ff7a1a', w: 2.2 });
+  p2.line(30, 152, 178, 28, { c: '#1e88e5', w: 2.2 });
+  p2.line(116, 66, 116, 152, { c: '#d97706', w: 1.4, dash: true });
+  p2.text(110, 18, '① 快追加速（先近后远）', { a: 'middle', c: '#1a2233', b: true, s: 12.5 });
+  p2.text(116, 168, 't共(最近)', { a: 'middle', c: '#d97706', b: true, s: 11.5 });
+  // 右图：匀加速追匀速（先远后近）
+  p2.arrow(240, 152, 240, 26); p2.arrow(240, 152, 422, 152);
+  p2.poly([[240, 92], [322, 92], [240, 152]], { fill: 'rgba(30,136,229,.22)' });
+  p2.poly([[322, 92], [404, 32], [404, 92]], { fill: 'rgba(22,163,74,.25)' });
+  p2.line(240, 92, 412, 92, { c: '#1e88e5', w: 2.2 });
+  p2.line(240, 152, 404, 32, { c: '#ff7a1a', w: 2.2 });
+  p2.line(322, 92, 322, 152, { c: '#d97706', w: 1.4, dash: true });
+  p2.line(404, 32, 404, 152, { c: '#16a34a', w: 1.4, dash: true });
+  p2.text(330, 18, '② 匀加速追匀速（先远后近）', { a: 'middle', c: '#1a2233', b: true, s: 12.5 });
+  p2.text(322, 168, 't共(最远)', { a: 'middle', c: '#d97706', b: true, s: 11.5 });
+  p2.text(404, 168, '2t共(追上)', { a: 'middle', c: '#16a34a', b: true, s: 11.5 });
+
+  // 图3：刹车陷阱对比
+  const p3 = pen($('fig-3'), 37); p3.clear();
+  p3.arrow(42, 128, 42, 18); p3.arrow(42, 128, 290, 128);
+  p3.text(30, 24, 'v', { b: true }); p3.text(294, 132, 't', { b: true });
+  // B 刹车实线到 t停，之后水平 0
+  p3.line(42, 32, 182, 128, { c: '#1e88e5', w: 2.5 });
+  p3.line(182, 128, 275, 128, { c: '#1e88e5', w: 3.2 });
+  // 红虚线倒车假解
+  p3.line(182, 128, 255, 176, { c: '#d6336c', w: 2, dash: true });
+  // A 匀速线
+  p3.line(42, 80, 275, 80, { c: '#ff7a1a', w: 2.2 });
+  p3.circle(182, 128, 4, { c: '#d6336c', fill: '#d6336c' });
+  p3.text(182, 146, 't停 = v₀/|a|', { a: 'middle', c: '#1e88e5', b: true, s: 12 });
+  p3.text(260, 174, '✗ 倒车假解', { c: '#d6336c', b: true, s: 12 });
+  p3.text(305, 52, '真实运动：', { c: '#1a2233', b: true, s: 13 });
+  p3.text(305, 76, 't ≥ t停 后 v = 0', { c: '#1e88e5', s: 12 });
+  p3.text(305, 100, '停在 x₀ + x停', { c: '#1e88e5', s: 12 });
+  p3.text(305, 126, '等 A 车追来！', { c: '#ea580c', b: true, s: 12 });
+}
+
+function drawLiveVT() {
+  const svg = $('fig-live');
+  const p = pen(svg, 5); p.clear();
+  const W = 250, H = 135, L = 28, R = 238, T = 14, B = 114;
+  const tMax = analysis.tMax;
+  const vMax = Math.max(12, Math.abs(P.va), Math.abs(P.vb),
+    Math.abs(evalCar(0, P.va, P.aa, tMax, P.brakeStop).v),
+    Math.abs(evalCar(P.x0, P.vb, P.ab, tMax, P.brakeStop).v)) * 1.12;
+  const vMin = (!P.brakeStop && (P.aa < 0 || P.ab < 0)) ? -vMax * 0.45 : 0;
+  const tx = t => L + (t / tMax) * (R - L);
+  const ty = v => B - ((v - vMin) / (vMax - vMin)) * (B - T);
+  const y0 = ty(0);
+
+  // 坐标轴
+  p.line(L, T, L, B, { c: '#475569', w: 1.3 });
+  p.line(L, y0, R, y0, { c: '#475569', w: 1.3 });
+  p.text(10, T + 8, 'v', { s: 11, b: true });
+  p.text(R - 4, y0 + 13, 't', { s: 11, b: true });
+
+  // 采样绘制 A / B 速度折线
+  const N = 40;
+  const ptsA = [], ptsB = [];
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * tMax;
+    ptsA.push([tx(t), ty(evalCar(0, P.va, P.aa, t, P.brakeStop).v)]);
+    ptsB.push([tx(t), ty(evalCar(P.x0, P.vb, P.ab, t, P.brakeStop).v)]);
+  }
+  const addPolyLine = (pts, col) => {
+    const el = document.createElementNS(NS, 'polyline');
+    el.setAttribute('points', pts.map(q => q.join(',')).join(' '));
+    el.setAttribute('fill', 'none'); el.setAttribute('stroke', col); el.setAttribute('stroke-width', '2.2');
+    svg.appendChild(el);
+  };
+  addPolyLine(ptsA, '#ff7a1a');
+  addPolyLine(ptsB, '#1e88e5');
+
+  // 标记共速点与相遇点
+  if (analysis.eqInfo && analysis.eqInfo.t <= tMax) {
+    const cx = tx(analysis.eqInfo.t), cy = ty(analysis.eqInfo.v);
+    p.circle(cx, cy, 3.2, { c: '#d97706', fill: '#fde047' });
+  }
+  analysis.meets.forEach(m => {
+    if (m.t <= tMax) p.line(tx(m.t), T, tx(m.t), B, { c: '#16a34a', w: 1.2, dash: true });
+  });
+
+  // 当前时刻红竖线
+  const curX = tx(Math.min(simT, tMax));
+  p.line(curX, T, curX, B, { c: '#d6336c', w: 1.6 });
+  p.text(R - 2, T + 9, `0~${tMax}s`, { a: 'end', s: 10.5, c: '#64748b' });
+}
+
+// ================= 5. 状态同步与 UI 更新 =================
+function syncReadouts() {
+  const ca = evalCar(0, P.va, P.aa, simT, P.brakeStop);
+  const cb = evalCar(P.x0, P.vb, P.ab, simT, P.brakeStop);
+  const dx = cb.x - ca.x;
+
+  // 3D 汽车位姿与刹车灯
+  carA.group.position.x = ca.x;
+  carB.group.position.x = cb.x;
+  carA.labelEl.innerHTML = `A车 <b>${ca.v.toFixed(1)}</b>m/s${ca.stopped ? ' 🛑停' : ''}`;
+  carB.labelEl.innerHTML = `B车 <b>${cb.v.toFixed(1)}</b>m/s${cb.stopped ? ' 🛑停' : ''}`;
+  carA.brakeMat.emissive.setHex(ca.braking ? 0xff1111 : 0x000000);
+  carA.brakeMat.emissiveIntensity = ca.braking ? 2.0 : 0;
+  carB.brakeMat.emissive.setHex(cb.braking ? 0xff1111 : 0x000000);
+  carB.brakeMat.emissiveIntensity = cb.braking ? 2.0 : 0;
+
+  // 刹车胎印
+  skidA.update(0, ca.x, P.va > 0 && P.aa < 0);
+  skidB.update(P.x0, cb.x, P.vb > 0 && P.ab < 0);
+
+  // 速度矢量箭头（缩放 0.25 m per m/s）
+  arrVA.set(ca.x, 1.15, 1.45, ca.v * 0.25, `v<sub>A</sub>=${ca.v.toFixed(1)}`);
+  arrVB.set(cb.x, 1.15, -1.45, cb.v * 0.25, `v<sub>B</sub>=${cb.v.toFixed(1)}`);
+
+  // 紫色实时间距卡尺
+  const span = Math.abs(dx);
+  if (span > 0.15) {
+    distGroup.visible = true; distLb.visible = true;
+    distLine.scale.x = span;
+    distLine.position.set((ca.x + cb.x) * 0.5, 0.22, 0);
+    distLb.position.set((ca.x + cb.x) * 0.5, 0.85, 0);
+    distEl.textContent = dx >= 0 ? `B 领先 Δx = ${dx.toFixed(1)} m` : `A 反超 ${(-dx).toFixed(1)} m`;
+  } else {
+    distGroup.visible = true; distLb.visible = true;
+    distLine.scale.x = 0.2;
+    distLine.position.set(ca.x, 0.22, 0);
+    distLb.position.set(ca.x, 0.95, 0);
+    distEl.textContent = '✨ 两车并排相遇！';
+  }
+
+  // 无限公路周期跟随（50m 步进）
+  const snapX = Math.round(controls.target.x / 50) * 50;
+  roadGroup.position.x = snapX;
+  sun.position.set(snapX + 25, 45, 30);
+  sun.target.position.set(snapX, 0, 0);
+
+  // 左侧 HUD 与右侧便利贴同步
+  $('r-t').textContent = simT.toFixed(2);
+  $('r-dx').textContent = dx.toFixed(1);
+  $('r-xa').textContent = ca.x.toFixed(1);
+  $('r-va').textContent = ca.v.toFixed(1);
+  $('r-xb').textContent = cb.x.toFixed(1);
+  $('r-vb').textContent = cb.v.toFixed(1);
+
+  $('n-t').textContent = `${simT.toFixed(2)} s`;
+  $('n-dx').textContent = `${dx.toFixed(1)} m`;
+  $('n-a').textContent = `${ca.v.toFixed(1)} / ${ca.x.toFixed(1)}`;
+  $('n-b').textContent = `${cb.v.toFixed(1)} / ${cb.x.toFixed(1)}`;
+
+  const stEl = $('n-status');
+  if (Math.abs(dx) < 0.35 && simT > 0.05) stEl.textContent = '🎯 正在相遇！xA = xB';
+  else if (analysis.eqInfo && Math.abs(simT - analysis.eqInfo.t) < 0.2) stEl.textContent = '⚖️ 共速瞬间！间距取极值';
+  else if (ca.stopped || cb.stopped) stEl.textContent = `🛑 ${ca.stopped ? 'A车' : ''}${cb.stopped ? 'B车' : ''}已刹停静止`;
+  else stEl.textContent = dx > 0 ? (ca.v > cb.v ? '🏃 A 正在迫近 B' : '📏 B 正在拉开距离') : '🚀 A 已领先 B';
+
+  drawLiveVT();
+}
+
+function refreshAnalysis(resetTime = true) {
+  analysis = analyzeSystem();
+  rebuildMarkers();
+  if (resetTime) {
+    simT = 0; lastToastEvent = '';
+    setCameraFocus(Math.max(8, P.x0 * 0.5), true);
+  }
+
+  // 更新解析便利贴 & 实时代入条
+  const eq = analysis.eqInfo;
+  $('n-teq').textContent = eq ? `${eq.t.toFixed(2)} s (v=${eq.v.toFixed(1)})` : '无共速';
+  $('n-dxeq').textContent = eq ? `${eq.dx.toFixed(1)} m (${eq.isMin ? '最近' : '最远'})` : '—';
+  $('n-tmeet').textContent = analysis.meets.length ? analysis.meets.map(m => `${m.t.toFixed(2)}s`).join(' / ') : '追不上';
+  const stops = [];
+  if (isFinite(analysis.tsa)) stops.push(`A:${analysis.tsa.toFixed(1)}s`);
+  if (isFinite(analysis.tsb)) stops.push(`B:${analysis.tsb.toFixed(1)}s`);
+  $('n-tstop').textContent = stops.length ? stops.join(' ') : '无刹车';
+  $('n-trap').textContent = analysis.hasTrap
+    ? `⚠️ 盲代错算 ${analysis.naiveMeets[0].toFixed(2)}s`
+    : (P.brakeStop ? '无陷阱' : '已关防倒车！');
+
+  const summary = analysis.meets.length
+    ? `解析相遇：${analysis.meets.map(m => `t=${m.t.toFixed(2)}s(${m.x.toFixed(1)}m)`).join('、')}`
+    : (eq ? `追不上：t=${eq.t.toFixed(1)}s共速最近 Δx=${eq.dx.toFixed(1)}m` : '两车不会相遇');
+  $('r-info').textContent = summary;
+  $('live-sub').innerHTML = `👉 当前代入：初距 <b>${P.x0} m</b>，A(<b>${P.va}</b>, a=<b>${P.aa}</b>)，B(<b>${P.vb}</b>, a=<b>${P.ab}</b>) → <b>${summary}</b>` +
+    (analysis.hasTrap ? ` <span class="red">（盲代假解 ${analysis.naiveMeets[0].toFixed(2)}s！）</span>` : '');
+
+  syncReadouts();
+}
+
+// ================= 6. 预设与事件绑定 =================
+const PRESETS = {
+  p1: { x0: 16, va: 10, aa: 0,  vb: 0,  ab: 2,  brakeStop: true,  msg: '① 二次相遇：t=2s 追上，t=5s 共速，t=8s 反超' },
+  p2: { x0: 25, va: 10, aa: 0,  vb: 0,  ab: 2,  brakeStop: true,  msg: '② 临界相切：t=5s 共速瞬间 Δx=0 刚好不相撞' },
+  p3: { x0: 36, va: 10, aa: 0,  vb: 0,  ab: 2,  brakeStop: true,  msg: '③ 追不上：t=5s 共速时最近距离 Δx_min = 11 m' },
+  p4: { x0: 20, va: 10, aa: 0,  vb: 20, ab: -4, brakeStop: true,  msg: '④ 刹车陷阱：B 在 5s 刹停于 70m，A 于 7.0s 追上（非 6.53s）' },
+  p5: { x0: 25, va: 20, aa: -4, vb: 10, ab: -2, brakeStop: true,  msg: '⑤ 双车同刹：5s 末同时停在 50m，刚好零距离避免追尾' },
+  p6: { x0: 0,  va: 0,  aa: 2,  vb: 10, ab: 0,  brakeStop: true,  msg: '⑥ 警车追匀速：5s 共速最远 25m，10s 追上（vA=2vB）' }
+};
+
+function applyPreset(key, autoPlay = false) {
+  const pr = PRESETS[key]; if (!pr) return;
+  Object.assign(P, { x0: pr.x0, va: pr.va, aa: pr.aa, vb: pr.vb, ab: pr.ab, brakeStop: pr.brakeStop });
+  $('s-x0').value = P.x0; $('o-x0').textContent = `${P.x0} m`;
+  $('s-va').value = P.va; $('o-va').textContent = `${P.va} m/s`;
+  $('s-aa').value = P.aa; $('o-aa').textContent = P.aa.toFixed(1);
+  $('s-vb').value = P.vb; $('o-vb').textContent = `${P.vb} m/s`;
+  $('s-ab').value = P.ab; $('o-ab').textContent = P.ab.toFixed(1);
+  $('chk-brake').checked = P.brakeStop;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+  refreshAnalysis(true);
+  if (autoPlay) {
+    playing = true; $('b-play').textContent = '⏸ 暂停';
+    stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 350);
+    showToast('已套用经典预设', pr.msg);
+  }
+}
+
+[['s-x0', 'x0', v => `${v} m`], ['s-va', 'va', v => `${v} m/s`], ['s-aa', 'aa', v => (+v).toFixed(1)],
+ ['s-vb', 'vb', v => `${v} m/s`], ['s-ab', 'ab', v => (+v).toFixed(1)], ['s-spd', 'spd', v => `${(+v).toFixed(2)}×`]
+].forEach(([id, k, fmt]) => {
+  $(id).addEventListener('input', e => {
+    P[k] = parseFloat(e.target.value);
+    $('o-' + id.slice(2)).textContent = fmt(P[k]);
+    if (k !== 'spd') refreshAnalysis(true);
+  });
+});
+
+$('chk-brake').addEventListener('change', e => {
+  P.brakeStop = e.target.checked;
+  refreshAnalysis(true);
+  showToast(P.brakeStop ? '🛑 已开启刹车防倒车' : '⚠️ 已关闭防倒车（演示盲代陷阱）',
+    P.brakeStop ? '速度减为 0 后车辆真实静止' : '减速至 0 后将继续按公式倒车，观察错误假解！');
+});
+
+$('s-cam').addEventListener('input', e => {
+  followMode = false; $('c-follow').classList.remove('on');
+  setCameraFocus(parseFloat(e.target.value), false);
+});
+
+$('b-play').addEventListener('click', () => {
+  if (simT >= analysis.tMax - 0.05) { simT = 0; lastToastEvent = ''; setCameraFocus(Math.max(8, P.x0 * 0.5), true); }
+  playing = !playing;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+});
+$('b-reset').addEventListener('click', () => {
+  playing = false; $('b-play').textContent = '▶ 播放';
+  simT = 0; lastToastEvent = '';
+  setCameraFocus(Math.max(8, P.x0 * 0.5), true);
+  syncReadouts();
+});
+$('b-center').addEventListener('click', () => {
+  const ca = evalCar(0, P.va, P.aa, simT, P.brakeStop);
+  const cb = evalCar(P.x0, P.vb, P.ab, simT, P.brakeStop);
+  setCameraFocus((ca.x + cb.x) * 0.5, true);
+});
+$('c-follow').addEventListener('click', e => {
+  followMode = !followMode; e.target.classList.toggle('on', followMode);
+});
+$('c-pan').addEventListener('click', e => {
+  panMode = !panMode; e.target.classList.toggle('on', panMode);
+  e.target.textContent = panMode ? '✋ 左键平移' : '🔄 左键旋转';
+  controls.mouseButtons.LEFT = panMode ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+  controls.mouseButtons.RIGHT = panMode ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+});
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
+  curView = b.dataset.view;
+  document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x === b));
+  setCameraFocus(controls.target.x, true);
+}));
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+// 响应式舞台 & 装订线圈
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+// 主循环
+let prevTime = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prevTime) / 1000);
+  prevTime = now;
+
+  if (playing) {
+    const oldT = simT;
+    simT = Math.min(analysis.tMax, simT + dt * P.spd);
+    // 车轮转动
+    const ca = evalCar(0, P.va, P.aa, simT, P.brakeStop);
+    const cb = evalCar(P.x0, P.vb, P.ab, simT, P.brakeStop);
+    carA.wheels.forEach(w => { w.rotation.z -= ca.v * dt * P.spd / 0.36; });
+    carB.wheels.forEach(w => { w.rotation.z -= cb.v * dt * P.spd / 0.36; });
+
+    // 事件提示气泡
+    analysis.meets.forEach((m, idx) => {
+      const tag = `meet-${idx}`;
+      if (oldT < m.t && simT >= m.t && lastToastEvent !== tag) {
+        lastToastEvent = tag;
+        showToast(`🎯 第 ${idx + 1} 次相遇！`, `t = ${m.t.toFixed(2)} s，位置 x = ${m.x.toFixed(1)} m`);
+      }
+    });
+    if (analysis.eqInfo && oldT < analysis.eqInfo.t && simT >= analysis.eqInfo.t && lastToastEvent !== 'eq') {
+      lastToastEvent = 'eq';
+      showToast('⚖️ 共速瞬间！', `t = ${analysis.eqInfo.t.toFixed(2)} s，${analysis.eqInfo.isMin ? '最近' : '最远'}间距 Δx = ${analysis.eqInfo.dx.toFixed(1)} m`);
+    }
+
+    if (followMode) setCameraFocus((ca.x + cb.x) * 0.5, false);
+    if (simT >= analysis.tMax) { playing = false; $('b-play').textContent = '▶ 重播'; }
+    syncReadouts();
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+resize();
+buildRings();
+drawStatic();
+applyPreset('p1', false);
+requestAnimationFrame(tick);
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); drawLiveVT(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

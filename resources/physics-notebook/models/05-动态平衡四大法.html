@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>动态平衡四大法 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cce6fa;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+/* 3D 标签修饰类一律加 p- 前缀，绝不用 .red 以免与笔记本 .red 冲突 */
+.plabel{font:700 12.2px var(--hand);color:#fff;background:rgba(20,30,50,.8);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 195px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.55;min-width:248px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.4px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.9);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:15px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12.4px;font-weight:400;color:#475569;margin-top:3px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.8px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px}
+.sl{display:grid;grid-template-columns:64px 1fr 52px;align-items:center;gap:5px;font-size:12.2px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.5px}
+.panrow{display:grid;grid-template-columns:84px 1fr 52px;align-items:center;gap:6px;margin-top:5px;padding-top:5px;
+  border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:#cbd5e1}
+.panrow output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#93c5fd;font-size:11.5px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}
+.btn{font:700 12.5px var(--hand);border:none;border-radius:9px;padding:4.5px 10px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.on{background:#16a34a}
+.tog{display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:3.5px 8px;border-radius:8px;
+  background:rgba(255,255,255,.1);user-select:none}
+.tog input{accent-color:#f59e0b;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16px;line-height:1.7}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:28px;letter-spacing:1.5px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.68);font-size:16.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:2px 0}
+.note-aside{margin:5px 0 8px;padding:5px 10px;font-size:14.2px;color:var(--red);display:inline-block;border-left:3px solid var(--red);background:rgba(255,240,245,.7)}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.68);font-size:14.5px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.5px var(--hand);color:var(--ink);background:rgba(255,255,255,.84);cursor:pointer;margin:4px 5px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.8px;background:rgba(255,255,255,.68)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+/* 便利贴（自动收进每页顶部常驻折叠抽屉） */
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.8px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.8px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.72);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '动态平衡总纲',   sections: ['s1', 's2'] },
+  { title: '图解法与挡板',   sections: ['s3'], foldTables: true },
+  { title: '相似与辅助圆',   sections: ['s4'] },
+  { title: '例题与易错',     sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">动态平衡四大法<small>必修一 · 相互作用</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c4)"></i>恒力 G（大小方向不变）</span>
+          <span><i style="background:var(--c2)"></i>力 F₁（斜面/球面支持力）</span>
+          <span><i style="background:var(--c1)"></i>力 F₂（挡板/拉力）</span>
+        </div>
+        <div class="readout">
+          当前模型：<b id="r-mode">① 图解法（缓转挡板）</b><br>
+          F₁ = <b id="r-f1">11.5</b> N　F₂ = <b id="r-f2">5.8</b> N<br>
+          控制角 = <b id="r-ang">90°</b>　重力 G = <b id="r-g">10.0</b> N<br>
+          <span class="muted" id="r-info">拖动滑块或点「自动缓转」观察极值！</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip" id="b-view">🎥 正视</button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 图解法：缓转挡板</button>
+        <button class="pbtn" data-preset="p2">② 相似三角形：光滑半球</button>
+        <button class="pbtn" data-preset="p3">③ 辅助圆：定夹角双绳</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">动态控制角 <b>β</b></span>
+          <input type="range" id="s-beta" min="10" max="120" step="1" value="90" style="--c:#ff7a1a"><output id="o-beta">90°</output></label>
+        <label class="sl"><span class="nm">斜面/几何角 <b>θ</b></span>
+          <input type="range" id="s-th" min="20" max="60" step="1" value="30" style="--c:#1e88e5"><output id="o-th">30°</output></label>
+        <label class="sl"><span class="nm">球重 <b>G</b></span>
+          <input type="range" id="s-G" min="5" max="30" step="1" value="10" style="--c:#e11d48"><output id="o-G">10 N</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-auto">▶ 自动缓转</button>
+      </div>
+    </div>
+  </section>
+  <div id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>动态平衡四大法<span>必修第一册 · 相互作用</span></h1>
+        <div class="date">No. 05<br>必修第一册</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>三力动态平衡的「选法树」</h2>
+            <p>物体在三个共点力作用下<b>缓慢移动</b>（始终平衡），其中重力 G 大小方向恒定。高考按其余两力特征秒选四大法：</p>
+            <table class="cmp">
+              <tr><th>方法</th><th>识别标志</th><th>核心结论</th></tr>
+              <tr><td><b>① 图解法</b></td><td>一力恒定 + 一力<b>方向不变</b></td><td>画矢量三角形，垂线段最短（F₂⊥F₁ 时最小）</td></tr>
+              <tr><td><b>② 相似三角形</b></td><td>两力方向都变 + 存在<b>圆/球面/杆</b></td><td>力三角形 ∽ 几何三角形：F₁/R = F₂/L = G/H</td></tr>
+              <tr><td><b>③ 辅助圆法</b></td><td>两变力<b>夹角 γ 恒定</b></td><td>同弧所对圆周角不变，直径为最大力！</td></tr>
+              <tr><td><b>④ 拉密定理</b></td><td>已知三力夹角</td><td>F₁/sinα = F₂/sinβ = G/sinγ</td></tr>
+            </table>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>四大法矢量三角形对照图</h2>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 165"></svg>
+            <p class="cap">图1　图解法（垂线极小）、相似三角形（光滑半球）与辅助圆（直径极大）</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>模型①：斜面 + 缓转挡板（图解法）</h2>
+            <p>光滑球放在倾角 θ 的斜面上，用挡板从竖直位置（β=90°）缓慢转至水平（β=0°）：</p>
+            <ul class="pen">
+              <li>斜面支持力 F₁ 方向<b>始终垂直斜面</b>，大小<b>一直减小</b>；</li>
+              <li>挡板弹力 F₂ 方向旋转，当<b>挡板垂直斜面</b>（F₂ ⊥ F₁）时，F₂ 达到最小值 <span class="circ">F₂min = G sinθ</span>，先减小后增大！</li>
+            </ul>
+            <button class="demo" data-preset="p1">▶ 演示：缓转挡板找垂直极小值</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>模型②相似三角形 &amp; 模型③辅助圆</h2>
+            <p><b>光滑半球面拉球</b>：绳经顶点上方高 H 的滑轮缓慢拉球上移，因几何三角形（球心 O、滑轮 A、球心 B）与力三角形相似：</p>
+            <div class="formula key">
+              <div class="row">N / R = T / L = G / H</div>
+            </div>
+            <p>上移时 R、H、G 均不变 ⇒ <span class="hl">支持力 N 恒定不变</span>，绳长 L 变短 ⇒ <span class="hl">拉力 T 一直减小</span>！</p>
+            <p><b>定夹角双绳（辅助圆）</b>：两变力夹角 γ 恒定，交点轨迹在定圆上。当某力转到<b>圆的直径</b>时取最大值，超过直径后减小。</p>
+            <button class="demo" data-preset="p2">▶ 演示：光滑半球相似三角形</button>
+            <button class="demo" data-preset="p3">▶ 演示：辅助圆定夹角旋转</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>高考典型例题与易错清单</h2>
+            <div class="ex">
+              <div class="q">例：光滑球重 G=10 N 置于 θ=30° 斜面上，竖直挡板缓慢顺时针转至水平。求 F₂ 的最小值及此时挡板与斜面夹角。</div>
+              <div class="ans"><b>解：</b>由图解法，F₂ 与斜面支持力 F₁ 垂直时最短，即挡板垂直斜面（与水平夹角 β=60°），F₂min = G sin30° = <b>5.0 N</b>。</div>
+            </div>
+            <ul class="check">
+              <li>把光滑球面当成图解法：<em>球面支持力方向随球移动而改变，不能用简单图解法，必用相似三角形！</em></li>
+              <li>辅助圆中误以为角越大力越大：<em>只有直径最大，超过 90°（锐角圆周角）后力会先增后减！</em></li>
+            </ul>
+          </section>
+        </div>
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时矢量三角形</h3>
+            <div class="kv">
+              <span>方法</span><b id="st-m">图解法</b>
+              <span>F₁ 大小</span><b id="st-f1">11.5 N</b>
+              <span>F₂ 大小</span><b id="st-f2">5.8 N</b>
+              <span>极值提示</span><b id="st-ex">垂直最小</b>
+            </div>
+            <div class="status" id="st-msg">观察右侧矢量闭环变化</div>
+            <svg id="live-svg" viewBox="0 0 210 125"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 考场秒杀口诀</h3>
+            <p><b>一恒一定图解法，垂直最短；<br>有圆有球找相似，半径不变；<br>夹角不变画外圆，直径最大！</b></p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const P = { mode: 'p1', beta: 90, th: 30, G: 10 };
+let autoPlay = false, autoDir = -1;
+
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0f9ff);
+window.addLabBackdrop?.(THREE, scene, { theme: 'sky', centerX: 0, wallZ: -3.2, floorY: -2.4, width: 26, height: 13.0, boardW: 11.8, boardH: 7.4, boardY: 2.2, boardStyle: 'angle', label: 'PHYSICS LAB · 动态平衡演示板', addFloor: true });
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+camera.position.set(0, 2.5, 16);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 1.5, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.0));
+const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(10, 16, 12); scene.add(dl);
+
+const geomGroup = new THREE.Group(); scene.add(geomGroup);
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.95, 28, 28), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.15 }));
+window.NB_SPRITES?.attachFace(THREE, ball, 'ball-mech', 'calm', { size: 1.45, offset: [0, 0, 0.98], billboard: true });
+scene.add(ball);
+
+const arrG  = new THREE.ArrowHelper(new THREE.Vector3(0,-1,0), new THREE.Vector3(), 2, 0xe11d48, 0.5, 0.3);
+const arrF1 = new THREE.ArrowHelper(new THREE.Vector3(0,1,0), new THREE.Vector3(), 2, 0x1e88e5, 0.5, 0.3);
+const arrF2 = new THREE.ArrowHelper(new THREE.Vector3(1,0,0), new THREE.Vector3(), 2, 0xff7a1a, 0.5, 0.3);
+scene.add(arrG, arrF1, arrF2);
+
+function mkLbl(t, c) { const d = document.createElement('div'); d.className='vlabel'; d.style.color=c; d.innerHTML=t; return new CSS2DObject(d); }
+const lblG = mkLbl('G','#e11d48'), lblF1 = mkLbl('F₁','#1e88e5'), lblF2 = mkLbl('F₂','#ff7a1a');
+scene.add(lblG, lblF1, lblF2);
+
+function calc() {
+  const G = P.G;
+  const th = P.th * Math.PI / 180;
+  if (P.mode === 'p1') {
+    // 斜面倾角 th，挡板与水平面夹角 beta（顺时针从 90° 转至 15°）
+    // 挡板法线方向（向右上方推球）：与水平成 (90 - beta) -> 实际挡板在球左下方，法线方向 (sin beta, cos beta)
+    const b = P.beta * Math.PI / 180;
+    // F1 方向（垂直斜面向上）：(-sin th, cos th)
+    // F2 方向（垂直挡板向右上）：(sin b, cos b)
+    const u1 = new THREE.Vector2(-Math.sin(th), Math.cos(th));
+    const u2 = new THREE.Vector2(Math.sin(b), Math.cos(b));
+    const det = u1.x * u2.y - u1.y * u2.x;
+    // F1*u1 + F2*u2 = (0, G)
+    const F1 = (-u2.x * G) / det;
+    const F2 = (u1.x * G) / det;
+    const bMin = 90 - P.th;
+    const msg = Math.abs(P.beta - bMin) <= 2 ? `🎯 挡板垂直斜面！F₂ 达最小值 ${(G*Math.sin(th)).toFixed(1)} N` : `F₂ 在 β=${bMin}° 时取最小 ${(G*Math.sin(th)).toFixed(1)} N`;
+    return { F1: Math.abs(F1), F2: Math.abs(F2), u1, u2, msg, bx: 0, by: 2 };
+  } else if (P.mode === 'p2') {
+    // 光滑半球半径 R=3.5，滑轮在球心正上方 H=5.5，球心角 phi = beta (15°~80°)
+    const R = 3.5, H = 5.5;
+    const phi = Math.min(82, Math.max(12, P.beta)) * Math.PI / 180;
+    const bx = R * Math.sin(phi), by = R * Math.cos(phi);
+    const L = Math.hypot(bx, H - by);
+    const F1 = G * (R / H); // 支持力 N 恒定！
+    const F2 = G * (L / H); // 拉力 T 随 L 减小
+    const u1 = new THREE.Vector2(bx, by).normalize();
+    const u2 = new THREE.Vector2(-bx, H - by).normalize();
+    return { F1, F2, u1, u2, msg: `N = G·R/H = ${F1.toFixed(1)} N 恒定不变！`, bx, by, R, H };
+  } else {
+    // 辅助圆：两绳夹角固定 gamma = 120°，左绳与竖直夹角 alpha = beta (10°~110°)
+    const gamma = 120 * Math.PI / 180;
+    const a1 = Math.min(108, Math.max(12, P.beta)) * Math.PI / 180; // F1 与竖直向上夹角（向左偏）
+    const a2 = gamma - a1; // F2 与竖直向上夹角（向右偏）
+    // 拉密定理：F1 / sin(a2) = F2 / sin(a1) = G / sin(gamma)
+    const F1 = G * Math.sin(a2) / Math.sin(gamma);
+    const F2 = G * Math.sin(a1) / Math.sin(gamma);
+    const u1 = new THREE.Vector2(-Math.sin(a1), Math.cos(a1));
+    const u2 = new THREE.Vector2(Math.sin(a2), Math.cos(a2));
+    const maxF = G / Math.sin(gamma);
+    return { F1, F2, u1, u2, msg: `外接圆直径对应最大力 ${maxF.toFixed(1)} N（角度 90° 时）`, bx: 0, by: 1.5 };
+  }
+}
+
+function drawStatic() {
+  const svg = $('fig-1'); svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const add = (t, a, txt) => { const e = document.createElementNS(ns, t); for (const [k,v] of Object.entries(a)) e.setAttribute(k,v); if(txt) e.textContent=txt; svg.appendChild(e); };
+  // 1. 图解法
+  add('line', { x1: 30, y1: 25, x2: 30, y2: 125, stroke: '#e11d48', 'stroke-width': 2.5 });
+  add('line', { x1: 30, y1: 25, x2: 115, y2: 125, stroke: '#1e88e5', 'stroke-width': 2 });
+  add('line', { x1: 30, y1: 125, x2: 80, y2: 83, stroke: '#ff7a1a', 'stroke-width': 2.4 });
+  add('text', { x: 20, y: 148, fill: '#334155', 'font-size': 11.5 }, '①图解法：垂线最短');
+  // 2. 相似三角形
+  add('path', { d: 'M 170 125 A 45 45 0 0 1 260 125', fill: 'none', stroke: '#64748b', 'stroke-width': 2.2 });
+  add('line', { x1: 215, y1: 125, x2: 215, y2: 42, stroke: '#94a3b8', 'stroke-dasharray': '3 2' });
+  add('line', { x1: 215, y1: 42, x2: 248, y2: 92, stroke: '#ff7a1a', 'stroke-width': 2 });
+  add('line', { x1: 215, y1: 125, x2: 248, y2: 92, stroke: '#1e88e5', 'stroke-width': 2 });
+  add('text', { x: 162, y: 148, fill: '#334155', 'font-size': 11.5 }, '②相似：N/R=T/L=G/H');
+  // 3. 辅助圆
+  add('circle', { cx: 365, cy: 78, r: 42, fill: 'none', stroke: '#9333ea', 'stroke-width': 1.6, 'stroke-dasharray': '4 3' });
+  add('line', { x1: 342, y1: 44, x2: 342, y2: 112, stroke: '#e11d48', 'stroke-width': 2.4 });
+  add('line', { x1: 342, y1: 44, x2: 405, y2: 78, stroke: '#1e88e5', 'stroke-width': 2 });
+  add('line', { x1: 342, y1: 112, x2: 405, y2: 78, stroke: '#ff7a1a', 'stroke-width': 2 });
+  add('text', { x: 318, y: 148, fill: '#334155', 'font-size': 11.5 }, '③辅助圆：直径最大');
+}
+
+function drawLiveSVG(res) {
+  const svg = $('live-svg'); svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const add = (t, a, txt) => { const e = document.createElementNS(ns, t); for (const [k,v] of Object.entries(a)) e.setAttribute(k,v); if(txt) e.textContent=txt; svg.appendChild(e); };
+  // 画首尾相连的闭合矢量三角形：G 向下，F1 接尾，F2 回起点
+  const sc = 76 / Math.max(P.G, res.F1, res.F2, 10);
+  const x0 = 55, y0 = 22;
+  const x1 = x0, y1 = y0 + P.G * sc;
+  const x2 = x1 + res.F1 * res.u1.x * sc, y2 = y1 - res.F1 * res.u1.y * sc;
+  // 为美观居中平移
+  const dx = 105 - (x0 + x1 + x2) / 3;
+  const dy = 64 - (y0 + y1 + y2) / 3;
+  const A = [x0+dx, y0+dy], B = [x1+dx, y1+dy], C = [x2+dx, y2+dy];
+  add('line', { x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: '#e11d48', 'stroke-width': 2.5 });
+  add('line', { x1: B[0], y1: B[1], x2: C[0], y2: C[1], stroke: '#1e88e5', 'stroke-width': 2.5 });
+  add('line', { x1: C[0], y1: C[1], x2: A[0], y2: A[1], stroke: '#ff7a1a', 'stroke-width': 2.5 });
+  add('text', { x: (A[0]+B[0])/2 - 14, y: (A[1]+B[1])/2 + 4, fill: '#e11d48', 'font-size': 10.5, 'font-weight': 700 }, 'G');
+  add('text', { x: (B[0]+C[0])/2 - 8, y: (B[1]+C[1])/2 + 12, fill: '#1e88e5', 'font-size': 10.5, 'font-weight': 700 }, 'F₁');
+  add('text', { x: (C[0]+A[0])/2 + 4, y: (C[1]+A[1])/2 - 4, fill: '#ff7a1a', 'font-size': 10.5, 'font-weight': 700 }, 'F₂');
+}
+
+function sync() {
+  const res = calc();
+  while (geomGroup.children.length) geomGroup.remove(geomGroup.children[0]);
+
+  if (P.mode === 'p1') {
+    const th = P.th * Math.PI / 180;
+    const b = P.beta * Math.PI / 180;
+    const Rb = 0.95;
+    // 精确求斜面顶面 (P·u1 = C1) 与挡板内侧面 (P·u2 = C2) 的零穿模交点铰链 H
+    const u1x = -Math.sin(th), u1y = Math.cos(th);
+    const u2x = Math.sin(b), u2y = Math.cos(b);
+    const c1 = res.bx * u1x + res.by * u1y - Rb;
+    const c2 = res.bx * u2x + res.by * u2y - Rb;
+    const det = u1x * u2y - u1y * u2x;
+    const hx = Math.abs(det) > 1e-4 ? (c1 * u2y - c2 * u1y) / det : -1.2;
+    const hy = Math.abs(det) > 1e-4 ? (u1x * c2 - u2x * c1) / det : 0.0;
+    // 斜面：从铰链 H 沿斜面方向精确外延，顶面与小球严格相切零穿模
+    const slopeLen = 9.2, slopeThk = 0.35;
+    const slope = new THREE.Mesh(new THREE.BoxGeometry(slopeLen, slopeThk, 3), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+    window.NB_ASSETS?.applyTex(THREE, slope, 'TEX-ICE-SMOOTH', { repeat: [4, 1], tint: '#e0f2fe', roughness: 0.35 });
+    slope.rotation.z = th;
+    const sAlong = 3.2;
+    slope.position.set(
+      hx + sAlong * Math.cos(th) - (slopeThk * 0.5) * u1x,
+      hy + sAlong * Math.sin(th) - (slopeThk * 0.5) * u1y,
+      0
+    );
+    geomGroup.add(slope);
+    // 挡板：严格从铰链 H 向上延伸，绝不穿透斜面下方，内侧面与小球严格相切
+    const boardLen = 4.4, boardThk = 0.24;
+    const boardGeo = new THREE.BoxGeometry(boardThk, boardLen, 2.8);
+    boardGeo.translate(-boardThk * 0.5, boardLen * 0.5, 0);
+    const board = new THREE.Mesh(boardGeo, new THREE.MeshStandardMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.78 }));
+    window.NB_ASSETS?.applyTex(THREE, board, 'TEX-WOOD-BOARD', { repeat: [1, 2], tint: '#bae6fd', opacity: 0.86, roughness: 0.48 });
+    // board 局部 +Y 指向 (-cos b, sin b)，局部 +X 指向 u2 = (sin b, cos b)
+    board.rotation.z = Math.PI / 2 - b;
+    board.position.set(hx, hy, 0);
+    geomGroup.add(board);
+    // 铰链金属轴销
+    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.05, 16).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.55, roughness: 0.3 }));
+    pin.position.set(hx, hy, 0);
+    geomGroup.add(pin);
+    ball.position.set(res.bx, res.by, 0);
+  } else if (P.mode === 'p2') {
+    const rHemi = res.R - 0.95;
+    const hemi = new THREE.Mesh(new THREE.SphereGeometry(rHemi, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 }));
+    window.NB_ASSETS?.applyTex(THREE, hemi, 'TEX-ICE-SMOOTH', { repeat: [3, 2], tint: '#e0f2fe', roughness: 0.38 });
+    geomGroup.add(hemi);
+    const hemiBase = new THREE.Mesh(new THREE.CylinderGeometry(rHemi + 0.08, rHemi + 0.14, 0.24, 32), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6 }));
+    window.NB_ASSETS?.applyTex(THREE, hemiBase, 'TEX-WOOD-BOARD', { repeat: [2, 1], tint: '#e2e8f0', roughness: 0.7 });
+    hemiBase.position.y = -0.12;
+    geomGroup.add(hemiBase);
+    const pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.4, 20), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+    window.NB_ASSETS?.applyTex(THREE, pulley, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#cbd5e1', metalness: 0.45, roughness: 0.3 });
+    pulley.rotation.x = Math.PI / 2; pulley.position.set(0, res.H, 0);
+    geomGroup.add(pulley);
+    // 绳从滑轮外缘出发，绕过光滑半球表面（绝不切穿半球或小球）接到小球表层
+    const pPul = new THREE.Vector3(0, res.H, 0);
+    const pBall = new THREE.Vector3(res.bx, res.by, 0);
+    const rWrap = rHemi + 0.05;
+    const phiBall = Math.atan2(res.bx, res.by);
+    const phiTanP = Math.acos(Math.min(0.99, rWrap / res.H));
+    const ropePts = [];
+    if (phiBall > phiTanP + 0.08) {
+      // 大角度时先由滑轮切向连到半球切点，再沿半球外表面圆弧贴合至球面
+      const tP = new THREE.Vector3(rWrap * Math.sin(phiTanP), rWrap * Math.cos(phiTanP), 0);
+      const dirP = tP.clone().sub(pPul).normalize();
+      ropePts.push(pPul.clone().addScaledVector(dirP, 0.35));
+      const phiEnd = Math.max(phiTanP, phiBall - Math.asin(Math.min(0.95, 0.95 / res.R)));
+      const steps = 16;
+      for (let i = 0; i <= steps; i++) {
+        const a = phiTanP + (phiEnd - phiTanP) * (i / steps);
+        ropePts.push(new THREE.Vector3(rWrap * Math.sin(a), rWrap * Math.cos(a), 0));
+      }
+      const lastArc = ropePts[ropePts.length - 1];
+      const dB = lastArc.clone().sub(pBall).normalize();
+      ropePts.push(pBall.clone().addScaledVector(dB, 0.95));
+    } else {
+      const dir = pBall.clone().sub(pPul).normalize();
+      ropePts.push(pPul.clone().addScaledVector(dir, 0.35));
+      ropePts.push(pBall.clone().addScaledVector(dir, -0.95));
+    }
+    const rope = new THREE.Line(new THREE.BufferGeometry().setFromPoints(ropePts), new THREE.LineBasicMaterial({ color: 0xff7a1a }));
+    geomGroup.add(rope);
+    ball.position.copy(pBall);
+  } else {
+    // 辅助圆双绳悬挂：严格从小球外表面 (r=0.95) 起画，绝不刺穿笑脸
+    const p0 = new THREE.Vector3(res.bx, res.by, 0);
+    const u1v = new THREE.Vector3(res.u1.x, res.u1.y, 0).normalize();
+    const u2v = new THREE.Vector3(res.u2.x, res.u2.y, 0).normalize();
+    geomGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p0.clone().addScaledVector(u1v, 0.95), p0.clone().addScaledVector(u1v, 5)]), new THREE.LineBasicMaterial({ color: 0x1e88e5 })));
+    geomGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p0.clone().addScaledVector(u2v, 0.95), p0.clone().addScaledVector(u2v, 5)]), new THREE.LineBasicMaterial({ color: 0xff7a1a })));
+    ball.position.copy(p0);
+  }
+
+  const sc = 0.22;
+  const bp = ball.position;
+  arrG.position.copy(bp); arrG.setDirection(new THREE.Vector3(0,-1,0)); arrG.setLength(Math.min(4.5, P.G*sc), 0.5, 0.28);
+  arrF1.position.copy(bp); arrF1.setDirection(new THREE.Vector3(res.u1.x, res.u1.y, 0).normalize()); arrF1.setLength(Math.min(5.2, Math.max(0.8, res.F1*sc)), 0.5, 0.28);
+  arrF2.position.copy(bp); arrF2.setDirection(new THREE.Vector3(res.u2.x, res.u2.y, 0).normalize()); arrF2.setLength(Math.min(5.2, Math.max(0.8, res.F2*sc)), 0.5, 0.28);
+
+  lblG.position.copy(bp).add(new THREE.Vector3(0.5, -P.G*sc*0.8, 0)); lblG.element.innerHTML = `G=${P.G}N`;
+  lblF1.position.copy(bp).add(new THREE.Vector3(res.u1.x, res.u1.y, 0).multiplyScalar(Math.min(5.2, res.F1*sc)+0.6)); lblF1.element.innerHTML = `F₁=${res.F1.toFixed(1)}N`;
+  lblF2.position.copy(bp).add(new THREE.Vector3(res.u2.x, res.u2.y, 0).multiplyScalar(Math.min(5.2, res.F2*sc)+0.6)); lblF2.element.innerHTML = `F₂=${res.F2.toFixed(1)}N`;
+
+  const names = { p1: '① 图解法（缓转挡板）', p2: '② 相似三角形（光滑半球）', p3: '③ 辅助圆（120°定夹角）' };
+  $('r-mode').textContent = names[P.mode];
+  $('r-f1').textContent = res.F1.toFixed(1); $('r-f2').textContent = res.F2.toFixed(1);
+  $('r-ang').textContent = `${P.beta}°`; $('r-g').textContent = P.G.toFixed(1);
+  $('r-info').textContent = res.msg;
+  $('st-m').textContent = P.mode === 'p1' ? '图解法' : (P.mode === 'p2' ? '相似三角形' : '辅助圆');
+  $('st-f1').textContent = `${res.F1.toFixed(1)} N`; $('st-f2').textContent = `${res.F2.toFixed(1)} N`;
+  $('st-ex').textContent = P.mode === 'p2' ? 'N恒定' : (P.mode === 'p1' ? '垂直最小' : '直径最大');
+  $('st-msg').textContent = res.msg;
+  $('live-sub').innerHTML = `👉 当前代入：${names[P.mode]}，控制角=${P.beta}° ⇒ F₁=<b>${res.F1.toFixed(1)}N</b>，F₂=<b>${res.F2.toFixed(1)}N</b>。${res.msg}`;
+  drawLiveSVG(res);
+}
+
+function applyPreset(k) {
+  P.mode = k;
+  P.beta = k === 'p1' ? 90 : (k === 'p2' ? 60 : 60);
+  $('s-beta').value = P.beta; $('o-beta').textContent = `${P.beta}°`;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === k));
+  sync();
+}
+
+$('b-auto').onclick = () => { autoPlay = !autoPlay; $('b-auto').classList.toggle('on', autoPlay); $('b-auto').textContent = autoPlay ? '⏸ 停止缓转' : '▶ 自动缓转'; };
+$('b-view').onclick = () => { camera.position.set(0, 2.5, 16); controls.target.set(0, 1.5, 0); };
+[['s-beta','beta','o-beta','°'], ['s-th','th','o-th','°'], ['s-G','G','o-G',' N']].forEach(([sid, k, oid, u]) => {
+  $(sid).addEventListener('input', e => { P[k] = parseFloat(e.target.value); $(oid).textContent = `${P[k]}${u}`; sync(); });
+});
+document.querySelectorAll('.pbtn, .demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; camera.aspect = w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); labelRenderer.setSize(w,h); }
+new ResizeObserver(resize).observe(stage);
+function buildRings() { const b=$('binding'); b.innerHTML=''; for(let i=0;i<Math.ceil(innerHeight/33)+1;i++) b.appendChild(Object.assign(document.createElement('span'),{className:'ring'})); }
+addEventListener('resize', buildRings);
+function tick() {
+  requestAnimationFrame(tick);
+  if (autoPlay) {
+    P.beta += autoDir * 0.35;
+    if (P.beta <= 20) autoDir = 1;
+    if (P.beta >= 100) autoDir = -1;
+    $('s-beta').value = Math.round(P.beta); $('o-beta').textContent = `${Math.round(P.beta)}°`;
+    sync();
+  }
+  controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera);
+}
+resize(); buildRings(); drawStatic(); applyPreset('p1'); requestAnimationFrame(tick);
+
+</script>
+</body>
+</html>

@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>等量点电荷 3D 电场 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#1e88e5; --c3:#16a34a; --c4:#ff7a1a; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#d6ebf8;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+.plabel{font:700 12.5px var(--hand);color:#fff;background:rgba(20,30,50,.8);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.55;min-width:255px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.5px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.9);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;
+  font-size:15px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:80%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.82);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px}
+.sl{display:grid;grid-template-columns:76px 1fr 56px;align-items:center;gap:6px;font-size:12.8px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 12.6px var(--hand);border:none;border-radius:9px;padding:5px 10px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.mode-on{background:linear-gradient(135deg,#0284c7,#2563eb)}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:26px 24px 90px 58px;font-size:16px;line-height:1.68}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:28px;letter-spacing:1.5px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:24px}
+h2{font-size:20px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.68);font-size:16.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.68);font-size:14.5px}
+svg.fig{display:block;width:100%;max-width:445px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.8px var(--hand);color:var(--ink);background:rgba(255,255,255,.84);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.8px;background:rgba(255,255,255,.68)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.52)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 13px 11px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.6px;background:rgba(255,255,255,.72);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '电场线与叠加', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '等量异种电荷', sections: ['s3'] },
+  { title: '等量同种与对比', sections: ['s4'], foldTables: true },
+  { title: '例题与易错', sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">等量点电荷 3D 电场<small>3D 交互演示 · 拖动旋转 / 滚轮缩放</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>E₁ 场强</span>
+          <span><i style="background:var(--c2)"></i>E₂ 场强</span>
+          <span><i style="background:var(--c3)"></i>E合 场强</span>
+          <span><i style="background:var(--aux)"></i>等势环</span>
+        </div>
+        <div class="readout">
+          探针 P(<b id="r-px">0.00</b>, <b id="r-py">0.00</b>) m ｜ 模式 <b id="r-mode">等量异种 (+Q, −Q)</b><br>
+          合场强 E = <b id="r-e">0.00</b> kN/C ｜ 电势 φ = <b id="r-phi">0.00</b> kV<br>
+          <span class="muted">k = 9×10⁹ N·m²/C²，两点电荷位于 (±a, 0, 0)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="top">🗺️ 俯视</button>
+      <label class="chip"><input type="checkbox" id="chk-comp" checked> 分量 E₁/E₂</label>
+      <label class="chip"><input type="checkbox" id="chk-eq" checked> 等势环</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="opp_mid">① 异种·中点</button>
+        <button class="pbtn" data-preset="opp_perp">② 异种·中垂线</button>
+        <button class="pbtn" data-preset="same_mid">③ 同种·零场强点</button>
+        <button class="pbtn" data-preset="same_max">④ 同种·中垂极值</button>
+        <button class="pbtn" data-preset="osc">⑤ 检验电荷振动</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">半间距 <b>a</b></span>
+          <input type="range" id="s-a" min="1.0" max="2.5" step="0.1" value="1.5" style="--c:#38bdf8"><output id="o-a">1.5 m</output></label>
+        <label class="sl"><span class="nm">电量 <b>Q</b></span>
+          <input type="range" id="s-q" min="1" max="9" step="1" value="2" style="--c:#f43f5e"><output id="o-q">2 μC</output></label>
+        <label class="sl"><span class="nm">探针 <b>x</b></span>
+          <input type="range" id="s-x" min="-3.2" max="3.2" step="0.05" value="0" style="--c:#22c55e"><output id="o-x">0.00 m</output></label>
+        <label class="sl"><span class="nm">探针 <b>y</b></span>
+          <input type="range" id="s-y" min="-2.6" max="2.6" step="0.05" value="0" style="--c:#a855f7"><output id="o-y">0.00 m</output></label>
+      </div>
+      <div class="btns">
+        <button class="btn mode-on" id="b-mode">⚡ 切换：异种 (+ −) / 同种 (+ +)</button>
+        <button class="btn primary" id="b-play">▶ 释放检验电荷</button>
+        <button class="btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>等量点电荷 3D 电场<span>必修第三册 · 静电场</span></h1>
+        <div class="date">No. 22<br>必修第三册</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>3D 电场线与空间对称性</h2>
+            <p>两个电量相等的点电荷置于 <span class="m">x</span> = ±<span class="m">a</span> 处，空间电场绕连线（<span class="m">x</span> 轴）呈<span class="hl">旋转对称</span>，关于中垂面（<span class="m">x</span> = 0）呈<span class="hl">镜面对称</span>。</p>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 175"></svg>
+            <p class="cap">图1　等量异种（左）与等量同种（右）电场线空间形态对比</p>
+            <button class="demo" data-preset="opp_mid">▶ 演示等量异种</button>
+            <button class="demo" data-preset="same_mid">▶ 演示等量同种</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>场强矢量叠加与电势标量叠加</h2>
+            <div class="formula key">
+              <div class="row"><b>E</b> = <b>E</b>₁ + <b>E</b>₂（矢量平行四边形）　　φ = φ₁ + φ₂ = <span class="frac"><span>kQ₁</span><span>r₁</span></span> + <span class="frac"><span>kQ₂</span><span>r₂</span></span>（标量代数和）</div>
+            </div>
+            <div class="tip" id="live-sub">👉 当前探针代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>等量异种点电荷（+Q 与 −Q）</h2>
+            <ul class="pen">
+              <li><b>连线上</b>：场强方向全由 +<span class="m">Q</span> 指向 −<span class="m">Q</span>；中点 <span class="m">O</span> 处 <span class="circ">E 最小</span>（<span class="m">E</span><sub>O</sub> = 2<span class="m">kQ</span>/<span class="m">a</span>²），电势从 +<span class="m">Q</span> 到 −<span class="m">Q</span> 单调降低，中点 φ = 0。</li>
+              <li><b>中垂线上</b>：<span class="hl">整条中垂线是 φ = 0 的等势面</span>！各点场强垂直中垂线指向 −<span class="m">Q</span>，中点 <span class="m">O</span> 处 <span class="circ">E 最大</span>，向两侧单调减至 0。</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 175"></svg>
+            <p class="cap">图2　等量异种：连线与中垂线上的 E、φ 分布曲线</p>
+            <button class="demo" data-preset="opp_perp">▶ 探针移至中垂线验证 φ=0</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>等量同种点电荷（+Q 与 +Q）与对比</h2>
+            <ul class="pen">
+              <li><b>连线上</b>：中点 <span class="m">O</span> 处两场强等大反向，<span class="circ">E<sub>O</sub> = 0</span>（且电势极小，但 φ > 0）；正检验电荷在连线中点附近做<span class="hlg">稳定往复振动</span>。</li>
+              <li><b>中垂线上</b>：<span class="m">O</span> 点和无穷远处 <span class="m">E</span> = 0，中间必有极大值点：<span class="circ">y = ±a / √2 ≈ ±0.707a</span>！</li>
+            </ul>
+            <table class="cmp">
+              <tr><th>位置</th><th>等量异种 (+Q, −Q)</th><th>等量同种 (+Q, +Q)</th></tr>
+              <tr><td>连线中点 O</td><td>E 最小(非零)，φ = 0</td><td>E = 0，φ 极小(>0)</td></tr>
+              <tr><td>中垂线上 E</td><td>O 点最大，向外单调减</td><td>O 点为 0，y=±a/√2 最大</td></tr>
+              <tr><td>中垂线上 φ</td><td>处处为 0（等势面）</td><td>O 点最大，向外单调减至 0</td></tr>
+            </table>
+            <button class="demo" data-preset="same_max">▶ 定位中垂线极大值 y=a/√2</button>
+            <button class="demo" data-preset="osc">▶ 释放检验电荷往复振动</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1　两个电荷量均为 Q = 2 μC 的等量同种正点电荷相距 2a = 3.0 m（a = 1.5 m）。求：(1) 连线中点 O 的场强和电势；(2) 中垂线上场强最大的位置 y 及其最大值 E<sub>max</sub>。</p>
+              <p class="ans">解：(1) 中点 O 处 E₁ 与 E₂ 等大反向，故 <span class="hl">E<sub>O</sub> = 0</span>；电势标量相加 φ<sub>O</sub> = 2kQ/a = 2×9×10⁹×2×10⁻⁶ / 1.5 = <span class="hl">24.0 kV</span>。<br>(2) 中垂线上 E(y) = 2kQy/(a²+y²)<sup>3/2</sup>，令 dE/dy = 0 得 <span class="hl">y = ±a/√2 ≈ ±1.06 m</span>；代入得 E<sub>max</sub> = 4kQ/(3√3 a²) ≈ <span class="hl">6.16 kN/C</span>。</p>
+              <button class="demo" data-preset="same_max">▶ 一键代入左边验算</button>
+            </div>
+            <ul class="check">
+              <li>误认为场强为零的地方电势一定为零　<em>→ 同种正电荷中点 E=0，但 φ = 2kQ/a > 0！</em></li>
+              <li>误把等量异种连线中点当成 E 最大　<em>→ 连线上 O 点是 E 最小，中垂线上 O 点才是 E 最大！</em></li>
+              <li>电荷沿等量异种中垂线移动算电场力做功　<em>→ 中垂线是等势面，电场力始终垂直位移，W = 0！</em></li>
+            </ul>
+            <p style="margin-top:10px" class="redpen">✔ 口诀：异种中垂零等势，连小垂大看 O 点；同种中点场为零，中垂极值 a 除根二。</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时探针读数</h3>
+            <div class="kv">
+              <span>距离 r₁ / r₂</span><b id="n-r">1.50 / 1.50 m</b>
+              <span>分量 E₁ / E₂</span><b id="n-e12">8.0 / 8.0 kN/C</b>
+              <span>合场强 E合</span><b id="n-e">16.00 kN/C</b>
+              <span>电势 φ</span><b id="n-phi">0.00 kV</b>
+            </div>
+            <div class="status" id="n-status">⚖️ 异种连线中点（连线最小 / 中垂最大）</div>
+            <svg id="fig-live" viewBox="0 0 250 120"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>📈 特征极值速查</h3>
+            <div class="kv">
+              <span>中点场强 E<sub>O</sub></span><b id="n-eo">16.00 kN/C</b>
+              <span>中垂极大值点</span><b id="n-ymax">y = 0.00 m</b>
+              <span>极大值 E<sub>max</sub></span><b id="n-emax">16.00 kN/C</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const K = 9; // k = 9e9, Q in uC (1e-6) -> kQ = 9*Q in kN·m²/C (kV·m)
+
+/* ---------- 1. Three.js 场景与晴空灯光 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+// 晴空渐层天空球
+const skyGeo = new THREE.SphereGeometry(90, 24, 16);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: { topColor: { value: new THREE.Color(0x5fa8e8) }, botColor: { value: new THREE.Color(0xe6f3fc) } },
+  vertexShader: 'varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 topColor, botColor; varying vec3 vPos; void main(){ float h = clamp((vPos.y+15.0)/75.0, 0.0, 1.0); gl_FragColor = vec4(mix(botColor, topColor, pow(h,0.75)), 1.0); }'
+});
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+camera.position.set(0, 4.8, 7.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.1, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9ec0d8, 1.05));
+const dirLight = new THREE.DirectionalLight(0xfffcf2, 1.15);
+dirLight.position.set(6, 12, 8);
+dirLight.castShadow = true;
+scene.add(dirLight);
+
+// 明亮实验台底面与坐标网格（放在 y = -2.2 作为背景参照台）
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 14), new THREE.MeshStandardMaterial({ color: 0xeef5fb, roughness: 0.9 }));
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -2.2;
+floor.receiveShadow = true;
+scene.add(floor);
+const grid = new THREE.GridHelper(14, 28, 0x94b8d8, 0xcbdff0);
+grid.position.y = -2.19;
+scene.add(grid);
+
+// 坐标轴参照线（连线 x 轴 + 中垂线 y 轴）
+const axisX = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-4.2, 0, 0), new THREE.Vector3(4.2, 0, 0)]),
+  new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 0.15, gapSize: 0.1 })
+);
+axisX.computeLineDistances();
+scene.add(axisX);
+const axisY = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -3.0, 0), new THREE.Vector3(0, 3.0, 0)]),
+  new THREE.LineDashedMaterial({ color: 0x9333ea, dashSize: 0.14, gapSize: 0.1 })
+);
+axisY.computeLineDistances();
+scene.add(axisY);
+
+/* ---------- 2. 物理状态与精确求解 ---------- */
+const state = {
+  same: false, // false: 异种 (+Q, -Q); true: 同种 (+Q, +Q)
+  a: 1.5,
+  Q: 2,
+  px: 0,
+  py: 0,
+  showComp: true,
+  showEq: true,
+  playing: false,
+  oscT: 0,
+  oscAxis: 'x', // 'x' for same-charge oscillation, 'y' for opposite-charge motion
+  qPos: { x: 0, y: 0 },
+  qVel: { x: 0, y: 0 }
+};
+
+function fieldAt(x, y, z = 0) {
+  const q1 = state.Q;
+  const q2 = state.same ? state.Q : -state.Q;
+  const dx1 = x + state.a, dy1 = y, dz1 = z;
+  const dx2 = x - state.a, dy2 = y, dz2 = z;
+  const r1 = Math.max(0.28, Math.hypot(dx1, dy1, dz1));
+  const r2 = Math.max(0.28, Math.hypot(dx2, dy2, dz2));
+  const e1m = (K * Math.abs(q1)) / (r1 * r1);
+  const e2m = (K * Math.abs(q2)) / (r2 * r2);
+  const e1x = (K * q1 * dx1) / (r1 ** 3), e1y = (K * q1 * dy1) / (r1 ** 3), e1z = (K * q1 * dz1) / (r1 ** 3);
+  const e2x = (K * q2 * dx2) / (r2 ** 3), e2y = (K * q2 * dy2) / (r2 ** 3), e2z = (K * q2 * dz2) / (r2 ** 3);
+  const ex = e1x + e2x, ey = e1y + e2y, ez = e1z + e2z;
+  const em = Math.hypot(ex, ey, ez);
+  const phi = (K * q1) / r1 + (K * q2) / r2;
+  return { r1, r2, e1m, e2m, e1: [e1x, e1y, e1z], e2: [e2x, e2y, e2z], e: [ex, ey, ez], em, phi };
+}
+
+/* ---------- 3. 3D 电荷球、电场线、等势环、矢量箭头 ---------- */
+const sphereGeo = new THREE.SphereGeometry(0.26, 28, 20);
+const matPos = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x881337, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.2 });
+const matNeg = new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1e3a8a, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.2 });
+
+const q1Mesh = new THREE.Mesh(sphereGeo, matPos);
+const q2Mesh = new THREE.Mesh(sphereGeo, matNeg);
+q1Mesh.castShadow = q2Mesh.castShadow = true;
+scene.add(q1Mesh, q2Mesh);
+window.NB_ASSETS?.applyTex(THREE, floor, 'TEX-LAB-FLOOR', { repeat: [6, 5], tint: '#ffffff', roughness: 0.88 });
+window.NB_SPRITES?.attachFace(THREE, q1Mesh, 'charge-pos', 'smile', { size: 0.44, offset: [0, 0, 0.28], billboard: true });
+const q2FaceNeg = window.NB_SPRITES?.attachFace(THREE, q2Mesh, 'charge-neg', 'cool', { size: 0.44, offset: [0, 0, 0.28], billboard: true });
+const q2FacePos = window.NB_SPRITES?.attachFace(THREE, q2Mesh, 'charge-pos', 'smile', { size: 0.44, offset: [0, 0, 0.28], billboard: true });
+if (q2FacePos) q2FacePos.mesh.visible = false;
+
+function makeLabel(text, cls = 'plabel') {
+  const d = document.createElement('div');
+  d.className = cls;
+  d.innerHTML = text;
+  const obj = new CSS2DObject(d);
+  return { obj, el: d };
+}
+const lblQ1 = makeLabel('+Q', 'plabel p-red');
+const lblQ2 = makeLabel('−Q', 'plabel');
+const lblO = makeLabel('O', 'plabel p-dim');
+q1Mesh.add(lblQ1.obj); lblQ1.obj.position.set(0, 0.42, 0);
+q2Mesh.add(lblQ2.obj); lblQ2.obj.position.set(0, 0.42, 0);
+scene.add(lblO.obj); lblO.obj.position.set(0, -0.32, 0);
+
+// 探针 P 与检验电荷小球
+const probeMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(0.11, 20, 16),
+  new THREE.MeshStandardMaterial({ color: 0x16a34a, emissive: 0x14532d, emissiveIntensity: 0.3, roughness: 0.25 })
+);
+scene.add(probeMesh);
+const lblP = makeLabel('P', 'plabel p-gold');
+probeMesh.add(lblP.obj); lblP.obj.position.set(0, 0.28, 0);
+
+// 自定义 3D 矢量箭头封装
+function makeArrow(color, text, hexCss) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.35 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1, 12), mat);
+  shaft.position.y = 0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.088, 0.24, 14), mat);
+  head.position.y = 1.0;
+  g.add(shaft, head);
+  const lbl = makeLabel(text, 'vlabel');
+  lbl.el.style.color = hexCss;
+  scene.add(g, lbl.obj);
+  return {
+    set(origin, vx, vy, vz, visible = true) {
+      const len = Math.hypot(vx, vy, vz);
+      if (!visible || len < 0.06) {
+        g.visible = false;
+        lbl.obj.visible = false;
+        return;
+      }
+      g.visible = true;
+      lbl.obj.visible = true;
+      g.position.copy(origin);
+      const dir = new THREE.Vector3(vx, vy, vz).normalize();
+      g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const slen = Math.max(0.18, len - 0.22);
+      shaft.scale.set(1, slen, 1);
+      shaft.position.y = slen * 0.5;
+      head.position.y = slen + 0.1;
+      lbl.obj.position.copy(origin).addScaledVector(dir, len + 0.24);
+    }
+  };
+}
+
+const arrE1 = makeArrow(0xe11d48, 'E<sub>1</sub>', '#e11d48');
+const arrE2 = makeArrow(0x1e88e5, 'E<sub>2</sub>', '#1e88e5');
+const arrE  = makeArrow(0x16a34a, 'E<sub>合</sub>', '#16a34a');
+
+// 3D 电场线组与等势环组
+const fieldGroup = new THREE.Group();
+const eqGroup = new THREE.Group();
+scene.add(fieldGroup, eqGroup);
+
+function clearGroup(g) {
+  while (g.children.length) {
+    const c = g.children.pop();
+    if (c.geometry) c.geometry.dispose();
+    if (c.material) c.material.dispose();
+  }
+}
+
+function rebuildFieldLines() {
+  clearGroup(fieldGroup);
+  clearGroup(eqGroup);
+
+  const a = state.a;
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.62 });
+  const coneGeo = new THREE.ConeGeometry(0.055, 0.16, 8);
+  const coneMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.4 });
+
+  // 在 3D 空间选取 2 个平面（xy 平面 + 45°/135° 立体倾面）发射电场线
+  const seeds = [];
+  const anglesXY = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+  anglesXY.forEach(deg => {
+    const rad = deg * Math.PI / 180;
+    seeds.push({ sx: -a + 0.30 * Math.cos(rad), sy: 0.30 * Math.sin(rad), sz: 0 });
+    if (state.same) seeds.push({ sx: a + 0.30 * Math.cos(rad), sy: 0.30 * Math.sin(rad), sz: 0 });
+  });
+  // 立体 z 方向 4 条代表线
+  [45, 135, 225, 315].forEach(deg => {
+    const rad = deg * Math.PI / 180;
+    seeds.push({ sx: -a + 0.30 * Math.cos(rad), sy: 0, sz: 0.30 * Math.sin(rad) });
+    if (state.same) seeds.push({ sx: a + 0.30 * Math.cos(rad), sy: 0, sz: 0.30 * Math.sin(rad) });
+  });
+
+  const step = 0.085, maxSteps = 95;
+  seeds.forEach(({ sx, sy, sz }) => {
+    const pts = [new THREE.Vector3(sx, sy, sz)];
+    let x = sx, y = sy, z = sz;
+    for (let i = 0; i < maxSteps; i++) {
+      const f = fieldAt(x, y, z);
+      if (f.em < 1e-4) break;
+      const nx = f.e[0] / f.em, ny = f.e[1] / f.em, nz = f.e[2] / f.em;
+      x += nx * step; y += ny * step; z += nz * step;
+      if (Math.hypot(x, y, z) > 4.6) break;
+      pts.push(new THREE.Vector3(x, y, z));
+      if (!state.same && Math.hypot(x - a, y, z) < 0.29) break;
+      if (state.same && Math.hypot(x, y, z) < 0.14) break;
+    }
+    if (pts.length > 4) {
+      fieldGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat));
+      // 在中段放一个方向小圆锥
+      const midIdx = Math.floor(pts.length * 0.45);
+      if (midIdx > 1 && midIdx < pts.length - 1) {
+        const dir = pts[midIdx + 1].clone().sub(pts[midIdx - 1]).normalize();
+        const cone = new THREE.Mesh(coneGeo, coneMat);
+        cone.position.copy(pts[midIdx]);
+        cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        fieldGroup.add(cone);
+      }
+    }
+  });
+
+  // 3D 等势环 / 等势面指示
+  const eqMatPos = new THREE.LineBasicMaterial({ color: 0x9333ea, transparent: true, opacity: 0.55 });
+  const eqMatZero = new THREE.MeshBasicMaterial({ color: 0x9333ea, transparent: true, opacity: 0.12, side: THREE.DoubleSide });
+  if (!state.same) {
+    // 中垂面 φ=0 半透明紫色玻璃盘
+    const plane = new THREE.Mesh(new THREE.CircleGeometry(1.85, 40), eqMatZero);
+    plane.rotation.y = Math.PI / 2;
+    eqGroup.add(plane);
+    const ring = new THREE.LineLoop(
+      new THREE.BufferGeometry().setFromPoints(Array.from({ length: 48 }, (_, i) => {
+        const ang = i / 48 * Math.PI * 2;
+        return new THREE.Vector3(0, 1.85 * Math.cos(ang), 1.85 * Math.sin(ang));
+      })),
+      eqMatPos
+    );
+    eqGroup.add(ring);
+  }
+  // 在 xy 平面用 marching-like 简化极坐标绘制围绕电荷的等势圈
+  const radii = [0.62, 1.02];
+  radii.forEach(r0 => {
+    [-a, a].forEach(cx => {
+      const pts = [];
+      for (let i = 0; i <= 48; i++) {
+        const th = i / 48 * Math.PI * 2;
+        pts.push(new THREE.Vector3(cx + r0 * Math.cos(th), r0 * Math.sin(th), 0));
+      }
+      eqGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), eqMatPos));
+    });
+  });
+  eqGroup.visible = state.showEq;
+}
+
+/* ---------- 4. 实时刷新 3D、HUD、便利贴与 SVG ---------- */
+function fmt(v, n = 2) { return Number(v).toFixed(n); }
+
+function updateScene() {
+  const a = state.a;
+  q1Mesh.position.set(-a, 0, 0);
+  q2Mesh.position.set(a, 0, 0);
+  q2Mesh.material = state.same ? matPos : matNeg;
+  if (q2FacePos && q2FaceNeg) { q2FacePos.mesh.visible = state.same; q2FaceNeg.mesh.visible = !state.same; }
+  lblQ2.el.textContent = state.same ? '+Q' : '−Q';
+  lblQ2.el.className = state.same ? 'plabel p-red' : 'plabel';
+
+  let px = state.playing ? state.qPos.x : state.px;
+  let py = state.playing ? state.qPos.y : state.py;
+  for (const cx of [-a, a]) {
+    const dx = px - cx, dy = py, d = Math.hypot(dx, dy);
+    if (d < 0.42) {
+      const ang = d > 1e-4 ? Math.atan2(dy, dx) : (cx < 0 ? 0 : Math.PI);
+      px = cx + Math.cos(ang) * 0.42;
+      py = Math.sin(ang) * 0.42;
+    }
+  }
+  probeMesh.position.set(px, py, 0);
+
+  const f = fieldAt(px, py, 0);
+  // 将场强映射到可读的 3D 箭头长度（对数压缩避免靠近点电荷溢出）
+  const scaleE = val => val < 0.05 ? 0 : Math.min(2.1, 0.35 + 0.52 * Math.log1p(val / 2.2));
+  const origin = new THREE.Vector3(px, py, 0);
+
+  const l1 = scaleE(f.e1m), l2 = scaleE(f.e2m), le = scaleE(f.em);
+  const u1 = f.e1m > 1e-4 ? f.e1.map(v => v / f.e1m * l1) : [0, 0, 0];
+  const u2 = f.e2m > 1e-4 ? f.e2.map(v => v / f.e2m * l2) : [0, 0, 0];
+  const ue = f.em > 1e-4 ? f.e.map(v => v / f.em * le) : [0, 0, 0];
+
+  arrE1.set(origin, u1[0], u1[1], u1[2], state.showComp);
+  arrE2.set(origin, u2[0], u2[1], u2[2], state.showComp);
+  arrE.set(origin, ue[0], ue[1], ue[2], true);
+
+  // HUD 读数
+  $('r-px').textContent = fmt(px);
+  $('r-py').textContent = fmt(py);
+  $('r-mode').textContent = state.same ? '等量同种 (+Q, +Q)' : '等量异种 (+Q, −Q)';
+  $('r-e').textContent = fmt(f.em);
+  $('r-phi').textContent = fmt(f.phi);
+
+  // 便利贴读数
+  $('n-r').textContent = `${fmt(f.r1)} / ${fmt(f.r2)} m`;
+  $('n-e12').textContent = `${fmt(f.e1m, 1)} / ${fmt(f.e2m, 1)} kN/C`;
+  $('n-e').textContent = `${fmt(f.em)} kN/C`;
+  $('n-phi').textContent = `${fmt(f.phi)} kV`;
+
+  const eo = state.same ? 0 : (2 * K * state.Q) / (a * a);
+  const ymax = state.same ? a / Math.SQRT2 : 0;
+  const emax = state.same ? (4 * K * state.Q) / (3 * Math.sqrt(3) * a * a) : eo;
+  $('n-eo').textContent = `${fmt(eo)} kN/C`;
+  $('n-ymax').textContent = state.same ? `±${fmt(ymax)} m` : 'y = 0.00 m';
+  $('n-emax').textContent = `${fmt(emax)} kN/C`;
+
+  // 状态判别
+  let st = '📍 空间一般点';
+  if (Math.abs(px) < 0.06 && Math.abs(py) < 0.06) {
+    st = state.same ? '⚖️ 同种连线中点：E = 0，φ 极小(>0)' : '⚡ 异种中点：连线 E 最小 / 中垂 E 最大，φ = 0';
+  } else if (Math.abs(px) < 0.06) {
+    const nearMax = state.same && Math.abs(Math.abs(py) - ymax) < 0.12;
+    st = state.same
+      ? (nearMax ? '🎯 命中中垂线场强极大值点 y = ±a/√2！' : '📈 同种中垂线：E 先增后减，φ 递减')
+      : '🧭 异种中垂线：处处 φ = 0（等势面）';
+  } else if (Math.abs(py) < 0.06 && Math.abs(px) < a - 0.15) {
+    st = state.same ? '🔁 同种连线内：正检验电荷受指向 O 的回复力' : '➡ 异种连线内：E 指向 −Q，φ 单调降低';
+  }
+  $('n-status').textContent = st;
+
+  $('live-sub').innerHTML = `👉 当前代入：a = <b>${fmt(a, 1)}</b> m，Q = <b>${state.Q}</b> μC，探针 P(${fmt(px)}, ${fmt(py)}) ⇒ <b>E = ${fmt(f.em)} kN/C</b>，<b>φ = ${fmt(f.phi)} kV</b>。`;
+
+  drawLiveChart(px, py);
+}
+
+/* ---------- 5. rough.js 手绘教学图与实时曲线 ---------- */
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 0.9, bowing: 0.7, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.7;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 7.5, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.4 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    path(d, o = {}) { return plain('path', { d, fill: 'none', stroke: o.c || '#0284c7', 'stroke-width': o.w || 1.8, ...(o.dash ? { 'stroke-dasharray': '4 3' } : {}) }); },
+    text(x, y, s, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 12.5, 'font-family': 'LXGW WenKai,Kaiti SC,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.textContent = s; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawStatic() {
+  // 图1：等量异种 vs 等量同种示意图
+  const p1 = pen($('fig-1'), 11); p1.clear();
+  // 左：异种
+  p1.line(110, 18, 110, 152, { c: '#9333ea', w: 1.4, dash: true });
+  p1.path('M58,86 L162,86', { c: '#0284c7', w: 1.9 });
+  p1.path('M58,80 Q110,32 162,80', { c: '#0284c7', w: 1.7 });
+  p1.path('M58,92 Q110,140 162,92', { c: '#0284c7', w: 1.7 });
+  p1.path('M52,74 Q110,10 168,74', { c: '#0284c7', w: 1.4 });
+  p1.path('M52,98 Q110,162 168,98', { c: '#0284c7', w: 1.4 });
+  p1.circle(52, 86, 12, { c: '#e11d48', fill: '#fda4af' }); p1.text(52, 91, '+Q', { a: 'middle', c: '#9f1239', b: true });
+  p1.circle(168, 86, 12, { c: '#2563eb', fill: '#93c5fd' }); p1.text(168, 91, '−Q', { a: 'middle', c: '#1e3a8a', b: true });
+  p1.text(110, 168, '等量异种（中垂面 φ=0）', { a: 'middle', c: '#1f3a6e', b: true });
+
+  // 右：同种
+  p1.line(330, 18, 330, 152, { c: '#9333ea', w: 1.4, dash: true });
+  p1.path('M278,80 Q320,68 322,22', { c: '#0284c7', w: 1.6 });
+  p1.path('M278,92 Q320,104 322,150', { c: '#0284c7', w: 1.6 });
+  p1.path('M382,80 Q340,68 338,22', { c: '#0284c7', w: 1.6 });
+  p1.path('M382,92 Q340,104 338,150', { c: '#0284c7', w: 1.6 });
+  p1.circle(272, 86, 12, { c: '#e11d48', fill: '#fda4af' }); p1.text(272, 91, '+Q', { a: 'middle', c: '#9f1239', b: true });
+  p1.circle(388, 86, 12, { c: '#e11d48', fill: '#fda4af' }); p1.text(388, 91, '+Q', { a: 'middle', c: '#9f1239', b: true });
+  p1.circle(330, 86, 3.5, { c: '#16a34a', fill: '#16a34a' });
+  p1.text(330, 76, 'E=0', { a: 'middle', c: '#15803d', b: true, s: 11.5 });
+  p1.text(330, 168, '等量同种（中点排斥 E=0）', { a: 'middle', c: '#1f3a6e', b: true });
+
+  // 图2：异种电荷连线与中垂线 E 分布曲线
+  const p2 = pen($('fig-2'), 19); p2.clear();
+  // 左图：连线 E(x)
+  p2.arrow(22, 136, 200, 136, { c: '#1f3a6e', w: 1.5, h: 6 });
+  p2.arrow(110, 146, 110, 22, { c: '#1f3a6e', w: 1.5, h: 6 });
+  p2.path('M58,34 Q110,136 162,34', { c: '#e11d48', w: 2.3 });
+  p2.circle(110, 85, 3.5, { c: '#d6336c', fill: '#d6336c' });
+  p2.text(110, 156, '连线 E(x)：O 点极小', { a: 'middle', c: '#e11d48', b: true });
+  p2.text(56, 149, '+Q', { a: 'middle', s: 11, c: '#e11d48' }); p2.text(164, 149, '−Q', { a: 'middle', s: 11, c: '#2563eb' });
+  // 右图：中垂线 E(y)
+  p2.arrow(242, 136, 420, 136, { c: '#1f3a6e', w: 1.5, h: 6 });
+  p2.arrow(330, 146, 330, 22, { c: '#1f3a6e', w: 1.5, h: 6 });
+  p2.path('M250,128 Q295,122 330,36 Q365,122 410,128', { c: '#16a34a', w: 2.3 });
+  p2.circle(330, 36, 3.5, { c: '#16a34a', fill: '#16a34a' });
+  p2.text(330, 156, '中垂线 E(y)：O 点最大', { a: 'middle', c: '#16a34a', b: true });
+}
+
+function drawLiveChart(px, py) {
+  const svg = $('fig-live');
+  const p = pen(svg, 5); p.clear();
+  const onPerp = Math.abs(px) < 0.08;
+  // 绘制当前轴（连线或中垂线）的 E 分布曲线
+  p.arrow(16, 98, 238, 98, { c: '#475569', w: 1.2, h: 5 });
+  p.arrow(126, 106, 126, 14, { c: '#475569', w: 1.2, h: 5 });
+  p.text(235, 92, onPerp ? 'y' : 'x', { a: 'end', s: 11, c: '#475569' });
+  p.text(132, 22, onPerp ? '中垂线 E(y)' : '连线 E(x)', { s: 10.5, c: '#1f3a6e', b: true });
+
+  const pts = [];
+  let maxVal = 1;
+  const samples = [];
+  for (let i = -30; i <= 30; i++) {
+    const coord = i * 0.1;
+    if (!onPerp && Math.abs(Math.abs(coord) - state.a) < 0.35) { samples.push(null); continue; }
+    const f = onPerp ? fieldAt(0, coord, 0) : fieldAt(coord, 0, 0);
+    const val = Math.min(45, f.em);
+    maxVal = Math.max(maxVal, val);
+    samples.push({ coord, val });
+  }
+  let d = '';
+  samples.forEach(s => {
+    if (!s) { d += ''; return; }
+    const sx = 126 + (s.coord / 3.0) * 102;
+    const sy = 96 - (s.val / maxVal) * 70;
+    d += (d === '' || d.endsWith(' ')) ? `M${sx.toFixed(1)},${sy.toFixed(1)}` : ` L${sx.toFixed(1)},${sy.toFixed(1)}`;
+  });
+  if (d) p.path(d, { c: '#0284c7', w: 2 });
+
+  const curCoord = onPerp ? py : px;
+  const curE = Math.min(maxVal, fieldAt(px, py, 0).em);
+  const cx = 126 + Math.max(-1, Math.min(1, curCoord / 3.0)) * 102;
+  const cy = 96 - (curE / maxVal) * 70;
+  p.circle(cx, cy, 4, { c: '#e11d48', fill: '#e11d48' });
+}
+
+/* ---------- 6. 交互控件与预设联动 ---------- */
+function showToast(msg) {
+  const t = $('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function syncSliders() {
+  $('s-a').value = state.a; $('o-a').textContent = `${fmt(state.a, 1)} m`;
+  $('s-q').value = state.Q; $('o-q').textContent = `${state.Q} μC`;
+  $('s-x').value = state.px; $('o-x').textContent = `${fmt(state.px)} m`;
+  $('s-y').value = state.py; $('o-y').textContent = `${fmt(state.py)} m`;
+}
+
+function applyPreset(name, triggerFlash = false) {
+  state.playing = false;
+  $('b-play').textContent = '▶ 释放检验电荷';
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  if (name === 'opp_mid') {
+    Object.assign(state, { same: false, a: 1.5, Q: 2, px: 0, py: 0 });
+  } else if (name === 'opp_perp') {
+    Object.assign(state, { same: false, a: 1.5, Q: 2, px: 0, py: 1.2 });
+    showToast('🧭 等量异种中垂线：电势 φ 恒为 0，E 水平指向 −Q');
+  } else if (name === 'same_mid') {
+    Object.assign(state, { same: true, a: 1.5, Q: 2, px: 0, py: 0 });
+    showToast('⚖️ 等量同种连线中点：E = 0，但电势 φ = 24.0 kV > 0');
+  } else if (name === 'same_max') {
+    Object.assign(state, { same: true, a: 1.5, Q: 2, px: 0, py: +(1.5 / Math.SQRT2).toFixed(2) });
+    showToast('🎯 同种中垂线极大值点：y = a/√2 ≈ 1.06 m，Emax ≈ 6.16 kN/C');
+  } else if (name === 'osc') {
+    Object.assign(state, { same: true, a: 1.5, Q: 2, px: 0.75, py: 0, playing: true, qPos: { x: 0.75, y: 0 }, qVel: { x: 0, y: 0 } });
+    $('b-play').textContent = '⏸ 暂停振动';
+    showToast('🔁 同种正电荷连线上：正检验电荷绕 O 点对称往复振动');
+  }
+  syncSliders();
+  rebuildFieldLines();
+  updateScene();
+  if (triggerFlash) {
+    stage.classList.add('flash');
+    setTimeout(() => stage.classList.remove('flash'), 450);
+  }
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+$('s-a').addEventListener('input', e => { state.a = +e.target.value; state.playing = false; syncSliders(); rebuildFieldLines(); updateScene(); });
+$('s-q').addEventListener('input', e => { state.Q = +e.target.value; syncSliders(); updateScene(); });
+$('s-x').addEventListener('input', e => { state.px = +e.target.value; state.playing = false; $('b-play').textContent = '▶ 释放检验电荷'; syncSliders(); updateScene(); });
+$('s-y').addEventListener('input', e => { state.py = +e.target.value; state.playing = false; $('b-play').textContent = '▶ 释放检验电荷'; syncSliders(); updateScene(); });
+$('chk-comp').addEventListener('change', e => { state.showComp = e.target.checked; updateScene(); });
+$('chk-eq').addEventListener('change', e => { state.showEq = e.target.checked; eqGroup.visible = state.showEq; });
+
+$('b-mode').addEventListener('click', () => {
+  state.same = !state.same;
+  state.playing = false;
+  $('b-play').textContent = '▶ 释放检验电荷';
+  rebuildFieldLines();
+  updateScene();
+});
+$('b-play').addEventListener('click', () => {
+  if (!state.playing) {
+    state.playing = true;
+    state.qPos = { x: Math.abs(state.px) < 0.05 && state.same ? 0.75 : state.px, y: state.py };
+    state.qVel = { x: 0, y: 0 };
+    $('b-play').textContent = '⏸ 暂停运动';
+  } else {
+    state.playing = false;
+    $('b-play').textContent = '▶ 释放检验电荷';
+  }
+});
+$('b-reset').addEventListener('click', () => applyPreset('opp_mid'));
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    controls.enableDamping = false;
+    if (btn.dataset.view === 'persp') camera.position.set(0, 4.6, 7.6);
+    else camera.position.set(0, 0.01, 8.6);
+    controls.target.set(0, 0.1, 0);
+    controls.update();
+    controls.enableDamping = true;
+  });
+});
+
+/* ---------- 7. 自适应尺寸、线圈与主循环 ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStatic();
+applyPreset('opp_mid');
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.03, (now - lastT) / 1000);
+  lastT = now;
+
+  if (state.playing) {
+    // 亚步进 RK2 更新检验电荷运动（确保对称往复无漂移）
+    const sub = 8, h = dt / sub, kAcc = 0.25;
+    for (let i = 0; i < sub; i++) {
+      const f1 = fieldAt(state.qPos.x, state.qPos.y, 0);
+      const ax1 = f1.e[0] * kAcc, ay1 = f1.e[1] * kAcc;
+      const mx = state.qPos.x + state.qVel.x * (h * 0.5) + ax1 * (h * h * 0.125);
+      const my = state.qPos.y + state.qVel.y * (h * 0.5) + ay1 * (h * h * 0.125);
+      const f2 = fieldAt(mx, my, 0);
+      const ax2 = f2.e[0] * kAcc, ay2 = f2.e[1] * kAcc;
+      state.qPos.x += (state.qVel.x + ax1 * (h * 0.5)) * h;
+      state.qPos.y += (state.qVel.y + ay1 * (h * 0.5)) * h;
+      state.qVel.x += ax2 * h;
+      state.qVel.y += ay2 * h;
+      const distNeg = Math.hypot(state.qPos.x - state.a, state.qPos.y);
+      if (!state.same && distNeg <= 0.43) {
+        const ang = Math.atan2(state.qPos.y, state.qPos.x - state.a);
+        state.qPos.x = state.a + Math.cos(ang) * 0.42;
+        state.qPos.y = Math.sin(ang) * 0.42;
+        state.qVel.x = 0; state.qVel.y = 0;
+        state.playing = false;
+        $('b-play').textContent = '▶ 释放检验电荷';
+        showToast('⚡ 正检验电荷已被 −Q 吸引到达表面！');
+        break;
+      }
+      if (Math.hypot(state.qPos.x, state.qPos.y) > 3.4) {
+        state.playing = false;
+        $('b-play').textContent = '▶ 释放检验电荷';
+        break;
+      }
+    }
+    updateScene();
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); updateScene(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

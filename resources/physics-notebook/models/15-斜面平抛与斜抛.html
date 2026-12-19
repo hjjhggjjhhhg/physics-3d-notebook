@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>斜面平抛与斜抛 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cfe8f7}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);border:2px solid currentColor;white-space:nowrap}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.78);padding:2px 7px;border-radius:6px;white-space:nowrap}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.9);color:#234}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.72);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.82;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.6px;line-height:1.56;min-width:252px}
+.readout b{font-family:ui-monospace,Menlo,monospace;color:#ffe08a}
+.readout .muted{opacity:.8;font-size:11.5px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 12px;cursor:pointer;background:rgba(255,255,255,.88);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.chip.on{background:#ffd54a}
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;font-size:15px;font-weight:700;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.82);backdrop-filter:blur(10px);border-radius:15px;padding:9px 13px 10px;color:#eef4ff}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;cursor:pointer;background:rgba(255,255,255,.1);color:#e2eeff;white-space:nowrap}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}
+.sl{display:grid;grid-template-columns:78px 1fr 56px;align-items:center;gap:6px;font-size:12.6px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 13px var(--hand);border:none;border-radius:9px;padding:5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16.5px;line-height:1.72}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:29px;letter-spacing:2px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border:2px solid #1a2233;border-radius:50%;font-size:14px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.8deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:9px 0 9px 4px;padding:7px 14px;display:inline-block;background:rgba(255,255,255,.64);font-size:16.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:8px 0;padding:7px 12px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.65);font-size:14.5px}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:6px 0 4px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 6px}
+.demo{font:700 14px var(--hand);color:var(--ink);background:rgba(255,255,255,.82);cursor:pointer;margin:5px 6px 2px 0;border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 11px}
+.demo:hover{background:#ffe680}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:18px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px;background:rgba(255,255,255,.65)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:20px 13px 11px;transform:rotate(1deg);box-shadow:0 10px 18px -8px rgba(0,0,0,.32);font-size:14.2px;line-height:1.5}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;text-align:right;white-space:nowrap}
+.status{margin-top:7px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.7);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:18px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '斜面平抛规律', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '垂直撞斜面',   sections: ['s3'] },
+  { title: '斜抛与射程',   sections: ['s4'], foldTables: true },
+  { title: '例题与易错',   sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">斜面平抛与斜抛<small>3D 抛体轨迹 · 拖动旋转</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c3)"></i>抛体轨迹</span>
+          <span><i style="background:var(--c1)"></i>瞬时速度 v</span>
+          <span><i style="background:var(--aux)"></i>离斜面最远点</span>
+        </div>
+        <div class="readout">
+          模式：<b id="r-mode">斜面平抛</b> · t = <b id="r-t">0.00</b> / <b id="r-T">0.00</b> s<br>
+          落点距/射程 L = <b id="r-L">0.00</b> m · 最远距离 H<sub>⊥</sub> = <b id="r-hmax">0.00</b> m<br>
+          <span class="muted">g = 10 m/s² · 速度偏角正切 tanα = 2 tanθ</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">📐 侧视</button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="down_slope">① 坡顶平抛落斜面</button>
+        <button class="pbtn" data-preset="perp_hit">② 垂直撞上斜面</button>
+        <button class="pbtn" data-preset="oblique_45">③ 斜抛 45° 最大射程</button>
+        <button class="pbtn" data-preset="oblique_cmp">④ 30° 与 60° 同射程</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">初速度 <b>v₀</b></span>
+          <input type="range" id="s-v0" min="5" max="20" step="1" value="10" style="--c:#fb923c"><output id="o-v0">10 m/s</output></label>
+        <label class="sl"><span class="nm">斜面角 <b>θ</b></span>
+          <input type="range" id="s-th" min="15" max="53" step="1" value="37" style="--c:#38bdf8"><output id="o-th">37°</output></label>
+        <label class="sl"><span class="nm">抛射角 <b>φ</b></span>
+          <input type="range" id="s-phi" min="15" max="75" step="1" value="45" style="--c:#c084fc"><output id="o-phi">45°</output></label>
+        <label class="sl"><span class="nm">播放速度</span>
+          <input type="range" id="s-spd" min="0.3" max="1.5" step="0.1" value="0.7" style="--c:#4ade80"><output id="o-spd">0.7×</output></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="b-play">▶ 发射</button>
+        <button class="btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>斜面平抛与斜抛<span>必修第二册 · 抛体运动 · 高考高频几何关系</span></h1>
+        <div class="date">No. 15<br>必修第二册</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>坡顶平抛落斜面</h2>
+            <p>从倾角 θ 的斜面顶端以 v<sub>0</sub> 水平抛出，落回斜面时位移偏角等于 θ：</p>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 195"></svg>
+            <p class="cap">图1　速度偏角 α 满足 tanα = 2tanθ；速度平行斜面时离斜面最远</p>
+            <button class="demo" data-preset="down_slope">▶ 在左边演示落斜面与最远点</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>三大核心公式</h2>
+            <div class="formula key">
+              <div class="row">飞行时间：<span class="m">t</span> = <span class="frac"><span>2v<sub>0</sub> tanθ</span><span>g</span></span>　（与 v<sub>0</sub> 成正比！）</div>
+              <div class="row">速度偏角：<span class="circ">tanα = 2 tanθ</span>　（与 v<sub>0</sub> 无关！）</div>
+              <div class="row">最远时刻：<span class="m">t</span><sub>远</sub> = <span class="m">t</span>/2 = <span class="frac"><span>v<sub>0</sub> tanθ</span><span>g</span></span>　（此刻 v ∥ 斜面）</div>
+            </div>
+            <div class="tip" id="live-sub">👉 左边当前参数代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>平抛垂直撞上斜面</h2>
+            <p>把末速度分解为水平 v<sub>0</sub> 与竖直 v<sub>y</sub> = gt，速度垂直斜面时，v<sub>y</sub> 与斜面倾角满足：</p>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 195"></svg>
+            <p class="cap">图2　垂直撞斜面：末速度与竖直方向夹角等于 θ</p>
+            <div class="formula key">
+              <div class="row">tan θ = <span class="frac"><span>v<sub>0</sub></span><span>v<sub>y</sub></span></span> = <span class="frac"><span>v<sub>0</sub></span><span>gt</span></span>　⇒　<span class="m">t</span> = <span class="frac"><span>v<sub>0</sub></span><span>g tanθ</span></span></div>
+            </div>
+            <button class="demo" data-preset="perp_hit">▶ 演示垂直撞斜面</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>斜抛运动与射程极值</h2>
+            <p>同一水平面以初速 v<sub>0</sub>、仰角 φ 斜抛（忽略空气阻力）：</p>
+            <div class="formula key">
+              <div class="row">射高 <span class="m">H</span> = <span class="frac"><span>v<sub>0</sub>² sin²φ</span><span>2g</span></span>　　射程 <span class="m">X</span> = <span class="frac"><span>v<sub>0</sub>² sin 2φ</span><span>g</span></span></div>
+            </div>
+            <table class="cmp">
+              <tr><th>情形</th><th>角度条件</th><th>结论</th></tr>
+              <tr><td>落回斜面平抛</td><td>tanα = 2 tanθ</td><td>落点速度方向与 v<sub>0</sub> 无关</td></tr>
+              <tr><td>垂直撞斜面</td><td>v<sub>y</sub> = v<sub>0</sub> / tanθ</td><td>t = v<sub>0</sub> / (g tanθ)</td></tr>
+              <tr><td>斜抛最大射程</td><td>φ = 45°</td><td>X<sub>max</sub> = v<sub>0</sub>² / g</td></tr>
+              <tr><td>互补角斜抛</td><td>φ<sub>1</sub> + φ<sub>2</sub> = 90°</td><td>水平射程相等，射高不同</td></tr>
+            </table>
+            <button class="demo" data-preset="oblique_45">▶ 45° 最大射程</button>
+            <button class="demo" data-preset="oblique_cmp">▶ 30° 与 60° 同射程对比</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>例题与易错清单</h2>
+            <div class="ex">
+              <p class="q">例1　倾角 θ = 37°（tan37° = 0.75）斜面顶端以 v<sub>0</sub> = 10 m/s 水平抛出一球（g = 10 m/s²），求落回斜面的时间与离斜面最远时刻。</p>
+              <p class="ans">解：t = 2v<sub>0</sub>tanθ / g = 2×10×0.75 / 10 = <span class="hlg">1.5 s</span>；离斜面最远时刻 t<sub>远</sub> = t/2 = <span class="hlg">0.75 s</span>。</p>
+              <button class="demo" data-preset="down_slope">▶ 代入左边验算</button>
+            </div>
+            <ul class="check">
+              <li>认为速度越大落回斜面时速度偏角越大　<em>→ tanα = 2tanθ，与初速 v<sub>0</sub> 无关！</em></li>
+              <li>离斜面最远点误当成平抛终点　<em>→ 最远点恰好在 t = t<sub>总</sub>/2，此时速度平行斜面</em></li>
+              <li>垂直撞斜面时误用 tanθ = v<sub>y</sub>/v<sub>0</sub>　<em>→ 应该是 tanθ = v<sub>0</sub>/v<sub>y</sub>（注意画直角三角形）</em></li>
+            </ul>
+            <p style="margin-top:12px" class="redpen">✔ 口诀：平抛落斜两倍切，平行时刻离最远；垂直撞斜倒着比，斜抛四五射最远。</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时抛体数据</h3>
+            <div class="kv">
+              <span>当前模式</span><b id="n-mode">斜面平抛</b>
+              <span>飞行时间 T</span><b id="n-T">1.50 s</b>
+              <span>水平位移 X</span><b id="n-X">15.0 m</b>
+              <span>最大垂距/射高</span><b id="n-H">2.25 m</b>
+              <span>末速大小</span><b id="n-vf">18.0 m/s</b>
+            </div>
+            <div class="status" id="n-status">🎯 速度偏角 = 2 tanθ</div>
+            <svg id="fig-live" viewBox="0 0 250 120"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>📐 角度核验</h3>
+            <div class="kv">
+              <span>tan θ</span><b id="n-tant">0.754</b>
+              <span>tan α (末速)</span><b id="n-tana">1.507</b>
+              <span>斜抛最优角</span><b>45°</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const G = 10, DEG = Math.PI / 180;
+const fmt = (n, d = 2) => (Math.abs(n) < 1e-6 ? 0 : n).toFixed(d);
+
+const P = { mode: 'down_slope', v0: 10, theta: 37, phi: 45, spd: 0.7 };
+let playing = false, simT = 0;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcce7fa);
+scene.fog = new THREE.Fog(0xdceeff, 35, 110);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 300);
+camera.position.set(8, 7, 26);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(8, 3, 0);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7ba07a, 0.95));
+const sun = new THREE.DirectionalLight(0xfff5e0, 1.8);
+sun.position.set(12, 20, 14); sun.castShadow = true;
+scene.add(sun);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8cc06c, roughness: 0.95 }));
+ground.position.set(14, 0, 0); ground.receiveShadow = true;
+scene.add(ground);
+
+// 倾斜楔块（用于落斜面 & 垂直撞斜面）
+let slopeMesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: 0xc2b29b, roughness: 0.85 }));
+scene.add(slopeMesh);
+
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 14), new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.35 }));
+window.NB_ASSETS?.applyTex(THREE, ground, 'TEX-GRASS-LAWN', { repeat: [16, 6], tint: '#e8f5dc', roughness: 0.94 });
+window.NB_ASSETS?.applyTex(THREE, slopeMesh, 'TEX-ICE-SMOOTH', { repeat: [0.22, 0.22], tint: '#e0f2fe', roughness: 0.42 });
+window.NB_SPRITES?.attachFace(THREE, ball, 'ball-mech', 'happy', { size: 0.72, offset: [0, 0, 0.44], billboard: true });
+scene.add(ball);
+
+const farMarker = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), new THREE.MeshBasicMaterial({ color: 0x9333ea }));
+scene.add(farMarker);
+
+const trajLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x16a34a }));
+const cmpLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x2563eb, dashSize: 0.5, gapSize: 0.4 }));
+scene.add(trajLine, cmpLine);
+
+const velArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 2, 0xff7a1a, 0.6, 0.35);
+scene.add(velArrow);
+
+function makeLabel(txt, cls = 'plabel') {
+  const el = document.createElement('div'); el.className = cls; el.textContent = txt;
+  return new CSS2DObject(el);
+}
+const labFar = makeLabel('离斜面最远 (t=T/2)', 'plabel p-aux'); scene.add(labFar);
+const labHit = makeLabel('落点', 'plabel p-red'); scene.add(labHit);
+
+function solve() {
+  const th = P.theta * DEG, phi = P.phi * DEG;
+  if (P.mode === 'down_slope') {
+    const T = 2 * P.v0 * Math.tan(th) / G;
+    const X = P.v0 * T;
+    const Y = -X * Math.tan(th);
+    const hMax = (P.v0 * Math.sin(th)) ** 2 / (2 * G * Math.cos(th));
+    const L = Math.hypot(X, Y);
+    const vf = Math.hypot(P.v0, G * T);
+    return { T, X, Y, hMax, L, vf, tanA: 2 * Math.tan(th), start: [0, Math.max(2, -Y + 1.5)], vx0: P.v0, vy0: 0, slope: 'down' };
+  }
+  if (P.mode === 'perp_hit') {
+    const T = P.v0 / (G * Math.tan(th));
+    const X = P.v0 * T;
+    const Y = -0.5 * G * T * T;
+    const vf = Math.hypot(P.v0, G * T);
+    return { T, X, Y, hMax: 0, L: X, vf, tanA: G * T / P.v0, start: [0, Math.max(4, -Y + 3.5)], vx0: P.v0, vy0: 0, slope: 'perp' };
+  }
+  const T = 2 * P.v0 * Math.sin(phi) / G;
+  const X = P.v0 * Math.cos(phi) * T;
+  const H = (P.v0 * Math.sin(phi)) ** 2 / (2 * G);
+  return { T, X, Y: 0, hMax: H, L: X, vf: P.v0, tanA: Math.tan(phi), start: [0, 0.42], vx0: P.v0 * Math.cos(phi), vy0: P.v0 * Math.sin(phi), slope: 'none' };
+}
+
+let SOL = solve();
+
+function rebuildScene() {
+  SOL = solve();
+  const th = P.theta * DEG;
+  const [sx, sy] = SOL.start;
+  const sc = 0.55; // 场景缩放
+
+  // 轨迹线
+  const pts = [];
+  for (let i = 0; i <= 60; i++) {
+    const t = (i / 60) * SOL.T;
+    const x = sx + SOL.vx0 * t;
+    const y = sy + SOL.vy0 * t - 0.5 * G * t * t;
+    pts.push(new THREE.Vector3(x * sc, Math.max(0.2, y * sc), 0));
+  }
+  trajLine.geometry.setFromPoints(pts);
+
+  // 对比轨迹（斜抛互补角）
+  cmpLine.visible = (P.mode === 'oblique_cmp');
+  if (P.mode === 'oblique_cmp') {
+    const phi2 = (90 - P.phi) * DEG;
+    const T2 = 2 * P.v0 * Math.sin(phi2) / G;
+    const cpts = [];
+    for (let i = 0; i <= 50; i++) {
+      const t = (i / 50) * T2;
+      cpts.push(new THREE.Vector3(P.v0 * Math.cos(phi2) * t * sc, (0.42 + P.v0 * Math.sin(phi2) * t - 0.5 * G * t * t) * sc, 0));
+    }
+    cmpLine.geometry.setFromPoints(cpts); cmpLine.computeLineDistances();
+  }
+
+  // 斜面几何
+  slopeMesh.visible = (SOL.slope !== 'none');
+  slopeMesh.position.y = SOL.slope === 'down' ? -0.42 / Math.cos(th) : 0;
+  if (SOL.slope === 'down') {
+    const shape = new THREE.Shape();
+    const lenX = Math.max(SOL.X + 4, 18) * sc;
+    shape.moveTo(0, sy * sc);
+    shape.lineTo(0, Math.max(0, sy * sc - lenX * Math.tan(th)));
+    shape.lineTo(lenX, Math.max(0, sy * sc - lenX * Math.tan(th)));
+    shape.closePath();
+    slopeMesh.geometry.dispose();
+    slopeMesh.geometry = new THREE.ExtrudeGeometry(shape, { depth: 3.2, bevelEnabled: false }).translate(0, 0, -1.6);
+  } else if (SOL.slope === 'perp') {
+    const hx = SOL.X * sc, hy = (sy + SOL.Y) * sc;
+    const w = 10 * sc, h = w * Math.tan(th);
+    const shape = new THREE.Shape();
+    shape.moveTo(hx - 2, hy - 2 * Math.tan(th));
+    shape.lineTo(hx + w, hy - 2 * Math.tan(th));
+    shape.lineTo(hx + w, hy + h);
+    shape.closePath();
+    slopeMesh.geometry.dispose();
+    slopeMesh.geometry = new THREE.ExtrudeGeometry(shape, { depth: 3.2, bevelEnabled: false }).translate(0, 0, -1.6);
+  }
+
+  // 最远点 & 落点
+  const showFar = P.mode === 'down_slope';
+  farMarker.visible = labFar.visible = showFar;
+  if (showFar) {
+    const tf = SOL.T / 2;
+    farMarker.position.set((sx + SOL.vx0 * tf) * sc, (sy - 0.5 * G * tf * tf) * sc, 0);
+    labFar.position.set(farMarker.position.x + 0.5, farMarker.position.y + 0.9, 0);
+  }
+  const endPos = pts[pts.length - 1];
+  labHit.position.set(endPos.x, endPos.y + 0.75, 0);
+  labHit.element.textContent = P.mode === 'perp_hit' ? '垂直撞击点' : `落点 (${fmt(SOL.X, 1)}m)`;
+
+  updateBallAt(simT);
+  updateReadouts();
+  drawLiveMini();
+}
+
+function updateBallAt(t) {
+  const sc = 0.55, [sx, sy] = SOL.start;
+  const x = sx + SOL.vx0 * t, y = sy + SOL.vy0 * t - 0.5 * G * t * t;
+  ball.position.set(x * sc, Math.max(0.42, y * sc), 0);
+  const vx = SOL.vx0, vy = SOL.vy0 - G * t;
+  const vMag = Math.hypot(vx, vy);
+  velArrow.position.copy(ball.position);
+  velArrow.setDirection(new THREE.Vector3(vx, vy, 0).normalize());
+  velArrow.setLength(Math.min(3.5, vMag * 0.16), 0.55, 0.3);
+  $('r-t').textContent = fmt(t);
+}
+
+function updateReadouts() {
+  const names = { down_slope: '斜面平抛', perp_hit: '垂直撞斜面', oblique_45: '斜抛 45°', oblique_cmp: '互补角斜抛' };
+  $('r-mode').textContent = names[P.mode];
+  $('r-T').textContent = fmt(SOL.T);
+  $('r-L').textContent = fmt(SOL.L);
+  $('r-hmax').textContent = fmt(SOL.hMax);
+  $('n-mode').textContent = names[P.mode];
+  $('n-T').textContent = fmt(SOL.T) + ' s';
+  $('n-X').textContent = fmt(SOL.X, 1) + ' m';
+  $('n-H').textContent = fmt(SOL.hMax) + ' m';
+  $('n-vf').textContent = fmt(SOL.vf, 1) + ' m/s';
+  $('n-tant').textContent = fmt(Math.tan(P.theta * DEG), 3);
+  $('n-tana').textContent = fmt(SOL.tanA, 3);
+  $('n-status').textContent = P.mode === 'perp_hit' ? '📐 末速度垂直斜面' : (P.mode === 'down_slope' ? '🎯 tanα = 2 tanθ' : `🏹 射程 X = ${fmt(SOL.X,1)} m`);
+  $('live-sub').innerHTML = `👉 代入：t = 2×${P.v0}×tan${P.theta}° ÷ 10 = <b class="red">${fmt(2 * P.v0 * Math.tan(P.theta * DEG) / G)} s</b>`;
+}
+
+function syncUI() {
+  $('s-v0').value = P.v0; $('o-v0').textContent = P.v0 + ' m/s';
+  $('s-th').value = P.theta; $('o-th').textContent = P.theta + '°';
+  $('s-phi').value = P.phi; $('o-phi').textContent = P.phi + '°';
+  $('s-spd').value = P.spd; $('o-spd').textContent = fmt(P.spd, 1) + '×';
+}
+['s-v0', 's-th', 's-phi', 's-spd'].forEach(id => $(id).addEventListener('input', () => {
+  P.v0 = +$('s-v0').value; P.theta = +$('s-th').value; P.phi = +$('s-phi').value; P.spd = +$('s-spd').value;
+  simT = 0; syncUI(); rebuildScene();
+}));
+
+const bPlay = $('b-play');
+bPlay.addEventListener('click', () => { if (simT >= SOL.T - 1e-3) simT = 0; playing = !playing; bPlay.textContent = playing ? '⏸ 暂停' : '▶ 发射'; });
+$('b-reset').addEventListener('click', () => { playing = false; simT = 0; bPlay.textContent = '▶ 发射'; updateBallAt(0); });
+
+function applyPreset(name) {
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  P.mode = name;
+  if (name === 'down_slope') Object.assign(P, { v0: 10, theta: 37 });
+  if (name === 'perp_hit') Object.assign(P, { v0: 10, theta: 37 });
+  if (name === 'oblique_45') Object.assign(P, { v0: 14, phi: 45 });
+  if (name === 'oblique_cmp') Object.assign(P, { v0: 14, phi: 30 });
+  simT = 0; playing = true; bPlay.textContent = '⏸ 暂停';
+  syncUI(); rebuildScene();
+}
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+
+function setView(v) {
+  if (v === 'persp') { camera.position.set(8, 7, 26); controls.target.set(8, 3, 0); }
+  else { camera.position.set(8, 4.5, 25); controls.target.set(8, 4, 0); }
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+}
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  for (let i = 0; i < Math.ceil(innerHeight / 33) + 1; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 1.0, bowing: 0.7, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.8;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 8, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    path(d, o = {}) { return plain('path', { d, fill: 'none', stroke: o.c || '#16a34a', 'stroke-width': o.w || 2.3 }); },
+    circle(cx, cy, r, o = {}) { return plain('circle', { cx, cy, r, fill: o.fill || '#9333ea', stroke: o.c || '#fff' }); },
+    text(x, y, s, o = {}) { const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 13, 'font-family': 'LXGW WenKai,serif', 'font-weight': o.b ? 700 : 400 }); t.textContent = s; return t; },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawStatic() {
+  const p1 = pen($('fig-1'), 3); p1.clear();
+  p1.line(40, 40, 380, 175, { c: '#475569', w: 2.6 });
+  p1.line(40, 40, 40, 175, { c: '#94a3b8', w: 1.5, dash: true });
+  p1.line(40, 175, 380, 175, { c: '#94a3b8', w: 1.5, dash: true });
+  p1.path('M40,40 Q180,40 310,147', { c: '#16a34a', w: 2.5 });
+  p1.arrow(40, 40, 120, 40, { c: '#ff7a1a', w: 2.4 });
+  p1.arrow(310, 147, 365, 200, { c: '#e11d48', w: 2.4 });
+  p1.circle(175, 76, 4.5, { fill: '#9333ea' });
+  p1.text(175, 65, 't=T/2 最远', { c: '#9333ea', b: true });
+  p1.text(124, 38, 'v₀', { c: '#ff7a1a', b: true });
+  p1.text(280, 165, 'θ', { c: '#1f3a6e', b: true });
+
+  const p2 = pen($('fig-2'), 9); p2.clear();
+  p2.line(210, 170, 390, 50, { c: '#475569', w: 2.6 });
+  p2.line(210, 170, 390, 170, { c: '#94a3b8', w: 1.4, dash: true });
+  p2.path('M50,45 Q190,45 270,130', { c: '#16a34a', w: 2.5 });
+  p2.arrow(50, 45, 115, 45, { c: '#ff7a1a', w: 2.4 });
+  p2.arrow(270, 130, 315, 195, { c: '#e11d48', w: 2.4 });
+  p2.text(320, 185, 'v⊥斜面', { c: '#e11d48', b: true });
+  p2.text(245, 165, 'θ', { b: true });
+}
+
+function drawLiveMini() {
+  const p = pen($('fig-live'), 5); p.clear();
+  p.line(20, 102, 230, 102, { c: '#64748b', w: 1.4 });
+  p.path('M28,100 Q125,18 220,100', { c: '#16a34a', w: 2 });
+  p.text(124, 24, `X=${fmt(SOL.X,1)}m`, { c: '#15803d', s: 11.5, b: true });
+  p.text(124, 96, `T=${fmt(SOL.T,2)}s`, { c: '#1f3a6e', s: 11 });
+}
+
+const clock = new THREE.Clock();
+(function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (playing) {
+    simT += dt * P.spd;
+    if (simT >= SOL.T) { simT = SOL.T; playing = false; bPlay.textContent = '↻ 重播'; }
+    updateBallAt(simT);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})();
+
+resize(); buildRings(); syncUI(); rebuildScene(); drawStatic();
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js').then(m => { roughLib = m.default; drawStatic(); drawLiveMini(); }).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>水平面圆周 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cfe8f7}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);border:2px solid currentColor;white-space:nowrap}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.78);padding:2px 7px;border-radius:6px;white-space:nowrap}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.9);color:#234}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.72);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.82;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.6px;line-height:1.56;min-width:252px}
+.readout b{font-family:ui-monospace,Menlo,monospace;color:#ffe08a}
+.readout .muted{opacity:.8;font-size:11.5px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 12px;cursor:pointer;background:rgba(255,255,255,.88);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.chip.on{background:#ffd54a}
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;font-size:15px;font-weight:700;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.82);backdrop-filter:blur(10px);border-radius:15px;padding:9px 13px 10px;color:#eef4ff}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;cursor:pointer;background:rgba(255,255,255,.1);color:#e2eeff;white-space:nowrap}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}
+.sl{display:grid;grid-template-columns:80px 1fr 62px;align-items:center;gap:6px;font-size:12.6px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 13px var(--hand);border:none;border-radius:9px;padding:5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16.5px;line-height:1.72}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:29px;letter-spacing:2px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border:2px solid #1a2233;border-radius:50%;font-size:14px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.8deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:9px 0 9px 4px;padding:7px 14px;display:inline-block;background:rgba(255,255,255,.64);font-size:16.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:8px 0;padding:7px 12px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.65);font-size:14.5px}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:6px 0 4px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 6px}
+.demo{font:700 14px var(--hand);color:var(--ink);background:rgba(255,255,255,.82);cursor:pointer;margin:5px 6px 2px 0;border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 11px}
+.demo:hover{background:#ffe680}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:18px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px;background:rgba(255,255,255,.65)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:20px 13px 11px;transform:rotate(1deg);box-shadow:0 10px 18px -8px rgba(0,0,0,.32);font-size:14.2px;line-height:1.5}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;text-align:right;white-space:nowrap}
+.status{margin-top:7px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.7);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:18px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '圆锥摆', sections: ['s1'] },
+  { title: '双物同盘临界', sections: ['s2'], foldTables: true },
+  { title: '火车转弯', sections: ['s3'] },
+  { title: '例题与易错', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl"><div class="hud-card">
+      <div class="hud-title">水平面圆周<small>圆锥摆 · 双物同盘 · 火车转弯</small></div>
+      <div class="legend">
+        <span><i style="background:#ff7a1a"></i>绳拉力/支持力</span>
+        <span><i style="background:#1e88e5"></i>静摩擦/横向力</span>
+        <span><i style="background:#16a34a"></i>合向心力 Fₙ</span>
+        <span><i style="background:#e11d48"></i>重力 mg</span>
+      </div>
+      <div class="readout" id="readout"></div>
+    </div></div>
+    <div class="hud tr">
+      <button class="chip on" id="btnVec">矢量箭头 ✓</button>
+      <button class="chip on" id="btnLbl">标签 ✓</button>
+      <button class="chip" id="btnTop">俯视</button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="cone">① 圆锥摆</button>
+        <button class="pbtn" data-preset="disk_ok">② 同盘 · 静止临界前</button>
+        <button class="pbtn" data-preset="disk_flip">③ 同盘 · 内物摩擦翻转</button>
+        <button class="pbtn" data-preset="disk_slip">④ 同盘 · 突破最大静摩</button>
+        <button class="pbtn" data-preset="train_v0">⑤ 火车转弯 · 规定速度</button>
+        <button class="pbtn" data-preset="train_fast">⑥ 火车转弯 · 超速挤外轨</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span>角速度 ω</span><input id="slW" type="range" min="0.4" max="3.8" step="0.05" value="2.0" style="--c:#16a34a"><output id="outW"></output></label>
+        <label class="sl"><span>摩擦因数 μ</span><input id="slMu" type="range" min="0.1" max="0.9" step="0.02" value="0.40" style="--c:#1e88e5"><output id="outMu"></output></label>
+        <label class="sl"><span>摆长/半径</span><input id="slR" type="range" min="0.6" max="2.4" step="0.05" value="1.5" style="--c:#ff7a1a"><output id="outR"></output></label>
+        <label class="sl"><span>倾角 θ / 速度</span><input id="slTh" type="range" min="8" max="45" step="1" value="30" style="--c:#9333ea"><output id="outTh"></output></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="btnPlay">⏸ 暂停</button>
+        <button class="btn" id="btnReset">↺ 重置</button>
+        <button class="btn" id="btnCam">🎥 复位视角</button>
+        <span style="margin-left:auto;font-size:12px;opacity:.82">g = 10 m/s² · 拖动旋转 / 滚轮缩放</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <aside id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>水平面圆周运动 <span>必修第二册 · 圆周动力学</span></h1>
+        <div class="date">No. 16<br>必修第二册</div>
+      </div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>圆锥摆：高度 h 决定周期 T</h2>
+            <p>小球在<span class="hl">水平面</span>内做匀速圆周运动，圆心在悬点正下方。重力 <i>mg</i> 与绳拉力 <i>T</i> 的合力提供向心力：</p>
+            <div class="formula key">
+              <div class="row"><i>mg</i> tanθ = <i>mω²L</i> sinθ &nbsp;⇒&nbsp; <b>ω = √(g / (L cosθ)) = √(g / h)</b></div>
+              <div class="row">周期：<b>T = 2π√(h / g)</b>（与摆长 <i>L</i>、质量 <i>m</i> 均无关！）</div>
+            </div>
+            <svg class="fig" id="fig-cone" viewBox="0 0 430 165"></svg>
+            <p class="cap">✎ 等高圆锥摆（同一高度 <i>h</i>），无论绳子长短，角速度与周期都相同。</p>
+            <div class="tip" id="tip-cone"></div>
+            <button class="demo" data-preset="cone">▶ 演示：圆锥摆受力分解</button>
+            <p><span class="redpen">口诀：水平圆周找圆心，高度相同周期同。</span></p>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>双物同盘：静摩擦翻转与绳张力临界</h2>
+            <p>质量均为 <i>m</i> 的 A（近轴 <i>r<sub>A</sub></i>）与 B（远轴 <i>r<sub>B</sub> = 2r<sub>A</sub></i>）用轻绳相连放在转盘上，最大静摩擦 <i>f<sub>m</sub> = μmg</i>。随 ω 增大经历三阶段：</p>
+            <table class="cmp">
+              <tr><th>阶段</th><th>角速度条件</th><th>绳张力 T</th><th>静摩擦方向与大小</th></tr>
+              <tr><td>① 绳松弛</td><td>ω ≤ √(μg / r<sub>B</sub>)</td><td>T = 0</td><td>f<sub>A</sub> = mω²r<sub>A</sub>，f<sub>B</sub> = mω²r<sub>B</sub>（均指向圆心）</td></tr>
+              <tr><td>② 绳绷紧 · 内物翻转</td><td>√(μg/r<sub>B</sub>) &lt; ω ≤ ω<sub>c</sub></td><td>T = mω²r<sub>B</sub> − μmg</td><td>f<sub>B</sub>=μmg；f<sub>A</sub> = mω²r<sub>A</sub> − T <b>由指内翻为指外！</b></td></tr>
+              <tr><td>③ 整体打滑</td><td>ω &gt; ω<sub>c</sub> = √(2μg / (r<sub>B</sub>−r<sub>A</sub>))</td><td>拉断/打滑</td><td>A、B 均达 μmg（A 向外，B 向内）</td></tr>
+            </table>
+            <svg class="fig" id="fig-disk" viewBox="0 0 430 160"></svg>
+            <p class="cap">✎ 重点：A、B 质量相等且 <i>r<sub>B</sub> &gt; r<sub>A</sub></i> 时，B 先达最大静摩擦，随后绳产生拉力使 <i>f<sub>A</sub></i> 减小、归零并反向向外！</p>
+            <div class="tip" id="tip-disk"></div>
+            <button class="demo" data-preset="disk_ok">▶ 绳未绷紧</button>
+            <button class="demo" data-preset="disk_flip">▶ fA 向外翻转</button>
+            <button class="demo" data-preset="disk_slip">▶ 突破临界打滑</button>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>火车转弯：倾斜轨道的规定速度 v₀</h2>
+            <p>弯道半径为 <i>R</i>，内外轨高度差形成倾角 θ。若重力与支持力的合力恰好提供向心力，内外轨均不受侧压力：</p>
+            <div class="formula key">
+              <div class="row"><i>mg</i> tanθ = <i>m v₀² / R</i> &nbsp;⇒&nbsp; <b>v₀ = √(g R tanθ)</b></div>
+            </div>
+            <svg class="fig" id="fig-train" viewBox="0 0 430 165"></svg>
+            <ul class="pen">
+              <li><b>v = v₀</b>：仅靠 <i>mg</i> 与 <i>N</i> 合力提供向心力，轮缘无侧压；</li>
+              <li><b>v &gt; v₀</b>：向心力需求偏大，<b>外轨</b>提供向内侧压力；</li>
+              <li><b>v &lt; v₀</b>：向心力需求偏小，<b>内轨</b>提供向外侧压力。</li>
+            </ul>
+            <div class="tip" id="tip-train"></div>
+            <button class="demo" data-preset="train_v0">▶ 规定速度无侧压</button>
+            <button class="demo" data-preset="train_fast">▶ 超速挤压外轨</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>典型例题 &amp; 高频易错</h2>
+            <div class="ex">
+              <p class="q">例：水平转盘上 A（<i>m</i>=1 kg，<i>r<sub>A</sub></i>=0.5 m）和 B（<i>m</i>=1 kg，<i>r<sub>B</sub></i>=1.0 m）用轻绳相连，μ=0.4，<i>g</i>=10 m/s²。求：(1) 绳刚出现拉力时的 ω₁；(2) 开始打滑时的 ω₂。</p>
+              <p class="ans">解：(1) B 先达最大静摩：<i>μmg = mω₁²r<sub>B</sub></i> ⇒ 0.4×10 = ω₁²×1.0 ⇒ <b>ω₁ = 2.0 rad/s</b>。<br>
+              (2) 即将打滑时，A 受向外最大静摩、B 受向内最大静摩：<br>
+              对 B：<i>T + μmg = mω₂²r<sub>B</sub></i>；对 A：<i>T − μmg = mω₂²r<sub>A</sub></i>。<br>
+              两式相减：<i>2μmg = mω₂²(r<sub>B</sub>−r<sub>A</sub>)</i> ⇒ 8 = ω₂²×0.5 ⇒ <b>ω₂ = 4.0 rad/s</b>（此时 <i>T</i> = 12 N）。</p>
+            </div>
+            <ul class="check">
+              <li>误认为圆锥摆圆心在绳端点或随球移动 → <em>圆心固定在悬点正下方水平面内</em></li>
+              <li>同盘双物绳绷紧后，仍认为 A 静摩擦一直指向圆心 → <em>先判方向，T 足够大时 f<sub>A</sub> 会反向向外</em></li>
+              <li>火车转弯时把支持力正交分解沿斜面 → <em>加速度水平指向圆心，必须沿水平与竖直分解</em></li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时动力学面板</h3>
+            <div class="kv">
+              <span>当前模式</span><b id="st-mode">圆锥摆</b>
+              <span>角速度 ω</span><b id="st-w">2.00 rad/s</b>
+              <span>绳张力 / 侧压</span><b id="st-t">--</b>
+              <span>内物静摩 fA</span><b id="st-fa">--</b>
+              <span>外物静摩 fB</span><b id="st-fb">--</b>
+            </div>
+            <div class="status" id="st-status">稳定匀速圆周运动</div>
+          </div>
+          <div class="sticky sticky2">
+            <h3>📐 临界速查表</h3>
+            <div class="kv">
+              <span>圆锥摆 ω</span><b id="st-wc">--</b>
+              <span>绷紧临界 ω₁</span><b id="st-w1">--</b>
+              <span>打滑临界 ω₂</span><b id="st-w2">--</b>
+              <span>规定速度 v₀</span><b id="st-v0">--</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const G = 10;
+const $ = id => document.getElementById(id);
+
+const state = {
+  mode: 'cone', // 'cone' | 'disk' | 'train'
+  w: 2.0,
+  mu: 0.40,
+  L: 1.8,      // cone length / disk rB / train R*0.1
+  thDeg: 30,   // cone target / train bank angle
+  play: true,
+  showVec: true,
+  showLbl: true,
+  angle: 0,
+  slipOff: 0
+};
+
+const PRESETS = {
+  cone:       { mode: 'cone',  w: 2.5, mu: 0.40, L: 1.85, thDeg: 30, txt: '圆锥摆：ω 越大，倾角 θ 越大，周期 T = 2π√(h/g) 越小' },
+  disk_ok:    { mode: 'disk',  w: 1.4, mu: 0.40, L: 1.6,  thDeg: 30, txt: '绳未绷紧：T = 0，fA 与 fB 均指向圆心' },
+  disk_flip:  { mode: 'disk',  w: 2.6, mu: 0.40, L: 1.6,  thDeg: 30, txt: '临界后：B 已达 μmg，绳拉紧使 fA 翻转指向外侧！' },
+  disk_slip:  { mode: 'disk',  w: 3.4, mu: 0.40, L: 1.6,  thDeg: 30, txt: '突破打滑临界 ω₂：两物同时突破静摩擦向外甩出！' },
+  train_v0:   { mode: 'train', w: 1.8, mu: 0.40, L: 1.6,  thDeg: 26, txt: '规定速度 v₀ = √(gRtanθ)：重力与支持力合力恰好提供向心力' },
+  train_fast: { mode: 'train', w: 2.7, mu: 0.40, L: 1.6,  thDeg: 26, txt: '超速 v > v₀：需要更大向心力，外轨提供向内侧压力！' }
+};
+
+function showToast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ---------- 物理求解 ---------- */
+function solve() {
+  const g = G;
+  if (state.mode === 'cone') {
+    const L = Math.max(0.8, state.L);
+    const wc = Math.sqrt(g / L);
+    let cosT = g / (state.w * state.w * L);
+    let th = 0, T = 0, fn = 0;
+    if (cosT >= 1) { th = 0; T = g; fn = 0; }
+    else {
+      th = Math.acos(Math.max(0.12, cosT));
+      T = g / Math.cos(th);
+      fn = g * Math.tan(th);
+    }
+    const h = L * Math.cos(th);
+    const r = L * Math.sin(th);
+    return { mode: 'cone', L, th, h, r, T, fn, wc, per: 2 * Math.PI * Math.sqrt(h / g) };
+  }
+  if (state.mode === 'disk') {
+    const rB = Math.max(0.8, state.L);
+    const rA = rB * 0.5;
+    const fm = state.mu * g; // m = 1 kg
+    const w1 = Math.sqrt(fm / rB);
+    const w2 = Math.sqrt(2 * fm / (rB - rA));
+    const fNeedA = state.w * state.w * rA;
+    const fNeedB = state.w * state.w * rB;
+    let T = 0, fA = fNeedA, fB = fNeedB, phase = 1, slip = false;
+    if (state.w <= w1) {
+      phase = 1; T = 0;
+    } else if (state.w <= w2) {
+      phase = 2; fB = fm; T = fNeedB - fm; fA = fNeedA - T;
+    } else {
+      phase = 3; slip = true; fB = fm; fA = -fm; T = (fNeedB - fm + fNeedA + fm) / 2;
+    }
+    return { mode: 'disk', rA, rB, fm, w1, w2, T, fA, fB, phase, slip };
+  }
+  // train
+  const R = 10 * state.L;
+  const th = state.thDeg * Math.PI / 180;
+  const v0 = Math.sqrt(g * R * Math.tan(th));
+  const v = state.w * 4.5;
+  const fNeed = v * v / R;
+  const fGrav = g * Math.tan(th);
+  const fLat = (fNeed - fGrav) * Math.cos(th); // >0 outer rail pushes inward
+  return { mode: 'train', R, th, v0, v, fLat };
+}
+
+/* ---------- Three.js 场景 ---------- */
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+stage.appendChild(renderer.domElement);
+
+const lblRenderer = new CSS2DRenderer();
+lblRenderer.domElement.className = 'labels';
+stage.appendChild(lblRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#cfe8f7');
+scene.fog = new THREE.Fog('#cfe8f7', 16, 38);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(5.4, 3.8, 6.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 1.0, 0);
+
+scene.add(new THREE.HemisphereLight('#ffffff', '#8fb3cf', 0.95));
+const dirLight = new THREE.DirectionalLight('#fff8eb', 1.15);
+dirLight.position.set(6, 10, 5);
+dirLight.castShadow = true;
+scene.add(dirLight);
+
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(18, 48),
+  new THREE.MeshStandardMaterial({ color: '#dbe9f4', roughness: 0.92 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+scene.add(new THREE.GridHelper(24, 24, '#9ab8d3', '#c2d7ea'));
+
+function makeArrow(color) {
+  const a = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, color, 0.22, 0.11);
+  scene.add(a);
+  return a;
+}
+function makeLabel(text, cls = 'vlabel', color = '#1f3a6e') {
+  const d = document.createElement('div');
+  d.className = cls;
+  d.style.color = color;
+  d.textContent = text;
+  const obj = new CSS2DObject(d);
+  scene.add(obj);
+  return obj;
+}
+
+const vecT = makeArrow(0xff7a1a), vecF = makeArrow(0x1e88e5), vecFn = makeArrow(0x16a34a), vecG = makeArrow(0xe11d48);
+const lblT = makeLabel('T', 'vlabel', '#ff7a1a');
+const lblF = makeLabel('f', 'vlabel', '#1e88e5');
+const lblFn = makeLabel('Fₙ', 'vlabel', '#16a34a');
+const lblG = makeLabel('mg', 'vlabel', '#e11d48');
+const lblA = makeLabel('A', 'plabel p-gold', '#fff');
+const lblB = makeLabel('B', 'plabel p-red', '#fff');
+
+/* --- Group 1: Cone --- */
+const coneGrp = new THREE.Group();
+scene.add(coneGrp);
+const standPole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 3.7, 12), new THREE.MeshStandardMaterial({ color: '#475569' }));
+standPole.position.set(0, 1.85, 0);
+coneGrp.add(standPole);
+const apexBall = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), new THREE.MeshStandardMaterial({ color: '#f59e0b' }));
+apexBall.position.set(0, 3.55, 0);
+coneGrp.add(apexBall);
+const coneBall = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 24), new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.35 }));
+coneGrp.add(coneBall);
+const coneRopeGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const coneRope = new THREE.Line(coneRopeGeo, new THREE.LineBasicMaterial({ color: '#1e293b' }));
+coneGrp.add(coneRope);
+const coneOrbit = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.02, 48), new THREE.MeshBasicMaterial({ color: '#16a34a', side: THREE.DoubleSide, transparent: true, opacity: 0.65 }));
+coneOrbit.rotation.x = -Math.PI / 2;
+coneGrp.add(coneOrbit);
+
+/* --- Group 2: Disk --- */
+const diskGrp = new THREE.Group();
+scene.add(diskGrp);
+const diskMesh = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.35, 0.14, 48), new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.72 }));
+diskMesh.position.y = 0.07;
+diskMesh.receiveShadow = true;
+diskGrp.add(diskMesh);
+const diskRim = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.04, 10, 48), new THREE.MeshStandardMaterial({ color: '#b45309' }));
+diskRim.rotation.x = Math.PI / 2; diskRim.position.y = 0.14;
+diskGrp.add(diskRim);
+const diskAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.45, 16), new THREE.MeshStandardMaterial({ color: '#334155' }));
+diskAxle.position.y = 0.22;
+diskGrp.add(diskAxle);
+const blockA = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), new THREE.MeshStandardMaterial({ color: '#1e88e5' }));
+const blockB = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), new THREE.MeshStandardMaterial({ color: '#e11d48' }));
+diskGrp.add(blockA, blockB);
+const diskRopeGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const diskRope = new THREE.Line(diskRopeGeo, new THREE.LineBasicMaterial({ color: '#0f172a' }));
+diskGrp.add(diskRope);
+
+/* --- Group 3: Train --- */
+const trainGrp = new THREE.Group();
+scene.add(trainGrp);
+const trackR = 2.6;
+const railRing = new THREE.Mesh(new THREE.TorusGeometry(trackR, 0.06, 12, 64), new THREE.MeshStandardMaterial({ color: '#475569' }));
+railRing.rotation.x = Math.PI / 2; railRing.position.y = 0.22;
+trainGrp.add(railRing);
+const railIn = new THREE.Mesh(new THREE.TorusGeometry(trackR - 0.34, 0.05, 10, 64), new THREE.MeshStandardMaterial({ color: '#64748b' }));
+railIn.rotation.x = Math.PI / 2; railIn.position.y = 0.12;
+trainGrp.add(railIn);
+const bankBed = new THREE.Mesh(new THREE.TorusGeometry(trackR - 0.17, 0.22, 6, 64), new THREE.MeshStandardMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.65 }));
+bankBed.rotation.x = Math.PI / 2; bankBed.position.y = 0.08;
+trainGrp.add(bankBed);
+const trainCar = new THREE.Group();
+const carBody = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.36, 0.92), new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.4 }));
+window.NB_ASSETS?.applyTex(THREE, floor, 'TEX-LAB-FLOOR', { repeat: [12, 12], tint: '#ffffff', roughness: 0.88 });
+window.NB_ASSETS?.applyTex(THREE, standPole, 'TEX-METAL-BRUSH', { repeat: [1, 4], tint: '#cbd5e1', metalness: 0.45, roughness: 0.32 });
+window.NB_ASSETS?.applyTex(THREE, diskMesh, 'TEX-ROUGH-GRIT', { repeat: [3, 3], tint: '#fef3c7', roughness: 0.78 });
+window.NB_ASSETS?.applyTex(THREE, diskAxle, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#cbd5e1', metalness: 0.5, roughness: 0.3 });
+window.NB_ASSETS?.applyTex(THREE, railRing, 'TEX-METAL-BRUSH', { repeat: [10, 1], tint: '#cbd5e1', metalness: 0.5, roughness: 0.3 });
+window.NB_ASSETS?.applyTex(THREE, railIn, 'TEX-METAL-BRUSH', { repeat: [10, 1], tint: '#e2e8f0', metalness: 0.5, roughness: 0.3 });
+window.NB_ASSETS?.applyTex(THREE, blockA, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#93c5fd', roughness: 0.55 });
+window.NB_ASSETS?.applyTex(THREE, blockB, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#fda4af', roughness: 0.55 });
+window.NB_ASSETS?.applyTex(THREE, carBody, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#fb923c', metalness: 0.25, roughness: 0.38 });
+window.NB_SPRITES?.attachFace(THREE, coneBall, 'ball-mech', 'happy', { size: 0.32, offset: [0, 0, 0.20], billboard: true });
+window.NB_SPRITES?.attachFace(THREE, blockA, 'blk-blue', 'calm', { size: 0.28, offset: [0, 0.24, 0], billboard: true });
+window.NB_SPRITES?.attachFace(THREE, blockB, 'blk-orange', 'sweat', { size: 0.28, offset: [0, 0.24, 0], billboard: true });
+carBody.position.y = 0.22;
+trainCar.add(carBody);
+if (window.NB_ASSETS?.makePropSprite) {
+  carBody.visible = false;
+  const trSp = window.NB_ASSETS.makePropSprite(THREE, 'PROP-TRAIN-CAR', { width: 1.42, anchorY: 'bottom', offset: [0, 0.14, 0] });
+  trainCar.add(trSp);
+}
+trainGrp.add(trainCar);
+
+function setVec(arr, lbl, origin, dir, len, show) {
+  const active = show && len > 0.04;
+  arr.visible = active;
+  lbl.visible = active && state.showLbl;
+  if (!active) return;
+  const n = dir.clone().normalize();
+  arr.position.copy(origin);
+  arr.setDirection(n);
+  arr.setLength(len, Math.min(0.24, len * 0.3), Math.min(0.12, len * 0.18));
+  lbl.position.copy(origin).addScaledVector(n, len + 0.18);
+}
+
+/* ---------- 绘图 rough.js ---------- */
+let roughLib = null;
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawFigs(); }).catch(() => drawFigs());
+
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const NS = 'http://www.w3.org/2000/svg';
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 1.0, bowing: 0.6, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.8;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    rect(x, y, w, h, o = {}) {
+      if (rc) return add(rc.rectangle(x, y, w, h, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('rect', { x, y, width: w, height: h, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 7, a = Math.atan2(y2 - y1, x2 - x1);
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.3 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    text(x, y, s, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 13, 'font-family': 'LXGW WenKai,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.textContent = s; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawFigs() {
+  // fig-cone
+  {
+    const p = pen($('fig-cone'), 11); p.clear();
+    p.line(180, 16, 180, 134, { c: '#64748b', w: 1.5, dash: true });
+    p.line(180, 18, 286, 114, { c: '#1f3a6e', w: 2.2 });
+    p.line(90, 114, 290, 114, { c: '#16a34a', w: 1.4, dash: true });
+    p.circle(286, 114, 8, { c: '#ff7a1a', fill: '#fed7aa', w: 2 });
+    p.arrow(286, 114, 286, 156, { c: '#e11d48', w: 2.1 });
+    p.arrow(286, 114, 232, 66, { c: '#ff7a1a', w: 2.2 });
+    p.arrow(286, 114, 230, 114, { c: '#16a34a', w: 2.2 });
+    p.text(170, 72, 'h', { a: 'end', c: '#64748b', b: true });
+    p.text(192, 52, 'θ', { c: '#1f3a6e', b: true });
+    p.text(296, 152, 'mg', { c: '#e11d48', b: true });
+    p.text(224, 62, 'T', { c: '#ff7a1a', b: true });
+    p.text(230, 132, 'Fₙ = mgtanθ', { a: 'middle', c: '#16a34a', b: true, s: 12 });
+    p.text(56, 48, '等高 h 相同 ⇒ T 相同', { c: '#9333ea', b: true, s: 12.5 });
+  }
+  // fig-disk
+  {
+    const p = pen($('fig-disk'), 19); p.clear();
+    p.line(60, 92, 390, 92, { c: '#475569', w: 2.4 });
+    p.line(120, 26, 120, 136, { c: '#64748b', w: 1.6, dash: true });
+    p.rect(192, 64, 34, 28, { c: '#1e88e5', fill: '#bfdbfe' });
+    p.rect(308, 64, 34, 28, { c: '#e11d48', fill: '#fecdd3' });
+    p.line(226, 78, 308, 78, { c: '#0f172a', w: 2 });
+    p.arrow(226, 78, 264, 78, { c: '#ff7a1a', w: 2.1 });
+    p.arrow(192, 78, 152, 78, { c: '#1e88e5', w: 2.1 });
+    p.arrow(308, 78, 268, 78, { c: '#16a34a', w: 2.1 });
+    p.text(209, 56, 'A', { a: 'middle', c: '#1e88e5', b: true });
+    p.text(325, 56, 'B', { a: 'middle', c: '#e11d48', b: true });
+    p.text(146, 56, 'fA 可翻转!', { c: '#1e88e5', b: true, s: 11.5 });
+    p.text(266, 118, 'T 绷紧拉 B 向内、拉 A 向外', { a: 'middle', c: '#d6336c', b: true, s: 11.5 });
+    p.text(112, 38, 'ω', { a: 'end', c: '#64748b', b: true });
+  }
+  // fig-train
+  {
+    const p = pen($('fig-train'), 27); p.clear();
+    p.line(70, 128, 360, 128, { c: '#64748b', w: 1.5, dash: true });
+    p.line(70, 128, 340, 62, { c: '#475569', w: 3 });
+    p.rect(192, 70, 44, 28, { c: '#ff7a1a', fill: '#fed7aa' });
+    p.arrow(214, 84, 214, 140, { c: '#e11d48', w: 2.2 });
+    p.arrow(214, 84, 198, 24, { c: '#ff7a1a', w: 2.2 });
+    p.arrow(214, 84, 150, 84, { c: '#16a34a', w: 2.2 });
+    p.line(198, 24, 150, 84, { c: '#94a3b8', w: 1.2, dash: true });
+    p.text(115, 120, 'θ', { c: '#475569', b: true });
+    p.text(224, 138, 'mg', { c: '#e11d48', b: true });
+    p.text(184, 24, 'N', { c: '#ff7a1a', b: true });
+    p.text(112, 82, 'Fₙ = mgtanθ', { a: 'middle', c: '#16a34a', b: true, s: 12 });
+    p.text(292, 46, 'v > v₀ 挤外轨', { c: '#1e88e5', b: true, s: 12 });
+  }
+}
+
+/* ---------- 同步 UI ---------- */
+function syncUI() {
+  const sol = solve();
+  $('outW').textContent = state.w.toFixed(2) + ' rad/s';
+  $('outMu').textContent = state.mu.toFixed(2);
+  $('outR').textContent = state.L.toFixed(2) + ' m';
+  $('outTh').textContent = state.thDeg + '°';
+
+  const modeName = { cone: '圆锥摆', disk: '双物同盘', train: '火车转弯' }[state.mode];
+  $('st-mode').textContent = modeName;
+  $('st-w').textContent = state.w.toFixed(2) + ' rad/s';
+
+  if (sol.mode === 'cone') {
+    $('readout').innerHTML = `模式 <b>圆锥摆</b> ｜ θ = <b>${(sol.th * 180 / Math.PI).toFixed(1)}°</b><br>高度 h = <b>${sol.h.toFixed(2)} m</b> ｜ 周期 T = <b>${sol.per.toFixed(2)} s</b><br>拉力 T = <b>${sol.T.toFixed(1)} N</b> ｜ Fₙ = <b>${sol.fn.toFixed(1)} N</b>`;
+    $('st-t').textContent = sol.T.toFixed(2) + ' N';
+    $('st-fa').textContent = '--'; $('st-fb').textContent = '--';
+    $('st-wc').textContent = sol.wc.toFixed(2) + ' rad/s';
+    $('st-status').textContent = sol.th > 0 ? '摆球离轴旋转，T·cosθ = mg' : 'ω ≤ √(g/L)，摆球竖直静止';
+    $('tip-cone').innerHTML = `当前代入：<i>L</i> = <b>${sol.L.toFixed(2)} m</b>，<i>ω</i> = <b>${state.w.toFixed(2)}</b> ⇒ <i>h</i> = <b>${sol.h.toFixed(2)} m</b>，<i>T</i> = <b>${sol.per.toFixed(2)} s</b>`;
+  } else if (sol.mode === 'disk') {
+    $('readout').innerHTML = `模式 <b>双物同盘</b> ｜ ω₁=<b>${sol.w1.toFixed(2)}</b>，ω₂=<b>${sol.w2.toFixed(2)}</b><br>绳张力 T = <b>${sol.T.toFixed(2)} N</b> ｜ fₘ = <b>${sol.fm.toFixed(2)} N</b><br>fA = <b>${sol.fA.toFixed(2)} N</b>（${sol.fA >= 0 ? '向内' : '向外!'}）｜ fB = <b>${sol.fB.toFixed(2)} N</b>`;
+    $('st-t').textContent = sol.T.toFixed(2) + ' N';
+    $('st-fa').textContent = `${Math.abs(sol.fA).toFixed(2)} N (${sol.fA >= 0 ? '内' : '外'})`;
+    $('st-fb').textContent = `${sol.fB.toFixed(2)} N (内)`;
+    $('st-w1').textContent = sol.w1.toFixed(2) + ' rad/s';
+    $('st-w2').textContent = sol.w2.toFixed(2) + ' rad/s';
+    $('st-status').textContent = sol.phase === 1 ? '阶段①：绳松弛，f 均指内' : (sol.phase === 2 ? (sol.fA < 0 ? '阶段②：fA 已翻转指向外！' : '阶段②：绳绷紧，fA 减小') : '阶段③：突破临界，整体打滑！');
+    $('tip-disk').innerHTML = `当前代入：<i>r<sub>A</sub></i>=<b>${sol.rA.toFixed(2)} m</b>，<i>r<sub>B</sub></i>=<b>${sol.rB.toFixed(2)} m</b> ⇒ <i>ω₁</i>=<b>${sol.w1.toFixed(2)}</b>，<i>ω₂</i>=<b>${sol.w2.toFixed(2)}</b>`;
+  } else {
+    const side = Math.abs(sol.fLat) < 0.15 ? '无侧压' : (sol.fLat > 0 ? '外轨推向内' : '内轨推向外');
+    $('readout').innerHTML = `模式 <b>火车转弯</b> ｜ R = <b>${sol.R.toFixed(1)} m</b>，θ = <b>${state.thDeg}°</b><br>规定速度 v₀ = <b>${sol.v0.toFixed(2)} m/s</b> ｜ 当前 v = <b>${sol.v.toFixed(2)} m/s</b><br>轨道侧压 = <b>${Math.abs(sol.fLat).toFixed(2)} N/kg</b>（${side}）`;
+    $('st-t').textContent = `${Math.abs(sol.fLat).toFixed(2)} N/kg`;
+    $('st-fa').textContent = side; $('st-fb').textContent = '--';
+    $('st-v0').textContent = sol.v0.toFixed(2) + ' m/s';
+    $('st-status').textContent = `当前 ${side}（v₀ = ${sol.v0.toFixed(1)} m/s）`;
+    $('tip-train').innerHTML = `当前代入：<i>R</i>=<b>${sol.R.toFixed(1)} m</b>，<i>θ</i>=<b>${state.thDeg}°</b> ⇒ <i>v₀</i>=<b>${sol.v0.toFixed(2)} m/s</b>`;
+  }
+}
+
+function applyPreset(key) {
+  const p = PRESETS[key]; if (!p) return;
+  state.mode = p.mode; state.w = p.w; state.mu = p.mu; state.L = p.L; state.thDeg = p.thDeg;
+  state.slipOff = 0; state.play = true;
+  $('slW').value = p.w; $('slMu').value = p.mu; $('slR').value = p.L; $('slTh').value = p.thDeg;
+  $('btnPlay').textContent = '⏸ 暂停';
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+  showToast(p.txt);
+  syncUI();
+}
+
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+$('slW').addEventListener('input', e => { state.w = +e.target.value; state.slipOff = 0; syncUI(); });
+$('slMu').addEventListener('input', e => { state.mu = +e.target.value; state.slipOff = 0; syncUI(); });
+$('slR').addEventListener('input', e => { state.L = +e.target.value; state.slipOff = 0; syncUI(); });
+$('slTh').addEventListener('input', e => { state.thDeg = +e.target.value; syncUI(); });
+$('btnPlay').addEventListener('click', () => { state.play = !state.play; $('btnPlay').textContent = state.play ? '⏸ 暂停' : '▶ 播放'; });
+$('btnReset').addEventListener('click', () => { state.angle = 0; state.slipOff = 0; syncUI(); });
+$('btnVec').addEventListener('click', e => { state.showVec = !state.showVec; e.target.classList.toggle('on', state.showVec); e.target.textContent = state.showVec ? '矢量箭头 ✓' : '矢量箭头'; });
+$('btnLbl').addEventListener('click', e => { state.showLbl = !state.showLbl; e.target.classList.toggle('on', state.showLbl); e.target.textContent = state.showLbl ? '标签 ✓' : '标签'; });
+$('btnTop').addEventListener('click', () => { camera.position.set(0.01, 7.6, 0.2); controls.target.set(0, 0.4, 0); });
+$('btnCam').addEventListener('click', () => { camera.position.set(5.4, 3.8, 6.2); controls.target.set(0, 1.0, 0); });
+
+/* ---------- 装订环 & 自适应 ---------- */
+const binding = $('binding');
+for (let i = 0; i < 42; i++) binding.appendChild(Object.assign(document.createElement('div'), { className: 'ring' }));
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(r.width, r.height);
+  lblRenderer.setSize(r.width, r.height);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+/* ---------- 动画循环 ---------- */
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const sol = solve();
+  if (state.play) {
+    state.angle += state.w * dt * 0.9;
+    if (sol.mode === 'disk' && sol.slip) state.slipOff = Math.min(1.0, state.slipOff + dt * 0.35);
+    else state.slipOff = Math.max(0, state.slipOff - dt * 2.0);
+  }
+
+  coneGrp.visible = sol.mode === 'cone';
+  diskGrp.visible = sol.mode === 'disk';
+  trainGrp.visible = sol.mode === 'train';
+  lblA.visible = sol.mode === 'disk' && state.showLbl;
+  lblB.visible = sol.mode === 'disk' && state.showLbl;
+
+  if (sol.mode === 'cone') {
+    const rVis = Math.max(0.28, sol.r);
+    const x = rVis * Math.cos(state.angle), z = rVis * Math.sin(state.angle);
+    const y = Math.max(0.22, 3.55 - sol.h);
+    coneBall.position.set(x, y, z);
+    const pApex = new THREE.Vector3(0, 3.55, 0), pBall = new THREE.Vector3(x, y, z);
+    const dRope = pBall.clone().sub(pApex).normalize();
+    coneRopeGeo.setFromPoints([pApex.clone().addScaledVector(dRope, 0.08), pBall.clone().addScaledVector(dRope, -0.18)]);
+    coneOrbit.scale.setScalar(rVis);
+    coneOrbit.position.y = Math.max(0.02, y - 0.19);
+    const pos = coneBall.position;
+    setVec(vecT, lblT, pos, new THREE.Vector3(-x, sol.h, -z), Math.min(1.8, sol.T * 0.08), state.showVec);
+    setVec(vecG, lblG, pos, new THREE.Vector3(0, -1, 0), 0.95, state.showVec);
+    setVec(vecFn, lblFn, pos, new THREE.Vector3(-x, 0, -z), Math.min(1.4, sol.fn * 0.08), state.showVec);
+    setVec(vecF, lblF, pos, new THREE.Vector3(1, 0, 0), 0, false);
+  } else if (sol.mode === 'disk') {
+    const ca = Math.cos(state.angle), sa = Math.sin(state.angle);
+    diskGrp.rotation.y = 0;
+    const rA = Math.max(0.32, Math.min(1.65, sol.rA + state.slipOff * 0.35));
+    const rB = Math.max(rA + 0.36, Math.min(2.08, sol.rB + state.slipOff * 0.35));
+    const pA = new THREE.Vector3(rA * ca, 0.25, rA * sa);
+    const pB = new THREE.Vector3(rB * ca, 0.25, rB * sa);
+    blockA.position.copy(pA); blockA.rotation.y = -state.angle;
+    blockB.position.copy(pB); blockB.rotation.y = -state.angle;
+    diskRopeGeo.setFromPoints([new THREE.Vector3((rA + 0.14) * ca, 0.25, (rA + 0.14) * sa), new THREE.Vector3((rB - 0.14) * ca, 0.25, (rB - 0.14) * sa)]);
+    lblA.position.set(pA.x, 0.62, pA.z);
+    lblB.position.set(pB.x, 0.62, pB.z);
+    const inDir = new THREE.Vector3(-ca, 0, -sa);
+    const fADir = sol.fA >= 0 ? inDir : inDir.clone().negate();
+    setVec(vecF, lblF, pA, fADir, Math.min(1.2, Math.abs(sol.fA) * 0.18), state.showVec);
+    setVec(vecT, lblT, pA, inDir.clone().negate(), Math.min(1.2, sol.T * 0.14), state.showVec);
+    setVec(vecFn, lblFn, pB, inDir, Math.min(1.3, sol.fB * 0.18), state.showVec);
+    setVec(vecG, lblG, pB, new THREE.Vector3(0, -1, 0), 0, false);
+  } else {
+    const ca = Math.cos(state.angle * 0.55), sa = Math.sin(state.angle * 0.55);
+    const r = trackR - 0.17;
+    trainCar.position.set(r * ca, 0.18, r * sa);
+    trainCar.rotation.set(0, -state.angle * 0.55, 0);
+    trainCar.rotateZ(sol.th * 0.85);
+    const pos = trainCar.position.clone().add(new THREE.Vector3(0, 0.22, 0));
+    const inDir = new THREE.Vector3(-ca, 0, -sa);
+    setVec(vecG, lblG, pos, new THREE.Vector3(0, -1, 0), 0.95, state.showVec);
+    setVec(vecT, lblT, pos, new THREE.Vector3(inDir.x * Math.sin(sol.th), Math.cos(sol.th), inDir.z * Math.sin(sol.th)), 1.05, state.showVec);
+    setVec(vecFn, lblFn, pos, inDir, 0.95, state.showVec);
+    setVec(vecF, lblF, pos, sol.fLat >= 0 ? inDir : inDir.clone().negate(), Math.min(1.1, Math.abs(sol.fLat) * 0.12), state.showVec);
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  lblRenderer.render(scene, camera);
+}
+
+drawFigs();
+syncUI();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

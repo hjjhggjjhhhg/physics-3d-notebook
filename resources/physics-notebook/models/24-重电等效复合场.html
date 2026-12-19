@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>重电等效复合场 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#1e88e5; --c3:#16a34a; --c4:#ff7a1a; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#d6ebf8;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.plabel{font:700 12.2px var(--hand);color:#fff;background:rgba(20,30,50,.8);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.55;min-width:255px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.5px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.9);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;
+  font-size:15px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:80%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.82);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px}
+.sl{display:grid;grid-template-columns:86px 1fr 56px;align-items:center;gap:6px;font-size:12.8px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 12.6px var(--hand);border:none;border-radius:9px;padding:5px 10px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:26px 24px 90px 58px;font-size:16px;line-height:1.68}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:28px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:14.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:24px}
+h2{font-size:20px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.68);font-size:16.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.68);font-size:14.5px}
+svg.fig{display:block;width:100%;max-width:445px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.8px var(--hand);color:var(--ink);background:rgba(255,255,255,.84);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.8px;background:rgba(255,255,255,.68)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.52)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 13px 11px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.6px;background:rgba(255,255,255,.72);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '等效重力法', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '等效圆周临界', sections: ['s3'] },
+  { title: '等效单摆与对比', sections: ['s4'], foldTables: true },
+  { title: '例题与易错', sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">重电等效复合场<small>3D 竖直圆周 / 等效单摆</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>重力 mg</span>
+          <span><i style="background:var(--c2)"></i>电场力 qE</span>
+          <span><i style="background:var(--aux)"></i>等效重力 mg′</span>
+          <span><i style="background:var(--c3)"></i>速度 v</span>
+        </div>
+        <div class="readout">
+          等效偏角 θ = <b id="r-th">36.9°</b> ｜ 等效加速度 g′ = <b id="r-gp">12.50</b> m/s²<br>
+          当前速率 v = <b id="r-v">0.00</b> m/s ｜ 绳拉力 T = <b id="r-T">0.00</b> mg<br>
+          <span class="muted">g = 10 m/s²，水平向右匀强电场 E，轻绳长 R</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">📐 正视</button>
+      <label class="chip"><input type="checkbox" id="chk-axis" checked> 等效轴 g′</label>
+      <label class="chip"><input type="checkbox" id="chk-vec" checked> 受力矢量</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p37">① 3-4-5 临界圆周</button>
+        <button class="pbtn" data-preset="p45">② 45° 等大场</button>
+        <button class="pbtn" data-preset="pslack">③ 速度不足脱轨</button>
+        <button class="pbtn" data-preset="ppend">④ 等效单摆摆动</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">比值 <b>qE/mg</b></span>
+          <input type="range" id="s-k" min="0" max="1.75" step="0.05" value="0.75" style="--c:#38bdf8"><output id="o-k">0.75</output></label>
+        <label class="sl"><span class="nm">绳长 <b>R</b></span>
+          <input type="range" id="s-r" min="0.6" max="2.0" step="0.2" value="0.8" style="--c:#fb923c"><output id="o-r">0.8 m</output></label>
+        <label class="sl"><span class="nm">A′ 初速 <b>v₀</b></span>
+          <input type="range" id="s-v0" min="1.0" max="10.0" step="0.1" value="7.2" style="--c:#22c55e"><output id="o-v0">7.2 m/s</output></label>
+        <label class="sl"><span class="nm">倍速</span>
+          <input type="range" id="s-spd" min="0.25" max="1.5" step="0.25" value="0.75" style="--c:#a855f7"><output id="o-spd">0.75×</output></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="b-play">⏸ 暂停</button>
+        <button class="btn" id="b-reset">↺ 从等效最低点重放</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>重电等效复合场<span>必修第三册 · 静电场</span></h1>
+        <div class="date">No. 24<br>必修第三册</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>核心招式：合成“等效重力”</h2>
+            <p>带电小球在重力场与匀强电场中运动，两个恒力 <span class="m">mg</span> 与 <span class="m">qE</span> 可合成为一个<span class="hl">恒定的等效重力</span> <span class="m">mg</span>′，把歪斜的复合场瞬间还原成熟悉的纯重力场！</p>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 175"></svg>
+            <p class="cap">图1　重电合成等效重力 mg′，偏角 tanθ = qE / mg，确定等效最低点 A′ 与最高点 B′</p>
+            <button class="demo" data-preset="p37">▶ 演示 3-4-5 等效圆周</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>等效参数公式</h2>
+            <div class="formula key">
+              <div class="row"><span class="m">g</span>′ = <span class="frac"><span>√((mg)² + (qE)²)</span><span>m</span></span> = <span class="m">g</span>√(1 + (<span class="m">qE/mg</span>)²)　　tanθ = <span class="frac"><span>qE</span><span>mg</span></span></div>
+            </div>
+            <div class="tip" id="live-sub">👉 左边当前参数代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>等效圆周的“最高点与最低点”</h2>
+            <ul class="pen">
+              <li><b>等效最低点 A′</b>（沿 <span class="m">mg</span>′ 方向）：静止平衡位置，速度最大、绳拉力最大！</li>
+              <li><b>等效最高点 B′</b>（逆 <span class="m">mg</span>′ 方向）：<span class="circ">轻绳完整圆周的生死关</span>！临界条件 <span class="hl">T<sub>B′</sub> = 0 ⇒ v<sub>B′</sub> = √(g′R)</span>。</li>
+              <li>由动能定理从 A′ 到 B′（逆等效重力做功 −2<span class="m">mg</span>′<span class="m">R</span>），得 A′ 点最小初速 <span class="circ">v<sub>A′min</sub> = √(5g′R)</span>，且 <span class="hlg">T<sub>A′</sub> − T<sub>B′</sub> = 6mg′</span>！</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 165"></svg>
+            <p class="cap">图2　歪着看圆周：只要通过等效最高点 B′，就一定能过几何最高点！</p>
+            <button class="demo" data-preset="pslack">▶ 演示速度不足在 B′ 前松绳脱轨</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>等效单摆与物理最高点对比</h2>
+            <p>当小球在等效最低点 <span class="m">A</span>′ 附近做小角度摆动时，周期直接把单摆公式中的 <span class="m">g</span> 换成 <span class="m">g</span>′：<span class="hl">T = 2π√(R / g′)</span>（偏角大，摆得更快！）。</p>
+            <table class="cmp">
+              <tr><th>特征点</th><th>物理几何最高/最低点</th><th>等效最高/最低点 (B′ / A′)</th></tr>
+              <tr><td>速度极值</td><td>不是最大也不是最小</td><td><b>A′ 速度最大，B′ 速度最小</b></td></tr>
+              <tr><td>绳拉力极值</td><td>不是极值</td><td><b>A′ 拉力最大，B′ 拉力最小</b></td></tr>
+              <tr><td>完整圆周判据</td><td>过几何最高点不代表不松绳</td><td><b>过 B′ 且 v<sub>B′</sub> ≥ √(g′R) 即安全</b></td></tr>
+            </table>
+            <button class="demo" data-preset="ppend">▶ 演示绕 A′ 的等效单摆</button>
+            <button class="demo" data-preset="p45">▶ 演示 45° 等大场 (qE=mg)</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1　水平向右的匀强电场中，长 R = 0.8 m 的绝缘轻绳系一带正电小球，已知 qE = ¾ mg（g = 10 m/s²）。欲使小球在竖直面内做完整圆周运动，求：(1) 等效重力加速度 g′ 与偏角 θ；(2) 等效最高点 B′ 的最小速率及等效最低点 A′ 的最小初速。</p>
+              <p class="ans">解：(1) 3-4-5 勾股比：tanθ = 3/4 ⇒ <span class="hl">θ = 37°</span>，g′ = (5/4)g = <span class="hl">12.5 m/s²</span>。<br>(2) 等效最高点临界 v<sub>B′</sub> = √(g′R) = √(12.5×0.8) = <span class="hl">√10 ≈ 3.16 m/s</span>；由动能定理 ½mv<sub>B′</sub>² − ½mv<sub>A′</sub>² = −mg′(2R)，得 v<sub>A′</sub> = √(5g′R) = <span class="hl">√50 ≈ 7.07 m/s</span>！</p>
+              <button class="demo" data-preset="p37">▶ 一键代入左边验算</button>
+            </div>
+            <ul class="check">
+              <li>直接拿几何最高点算 mg = mv²/R　<em>→ 错！真正最容易松绳的是逆着 mg′ 方向的等效最高点 B′！</em></li>
+              <li>认为小球在几何最低点速度最大　<em>→ 错！沿 mg′ 方向切向分力为零的 A′ 点才是速度最大点！</em></li>
+            </ul>
+            <p style="margin-top:10px" class="redpen">✔ 口诀：重电合成等效重，歪头把 g 换成 g′；最低 A′ 速最大，最高 B′ 根号 g′R。</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时等效圆周数据</h3>
+            <div class="kv">
+              <span>等效偏角 θ</span><b id="n-th">36.9°</b>
+              <span>等效 g′</span><b id="n-gp">12.50 m/s²</b>
+              <span>临界 v<sub>B′</sub></span><b id="n-vb">3.16 m/s</b>
+              <span>临界 v<sub>A′</sub></span><b id="n-va">7.07 m/s</b>
+              <span>当前张力 T</span><b id="n-T">0.00 mg</b>
+            </div>
+            <div class="status" id="n-status">✅ 完整圆周运动</div>
+            <svg id="fig-live" viewBox="0 0 250 118"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>🔔 等效单摆周期速查</h3>
+            <div class="kv">
+              <span>小角周期 T</span><b id="n-per">1.59 s</b>
+              <span>拉力差 ΔT</span><b id="n-dT">7.50 mg</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const G = 10;
+
+/* ---------- 1. Three.js 场景 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: { topColor: { value: new THREE.Color(0x63ace5) }, botColor: { value: new THREE.Color(0xeaf4fc) } },
+  vertexShader: 'varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 topColor, botColor; varying vec3 vPos; void main(){ float h = clamp((vPos.y+15.0)/75.0, 0.0, 1.0); gl_FragColor = vec4(mix(botColor, topColor, pow(h,0.75)), 1.0); }'
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(80, 20, 14), skyMat));
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 160);
+camera.position.set(1.6, 1.2, 6.4);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x99b8d0, 1.05));
+const sun = new THREE.DirectionalLight(0xfffdf5, 1.1);
+sun.position.set(5, 10, 8);
+scene.add(sun);
+
+// 水平匀强电场背景箭头
+const bgE = new THREE.Group();
+const eMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 });
+for (let y = -1.8; y <= 1.81; y += 0.9) {
+  for (let x = -2.2; x <= 2.21; x += 2.2) {
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.2, 8), eMat);
+    sh.rotation.z = -Math.PI / 2;
+    sh.position.set(x, y, -0.8);
+    const cn = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 8), eMat);
+    cn.rotation.z = -Math.PI / 2;
+    cn.position.set(x + 0.65, y, -0.8);
+    bgE.add(sh, cn);
+  }
+}
+scene.add(bgE);
+
+function mkLabel(html, cls = 'plabel') {
+  const el = document.createElement('div');
+  el.className = cls; el.innerHTML = html;
+  return { obj: new CSS2DObject(el), el };
+}
+
+// 圆心 O、轨迹圆环、轻绳、小球
+const pivot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 }));
+scene.add(pivot);
+const lblO = mkLabel('O', 'plabel p-dim');
+pivot.add(lblO.obj); lblO.obj.position.set(-0.22, 0.22, 0);
+
+const trackRing = new THREE.LineLoop(
+  new THREE.BufferGeometry().setFromPoints(Array.from({ length: 72 }, (_, i) => {
+    const a = i / 72 * Math.PI * 2;
+    return new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+  })),
+  new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.55 })
+);
+trackRing.position.z = -0.22;
+scene.add(trackRing);
+
+// 等效重力轴 + A′ / B′ 标记
+const eqAxisGroup = new THREE.Group();
+const eqLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, -1.25, 0), new THREE.Vector3(0, 1.25, 0)]),
+  new THREE.LineDashedMaterial({ color: 0x9333ea, dashSize: 0.12, gapSize: 0.08 })
+);
+eqLine.computeLineDistances();
+const markA = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
+const markB = new THREE.Mesh(new THREE.SphereGeometry(0.085, 16, 12), new THREE.MeshStandardMaterial({ color: 0xe11d48 }));
+const lblA = mkLabel('A′ 等效最低', 'plabel p-aux');
+const lblB = mkLabel('B′ 等效最高', 'plabel p-red');
+markA.add(lblA.obj); lblA.obj.position.set(0.55, -0.18, 0);
+markB.add(lblB.obj); lblB.obj.position.set(-0.55, 0.18, 0);
+eqAxisGroup.add(eqLine, markA, markB);
+eqAxisGroup.position.z = -0.22;
+scene.add(eqAxisGroup);
+
+// 轻绳
+const ropeGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, -1, 0)]);
+const ropeLine = new THREE.Line(ropeGeo, new THREE.LineBasicMaterial({ color: 0xf59e0b, linewidth: 2 }));
+scene.add(ropeLine);
+
+// 带电小球
+const ball = new THREE.Mesh(
+  new THREE.SphereGeometry(0.16, 22, 18),
+  new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.25, roughness: 0.25, metalness: 0.2 })
+);
+scene.add(ball);
+window.NB_ASSETS?.applyTex(THREE, pivot, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#cbd5e1', metalness: 0.5, roughness: 0.3 });
+window.NB_SPRITES?.attachFace(THREE, ball, 'charge-pos', 'smile', { size: 0.32, offset: [0, 0, 0.18], billboard: true });
+
+// 矢量箭头工厂
+function mkArrow(color, text, cssCol) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.35 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1, 10), mat);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.19, 12), mat);
+  g.add(shaft, head);
+  const lbl = mkLabel(text, 'vlabel');
+  lbl.el.style.color = cssCol;
+  scene.add(g, lbl.obj);
+  return {
+    set(origin, vx, vy, visible = true) {
+      const len = Math.hypot(vx, vy);
+      if (!visible || len < 0.06) { g.visible = false; lbl.obj.visible = false; return; }
+      g.visible = true; lbl.obj.visible = true;
+      g.position.copy(origin);
+      const dir = new THREE.Vector3(vx, vy, 0).normalize();
+      g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const slen = Math.max(0.12, len - 0.17);
+      shaft.scale.set(1, slen, 1); shaft.position.y = slen * 0.5;
+      head.position.y = slen + 0.085;
+      lbl.obj.position.copy(origin).addScaledVector(dir, len + 0.24);
+    }
+  };
+}
+const arrMg = mkArrow(0xe11d48, 'mg', '#e11d48');
+const arrQE = mkArrow(0x1e88e5, 'qE', '#1e88e5');
+const arrGP = mkArrow(0x9333ea, 'mg′', '#9333ea');
+const arrV  = mkArrow(0x16a34a, 'v', '#16a34a');
+
+/* ---------- 2. 物理状态与精确能量守恒积分 ---------- */
+const state = {
+  k: 0.75,      // qE / mg
+  R: 0.8,       // m
+  v0: 7.2,      // m/s at A'
+  spd: 0.75,
+  playing: true,
+  showAxis: true,
+  showVec: true,
+  phi: 0,       // 相对等效最低点 A' 的角位移（逆时针为正）
+  omega: 0,     // 角速度 rad/s
+  slacked: false,
+  freePos: new THREE.Vector2(),
+  freeVel: new THREE.Vector2()
+};
+
+function derived() {
+  const theta = Math.atan(state.k); // 偏离竖直向下向右的角度
+  const gp = G * Math.hypot(1, state.k);
+  const vBmin = Math.sqrt(gp * state.R);
+  const vAmin = Math.sqrt(5 * gp * state.R);
+  const Tper = 2 * Math.PI * Math.sqrt(state.R / gp);
+  return { theta, thetaDeg: theta * 180 / Math.PI, gp, vBmin, vAmin, Tper };
+}
+
+function resetMotion() {
+  state.phi = 0;
+  state.omega = state.v0 / state.R;
+  state.slacked = false; state.ended = false;
+  updateVisuals();
+}
+
+function fmt(v, n = 2) { return Number(v).toFixed(n); }
+
+function updateVisuals() {
+  const d = derived();
+  const r3D = 1.75; // 统一 3D 展示半径，保证构图饱满居中
+  trackRing.scale.set(r3D, r3D, 1);
+
+  // 等效重力方向单位矢量：(sin θ, -cos θ)
+  const gx = Math.sin(d.theta), gy = -Math.cos(d.theta);
+  markA.position.set(gx * r3D, gy * r3D, 0);
+  markB.position.set(-gx * r3D, -gy * r3D, 0);
+  const axPts = [new THREE.Vector3(gx * r3D * 1.18, gy * r3D * 1.18, 0), new THREE.Vector3(-gx * r3D * 1.18, -gy * r3D * 1.18, 0)];
+  eqLine.geometry.setFromPoints(axPts);
+  eqLine.computeLineDistances();
+  eqAxisGroup.visible = state.showAxis;
+
+  let bx, by, vx, vy, speed, Tmg;
+  if (!state.slacked) {
+    // 当前小球相对圆心的角：从等效最低点 A' (angle = -pi/2 + theta) 逆时针转 phi
+    const ang = -Math.PI / 2 + d.theta + state.phi;
+    bx = Math.cos(ang) * r3D;
+    by = Math.sin(ang) * r3D;
+    const vSq = Math.max(0, state.v0 * state.v0 - 2 * d.gp * state.R * (1 - Math.cos(state.phi)));
+    speed = Math.sqrt(vSq);
+    const sgn = state.omega >= 0 ? 1 : -1;
+    vx = -Math.sin(ang) * speed * sgn;
+    vy =  Math.cos(ang) * speed * sgn;
+    Tmg = Math.max(0, (d.gp * Math.cos(state.phi) + vSq / state.R) / G);
+    ropeLine.visible = true;
+    const dR = new THREE.Vector3(bx, by, 0).normalize();
+    ropeLine.geometry.setFromPoints([dR.clone().multiplyScalar(0.09), new THREE.Vector3(bx, by, 0).addScaledVector(dR, -0.16)]);
+  } else {
+    bx = state.freePos.x * (r3D / state.R);
+    by = state.freePos.y * (r3D / state.R);
+    vx = state.freeVel.x;
+    vy = state.freeVel.y;
+    speed = Math.hypot(vx, vy);
+    Tmg = 0;
+    ropeLine.visible = false;
+  }
+
+  ball.position.set(bx, by, 0);
+  const origin = ball.position;
+  const fScale = 0.65;
+  arrMg.set(origin, 0, -fScale, state.showVec);
+  arrQE.set(origin, fScale * state.k, 0, state.showVec && state.k > 0.02);
+  arrGP.set(origin, fScale * state.k, -fScale, state.showVec && state.k > 0.02);
+  const vScale = 0.14;
+  arrV.set(origin, vx * vScale, vy * vScale, state.showVec && speed > 0.2);
+
+  // HUD & 便利贴
+  $('r-th').textContent = `${fmt(d.thetaDeg, 1)}°`;
+  $('r-gp').textContent = fmt(d.gp);
+  $('r-v').textContent = fmt(speed);
+  $('r-T').textContent = fmt(Tmg);
+
+  $('n-th').textContent = `${fmt(d.thetaDeg, 1)}°`;
+  $('n-gp').textContent = `${fmt(d.gp)} m/s²`;
+  $('n-vb').textContent = `${fmt(d.vBmin)} m/s`;
+  $('n-va').textContent = `${fmt(d.vAmin)} m/s`;
+  $('n-T').textContent = `${fmt(Tmg)} mg`;
+  $('n-per').textContent = `${fmt(d.Tper)} s`;
+  $('n-dT').textContent = `${fmt(6 * d.gp / G)} mg`;
+
+  let st = '✅ 完整圆周运动（安全通过 B′）';
+  if (state.slacked) st = '⚠️ 轻绳松弛！小球在到达 B′ 前斜抛脱轨';
+  else if (state.v0 < Math.sqrt(2 * d.gp * state.R)) st = '🔔 未过等效中线：绕 A′ 往复摆动（等效单摆）';
+  else if (state.v0 < d.vAmin - 0.02) st = '⚠️ 初速不足 √(5g′R)，即将松绳脱轨';
+  $('n-status').textContent = st;
+
+  $('live-sub').innerHTML = `👉 当前代入：qE/mg = <b>${fmt(state.k)}</b> ⇒ θ = <b>${fmt(d.thetaDeg, 1)}°</b>，g′ = <b>${fmt(d.gp)} m/s²</b>，临界 v<sub>B′</sub> = <b>${fmt(d.vBmin)} m/s</b>，v<sub>A′min</sub> = <b>${fmt(d.vAmin)} m/s</b>。`;
+
+  drawLiveDial(d, state.phi);
+}
+
+/* ---------- 3. rough.js 手绘教学图 ---------- */
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 0.9, bowing: 0.7, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.7;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 7.5, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.4 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    text(x, y, s, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 12.5, 'font-family': 'LXGW WenKai,Kaiti SC,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.textContent = s; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawStatic() {
+  const p1 = pen($('fig-1'), 17); p1.clear();
+  // 左：受力矢量三角形
+  p1.circle(78, 52, 6, { c: '#f97316', fill: '#fed7aa' });
+  p1.arrow(78, 58, 78, 138, { c: '#e11d48', w: 2.2 }); p1.text(50, 108, 'mg', { c: '#e11d48', b: true });
+  p1.arrow(78, 52, 138, 52, { c: '#1e88e5', w: 2.2 }); p1.text(105, 42, 'qE', { c: '#1e88e5', b: true });
+  p1.line(78, 138, 138, 138, { c: '#94a3b8', w: 1.2, dash: true });
+  p1.line(138, 52, 138, 138, { c: '#94a3b8', w: 1.2, dash: true });
+  p1.arrow(78, 52, 138, 138, { c: '#9333ea', w: 2.6 }); p1.text(122, 114, 'mg′', { c: '#9333ea', b: true });
+  p1.text(84, 96, 'θ', { c: '#d97706', b: true });
+  // 右：圆周与等效轴
+  const cx = 310, cy = 88, r = 56;
+  p1.circle(cx, cy, r, { c: '#64748b', w: 1.8 });
+  p1.line(cx, cy - 66, cx, cy + 66, { c: '#cbd5e1', w: 1.1, dash: true });
+  const dx = r * 0.6, dy = r * 0.8;
+  p1.line(cx - dx * 1.15, cy - dy * 1.15, cx + dx * 1.15, cy + dy * 1.15, { c: '#9333ea', w: 1.7, dash: true });
+  p1.circle(cx + dx, cy + dy, 4.5, { c: '#16a34a', fill: '#16a34a' }); p1.text(cx + dx + 8, cy + dy + 6, 'A′ 等效最低', { c: '#16a34a', b: true, s: 12 });
+  p1.circle(cx - dx, cy - dy, 4.5, { c: '#e11d48', fill: '#e11d48' }); p1.text(cx - dx - 76, cy - dy - 4, 'B′ 等效最高', { c: '#e11d48', b: true, s: 12 });
+  p1.circle(cx, cy, 3, { c: '#1f3a6e', fill: '#1f3a6e' });
+
+  const p2 = pen($('fig-2'), 27); p2.clear();
+  const x2 = 120, y2 = 82, r2 = 54;
+  p2.circle(x2, y2, r2, { c: '#64748b', w: 1.8 });
+  p2.line(x2 - 34, y2 - 46, x2 + 34, y2 + 46, { c: '#9333ea', w: 1.6, dash: true });
+  p2.circle(x2 - 32, y2 - 43, 5, { c: '#e11d48', fill: '#fda4af' });
+  p2.arrow(x2 - 32, y2 - 43, x2 - 64, y2 - 20, { c: '#16a34a', w: 2.2 });
+  p2.text(x2 - 78, y2 - 46, 'B′: v=√(g′R)', { c: '#e11d48', b: true, s: 12 });
+  p2.circle(x2 + 32, y2 + 43, 5, { c: '#16a34a', fill: '#86efac' });
+  p2.text(x2 + 40, y2 + 48, 'A′: v=√(5g′R)', { c: '#16a34a', b: true, s: 12 });
+  p2.text(225, 62, '动能定理：', { c: '#1f3a6e', b: true });
+  p2.text(225, 86, '½mvB′² − ½mvA′² = −2mg′R', { c: '#24518f', b: true, s: 13.5 });
+  p2.text(225, 114, '拉力差：TA′ − TB′ = 6mg′', { c: '#d6336c', b: true, s: 13.5 });
+}
+
+function drawLiveDial(d, phi) {
+  const p = pen($('fig-live'), 5); p.clear();
+  const cx = 125, cy = 58, r = 42;
+  p.circle(cx, cy, r, { c: '#64748b', w: 1.4 });
+  const gx = Math.sin(d.theta), gy = Math.cos(d.theta); // SVG y 向下
+  p.line(cx - gx * r, cy - gy * r, cx + gx * r, cy + gy * r, { c: '#9333ea', w: 1.3, dash: true });
+  p.circle(cx + gx * r, cy + gy * r, 3.2, { c: '#16a34a', fill: '#16a34a' });
+  p.circle(cx - gx * r, cy - gy * r, 3.2, { c: '#e11d48', fill: '#e11d48' });
+  const ang = Math.PI / 2 - d.theta - phi; // SVG y 向下，逆时针为减
+  const bx = cx + Math.cos(ang) * r, by = cy + Math.sin(ang) * r;
+  p.line(cx, cy, bx, by, { c: '#f59e0b', w: 1.8 });
+  p.circle(bx, by, 4.5, { c: '#ea580c', fill: '#fb923c' });
+  p.text(14, 20, `A′ / B′ 偏角 ${fmt(d.thetaDeg, 0)}°`, { s: 10.5, c: '#9333ea', b: true });
+}
+
+/* ---------- 4. 预设与事件 ---------- */
+function showToast(msg) {
+  const t = $('toast'); t.innerHTML = msg; t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), 2300);
+}
+function syncSliders() {
+  $('s-k').value = state.k; $('o-k').textContent = fmt(state.k);
+  $('s-r').value = state.R; $('o-r').textContent = `${fmt(state.R, 1)} m`;
+  $('s-v0').value = state.v0; $('o-v0').textContent = `${fmt(state.v0, 1)} m/s`;
+  $('s-spd').value = state.spd; $('o-spd').textContent = `${fmt(state.spd)}×`;
+}
+
+function applyPreset(name, flash = false) {
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  state.playing = true;
+  $('b-play').textContent = '⏸ 暂停';
+  if (name === 'p37') {
+    Object.assign(state, { k: 0.75, R: 0.8, v0: 7.2, spd: 0.75 });
+    showToast('✅ 3-4-5 经典角：θ=37°, g′=12.5 m/s², 刚好安全过等效最高点 B′！');
+  } else if (name === 'p45') {
+    Object.assign(state, { k: 1.0, R: 0.8, v0: 7.8, spd: 0.75 });
+    showToast('⚡ qE = mg：θ=45°, g′=14.14 m/s²，等效轴呈 45° 斜线');
+  } else if (name === 'pslack') {
+    Object.assign(state, { k: 0.75, R: 0.8, v0: 6.2, spd: 0.75 });
+    showToast('⚠️ 初速 6.2 < √50 ≈ 7.07 m/s：未到 B′ 轻绳就会松弛脱轨！');
+  } else if (name === 'ppend') {
+    Object.assign(state, { k: 0.75, R: 0.8, v0: 2.2, spd: 0.75 });
+    showToast('🔔 等效单摆：小球绕等效最低点 A′ 对称往复摆动');
+  }
+  syncSliders();
+  resetMotion();
+  if (flash) { stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 450); }
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+$('s-k').addEventListener('input', e => { state.k = +e.target.value; syncSliders(); resetMotion(); });
+$('s-r').addEventListener('input', e => { state.R = +e.target.value; syncSliders(); resetMotion(); });
+$('s-v0').addEventListener('input', e => { state.v0 = +e.target.value; syncSliders(); resetMotion(); });
+$('s-spd').addEventListener('input', e => { state.spd = +e.target.value; syncSliders(); });
+$('chk-axis').addEventListener('change', e => { state.showAxis = e.target.checked; updateVisuals(); });
+$('chk-vec').addEventListener('change', e => { state.showVec = e.target.checked; updateVisuals(); });
+$('b-play').addEventListener('click', () => { if (state.ended) { resetMotion(); return; } state.playing = !state.playing; $('b-play').textContent = state.playing ? '⏸ 暂停' : '▶ 继续'; });
+$('b-reset').addEventListener('click', () => resetMotion());
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    controls.enableDamping = false;
+    if (btn.dataset.view === 'persp') camera.position.set(1.6, 1.2, 6.4);
+    else camera.position.set(0, 0, 6.6);
+    controls.target.set(0, 0, 0);
+    controls.update();
+    controls.enableDamping = true;
+  });
+});
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStatic();
+applyPreset('p37');
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.03, (now - lastT) / 1000) * state.spd;
+  lastT = now;
+
+  if (state.playing) {
+    const d = derived();
+    const sub = 8, h = dt / sub;
+    for (let i = 0; i < sub; i++) {
+      if (!state.slacked) {
+        // 精确角加速度 α = -(g'/R) sin(phi) + 能量校正防数值漂移
+        const alpha = -(d.gp / state.R) * Math.sin(state.phi);
+        state.omega += alpha * h;
+        state.phi += state.omega * h;
+        const vSq = state.v0 * state.v0 - 2 * d.gp * state.R * (1 - Math.cos(state.phi));
+        if (vSq <= 0) {
+          const cosMax = Math.max(-1, Math.min(1, 1 - (state.v0 * state.v0) / (2 * d.gp * state.R)));
+          const phiMax = Math.acos(cosMax);
+          state.phi = Math.sign(state.phi || 1) * phiMax;
+          state.omega = -Math.sign(state.phi || 1) * 1e-4;
+        } else {
+          state.omega = Math.sign(state.omega || 1) * Math.sqrt(vSq) / state.R;
+          const Tval = d.gp * Math.cos(state.phi) + vSq / state.R;
+          if (Tval < 0 && Math.cos(state.phi) < 0) {
+            // 轻绳松弛！转入复合场斜抛
+            state.slacked = true;
+            const ang = -Math.PI / 2 + d.theta + state.phi;
+            state.freePos.set(Math.cos(ang) * state.R, Math.sin(ang) * state.R);
+            const sp = Math.sqrt(Math.max(0, vSq));
+            const sgn = state.omega >= 0 ? 1 : -1;
+            state.freeVel.set(-Math.sin(ang) * sp * sgn, Math.cos(ang) * sp * sgn);
+            showToast('💥 绳拉力 T 降为 0：小球松绳脱轨，改做复合场斜抛！');
+          }
+        }
+      } else {
+        state.freeVel.x += (state.k * G) * h;
+        state.freeVel.y -= G * h;
+        state.freePos.x += state.freeVel.x * h;
+        state.freePos.y += state.freeVel.y * h;
+        if (state.freePos.length() > state.R * 2.1) {
+          state.ended = true;
+          state.playing = false;
+          $('b-play').textContent = '▶ 重播';
+          showToast('💫 脱轨抛体已飞出演示区（点击重播再次演示）');
+          break;
+        }
+      }
+    }
+    updateVisuals();
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); updateVisuals(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

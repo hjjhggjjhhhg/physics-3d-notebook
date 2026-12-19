@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>双星三星与赤道自转 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#0d1a30}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.32)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.82;margin-left:6px;font-weight:400}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.6px;line-height:1.56;min-width:252px}
+.readout b{font-family:ui-monospace,Menlo,monospace;color:#ffe08a}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 12px;cursor:pointer;background:rgba(255,255,255,.88);color:#123}
+.chip.on{background:#ffd54a}
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;font-size:15px;font-weight:700;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.86);backdrop-filter:blur(10px);border-radius:15px;padding:9px 13px 10px;color:#eef4ff}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;cursor:pointer;background:rgba(255,255,255,.1);color:#e2eeff;white-space:nowrap}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}
+.sl{display:grid;grid-template-columns:82px 1fr 62px;align-items:center;gap:6px;font-size:12.6px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 13px var(--hand);border:none;border-radius:9px;padding:5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16.5px;line-height:1.72}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:27px;letter-spacing:1.5px;color:#1a2233}
+.head h1 span{font-size:14px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border:2px solid #1a2233;border-radius:50%;font-size:14px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.8deg);font-weight:700}
+.formula{margin:9px 0 9px 4px;padding:7px 14px;display:inline-block;background:rgba(255,255,255,.64);font-size:16.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:8px 0;padding:7px 12px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.65);font-size:14.5px}
+.demo{font:700 14px var(--hand);color:var(--ink);background:rgba(255,255,255,.82);cursor:pointer;margin:5px 6px 2px 0;border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 11px}
+.demo:hover{background:#ffe680}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:18px}
+.check li em{color:#2b8a3e;font-style:normal}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:20px 13px 11px;transform:rotate(1deg);box-shadow:0 10px 18px -8px rgba(0,0,0,.32);font-size:14.2px;line-height:1.5}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;text-align:right;white-space:nowrap}
+.status{margin-top:7px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.7);border:1.5px dashed #a08c2a}
+.sticky2{margin-top:18px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '双星共角速度', sections: ['s1'] },
+  { title: '三星系统模型', sections: ['s2'] },
+  { title: '黄金代换与赤道瓦解', sections: ['s3'] },
+  { title: '例题与易错', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl"><div class="hud-card">
+      <div class="hud-title">双星三星与赤道自转<small>共角速度 · 黄金代换 · 瓦解临界</small></div>
+      <div class="readout" id="readout"></div>
+    </div></div>
+    <div class="hud tr"><button class="chip on" id="btnLbl">标签 ✓</button></div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="binary">① 双星系统 (m₁:m₂)</button>
+        <button class="pbtn" data-preset="tri_eq">② 等边三角形三星</button>
+        <button class="pbtn" data-preset="tri_line">③ 共线三星</button>
+        <button class="pbtn" data-preset="spin">④ 赤道自转瓦解临界</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span>质量比 m₁/m₂</span><input id="slRatio" type="range" min="1" max="5" step="0.5" value="2" style="--c:#fbbf24"><output id="outRatio"></output></label>
+        <label class="sl"><span>自转转速 ω</span><input id="slSpin" type="range" min="0.2" max="1.35" step="0.05" value="0.7" style="--c:#e11d48"><output id="outSpin"></output></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="btnPlay">⏸ 暂停</button>
+        <button class="btn" id="btnCam">🎥 复位视角</button>
+        <span style="margin-left:auto;font-size:12px;opacity:.82">拖动旋转视角 · 观察质心位置</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <aside id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>双星三星与赤道自转 <span>必修第二册 · 万有引力</span></h1>
+        <div class="date">No. 19<br>必修第二册</div>
+      </div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>双星模型：共角速度、半径反比质量</h2>
+            <p>两颗恒星在彼此万有引力作用下绕<b>共同质心 O</b> 做匀速圆周运动（<i>r₁ + r₂ = L</i>）：</p>
+            <div class="formula key">
+              <div class="row">① 向心力相等：<i>F = m₁ω²r₁ = m₂ω²r₂</i> ⇒ <b>r₁ / r₂ = m₂ / m₁</b></div>
+              <div class="row">② 总质量公式：<b>m₁ + m₂ = 4π²L³ / (GT²) = ω²L³ / G</b></div>
+            </div>
+            <p><span class="redpen">口诀：双星共角速，质量大、半径小、速度小！</span></p>
+            <div class="tip" id="tip-bin"></div>
+            <button class="demo" data-preset="binary">▶ 演示：双星绕共同质心旋转</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>三星系统：等边三角形 vs 共线</h2>
+            <ul class="pen">
+              <li><b>等边三角形三星</b>（三颗等质量 <i>m</i>，边长 <i>L</i>）：轨道半径 <i>r = L / √3</i>，每颗星受另外两星引力夹角 60°，合力 <i>F = √3·Gm² / L²</i> ⇒ <b>ω = √(3Gm / L³)</b>；</li>
+              <li><b>共线三星</b>（中间星静止，两侧星绕其旋转，间距 <i>L</i>）：外侧星受两力叠加 <i>Gm²/L² + Gm²/(2L)² = 5Gm²/(4L²) = mω²L</i> ⇒ <b>ω = √(5Gm / 4L³)</b>。</li>
+            </ul>
+            <button class="demo" data-preset="tri_eq">▶ 等边三角形三星</button>
+            <button class="demo" data-preset="tri_line">▶ 共线三星</button>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>黄金代换与赤道自转瓦解临界</h2>
+            <div class="formula key">
+              <div class="row">黄金代换（忽略自转）：<b>GM = g R²</b></div>
+              <div class="row">赤道物体：<i>GMm/R² − N = mω²R</i></div>
+              <div class="row">临界瓦解（<i>N = 0</i>）：<b>ω<sub>max</sub> = √(GM / R³)</b>，最小周期 <b>T<sub>min</sub> = 2π√(R / g)</b></div>
+            </div>
+            <p>当星球自转角速度达到第一宇宙角速度 <i>√(GM/R³)</i> 时，赤道表面物体恰好完全失重飘起，星球面临解体。</p>
+            <button class="demo" data-preset="spin">▶ 演示：赤道自转瓦解临界</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>典型例题 &amp; 高频易错</h2>
+            <div class="ex">
+              <p class="q">例：双星质量 m₁ = 2m，m₂ = m，相距 L。求它们各自轨道半径 r₁、r₂ 及线速度比 v₁ : v₂。</p>
+              <p class="ans">解：由 m₁r₁ = m₂r₂ 得 r₁ : r₂ = 1 : 2，又 r₁ + r₂ = L ⇒ <b>r₁ = L/3，r₂ = 2L/3</b>。<br>
+              因角速度 ω 相同，<b>v₁ : v₂ = r₁ : r₂ = 1 : 2</b>。</p>
+            </div>
+            <ul class="check">
+              <li>双星公式里把引力距离写成轨道半径 r₁ → <em>万有引力距离永远是两星总间距 L = r₁ + r₂</em></li>
+              <li>误认为两颗双星周期不同 → <em>双星连线始终过质心，ω、T 必定相同</em></li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>✨ 实时星体参数</h3>
+            <div class="kv">
+              <span>当前模型</span><b id="st-mode">双星系统</b>
+              <span>质量比 m₁/m₂</span><b id="st-ratio">2.0</b>
+              <span>半径比 r₁/r₂</span><b id="st-rr">0.50</b>
+              <span>线速度比 v₁/v₂</span><b id="st-vr">0.50</b>
+            </div>
+            <div class="status" id="st-status">绕共同质心 O 稳定旋转</div>
+          </div>
+          <div class="sticky sticky2">
+            <h3>🌍 赤道瓦解监测</h3>
+            <div class="kv">
+              <span>ω / ω_max</span><b id="st-sw">0.70</b>
+              <span>支持力占比</span><b id="st-sn">51%</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const state = { mode: 'binary', ratio: 2, spin: 0.7, ang: 0, play: true, showLbl: true };
+
+function showToast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const lblRenderer = new CSS2DRenderer();
+lblRenderer.domElement.className = 'labels';
+stage.appendChild(lblRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0d1a30');
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+camera.position.set(0, 6.2, 5.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+scene.add(new THREE.AmbientLight('#a5c4ff', 0.75));
+const dl = new THREE.DirectionalLight('#fff6db', 1.35);
+dl.position.set(6, 9, 5);
+scene.add(dl);
+
+const star1 = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 24), new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#b45309' }));
+const star2 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 24), new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0369a1' }));
+const star3 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 24, 24), new THREE.MeshStandardMaterial({ color: '#a855f7', emissive: '#6b21a8' }));
+const com = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), new THREE.MeshBasicMaterial({ color: '#e11d48' }));
+const planet = new THREE.Mesh(new THREE.SphereGeometry(1.5, 32, 32), new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.6 }));
+const eqBlock = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.26), new THREE.MeshStandardMaterial({ color: '#fbbf24' }));
+scene.add(star1, star2, star3, com, planet, eqBlock);
+let eqFace = null;
+if (window.NB_ASSETS) {
+  const skyTex = window.NB_ASSETS.tex(THREE, 'TEX-SPACE-STAR', { wrap: 'clamp' });
+  const spaceSky = new THREE.Mesh(
+    new THREE.SphereGeometry(40, 32, 20),
+    new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false })
+  );
+  scene.add(spaceSky);
+  const tGold = window.NB_ASSETS.applyTex(THREE, star1, 'TEX-STAR-SUN-GOLD', { wrap: 'clamp', tint: '#ffffff', roughness: 0.45 });
+  star1.material.emissive.set('#ffd166'); star1.material.emissiveMap = tGold; star1.material.emissiveIntensity = 0.72;
+  const tBlue = window.NB_ASSETS.applyTex(THREE, star2, 'TEX-STAR-SUN-BLUE', { wrap: 'clamp', tint: '#ffffff', roughness: 0.45 });
+  star2.material.emissive.set('#7dd3fc'); star2.material.emissiveMap = tBlue; star2.material.emissiveIntensity = 0.72;
+  const tGold3 = window.NB_ASSETS.applyTex(THREE, star3, 'TEX-STAR-SUN-GOLD', { wrap: 'clamp', tint: '#f5d0fe', roughness: 0.45 });
+  star3.material.emissive.set('#e879f9'); star3.material.emissiveMap = tGold3; star3.material.emissiveIntensity = 0.58;
+  window.NB_ASSETS.applyTex(THREE, planet, 'TEX-PLANET-EARTH', { wrap: 'clamp', tint: '#ffffff', roughness: 0.65 });
+  window.NB_ASSETS.applyTex(THREE, eqBlock, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#fde68a', roughness: 0.55 });
+}
+eqFace = window.NB_SPRITES?.attachFace(THREE, eqBlock, 'blk-orange', 'calm', { size: 0.28, offset: [0, 0.22, 0], billboard: true });
+
+function makeLabel(t, cls = 'plabel') { const d = document.createElement('div'); d.className = cls; d.textContent = t; const o = new CSS2DObject(d); scene.add(o); return o; }
+const l1 = makeLabel('m₁', 'plabel p-gold');
+const l2 = makeLabel('m₂', 'plabel');
+const l3 = makeLabel('m₃', 'plabel p-aux');
+const lCom = makeLabel('质心 O', 'plabel p-red');
+
+function syncUI() {
+  $('outRatio').textContent = state.ratio.toFixed(1);
+  $('outSpin').textContent = state.spin.toFixed(2) + ' ωₘ';
+  const rRatio = (1 / state.ratio).toFixed(2);
+  $('st-ratio').textContent = state.ratio.toFixed(1);
+  $('st-rr').textContent = rRatio;
+  $('st-vr').textContent = rRatio;
+  $('st-sw').textContent = state.spin.toFixed(2);
+  const nPct = Math.max(0, 1 - state.spin * state.spin) * 100;
+  $('st-sn').textContent = nPct.toFixed(0) + '%';
+  $('st-mode').textContent = { binary: '双星系统', tri_eq: '等边三星', tri_line: '共线三星', spin: '赤道瓦解' }[state.mode];
+  $('tip-bin').innerHTML = `当前 <i>m₁ : m₂</i> = <b>${state.ratio.toFixed(1)} : 1</b> ⇒ <i>r₁ : r₂ = v₁ : v₂</i> = <b>1 : ${state.ratio.toFixed(1)}</b>`;
+}
+
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+  state.mode = b.dataset.preset;
+  document.querySelectorAll('.pbtn').forEach(x => x.classList.toggle('active', x === b));
+  if (state.mode === 'binary') showToast('双星：共角速度绕质心旋转，大质量靠质心更近！');
+  if (state.mode === 'tri_eq') showToast('等边三角形三星：r = L/√3，ω = √(3Gm/L³)');
+  if (state.mode === 'tri_line') showToast('共线三星：中间星静止，外侧两星对称绕行');
+  if (state.mode === 'spin') showToast('赤道自转：ω ≥ ω_max 时支持力 N 归零，物体飘起！');
+  syncUI();
+}));
+$('slRatio').addEventListener('input', e => { state.ratio = +e.target.value; syncUI(); });
+$('slSpin').addEventListener('input', e => { state.spin = +e.target.value; syncUI(); });
+$('btnPlay').addEventListener('click', () => { state.play = !state.play; $('btnPlay').textContent = state.play ? '⏸ 暂停' : '▶ 播放'; });
+$('btnLbl').addEventListener('click', e => { state.showLbl = !state.showLbl; e.target.classList.toggle('on', state.showLbl); });
+$('btnCam').addEventListener('click', () => { camera.position.set(0, 6.2, 5.2); controls.target.set(0, 0, 0); });
+
+const binding = $('binding');
+for (let i = 0; i < 42; i++) binding.appendChild(Object.assign(document.createElement('div'), { className: 'ring' }));
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  renderer.setSize(r.width, r.height); lblRenderer.setSize(r.width, r.height);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+let last = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const speed = state.mode === 'spin' ? state.spin * 1.4 : 0.9;
+  if (state.play) state.ang += dt * speed;
+
+  const isSpin = state.mode === 'spin';
+  planet.visible = isSpin; eqBlock.visible = isSpin;
+  star1.visible = !isSpin; star2.visible = !isSpin; com.visible = !isSpin;
+  star3.visible = state.mode === 'tri_eq' || state.mode === 'tri_line';
+  l1.visible = !isSpin && state.showLbl; l2.visible = !isSpin && state.showLbl;
+  l3.visible = star3.visible && state.showLbl; lCom.visible = !isSpin && state.showLbl;
+
+  if (state.mode === 'binary') {
+    const L = 3.4, r1 = L / (1 + state.ratio), r2 = L - r1;
+    star1.position.set(r1 * Math.cos(state.ang), 0, r1 * Math.sin(state.ang));
+    star2.position.set(-r2 * Math.cos(state.ang), 0, -r2 * Math.sin(state.ang));
+    star1.scale.setScalar(Math.min(1.18, 0.85 + state.ratio * 0.07));
+    star2.scale.setScalar(0.95);
+    l1.position.copy(star1.position).add(new THREE.Vector3(0, 0.6, 0));
+    l2.position.copy(star2.position).add(new THREE.Vector3(0, 0.5, 0));
+    lCom.position.set(0, 0.35, 0);
+    $('readout').innerHTML = `双星间距 <b>L = r₁ + r₂</b> ｜ 质量比 <b>${state.ratio.toFixed(1)} : 1</b><br>轨道半径 <b>r₁/r₂ = 1/${state.ratio.toFixed(1)}</b> ｜ 角速度相同`;
+    $('st-status').textContent = '绕共同质心 O 稳定旋转';
+  } else if (state.mode === 'tri_eq') {
+    const R = 1.9;
+    [star1, star2, star3].forEach((s, i) => {
+      const a = state.ang + i * Math.PI * 2 / 3;
+      s.position.set(R * Math.cos(a), 0, R * Math.sin(a));
+      s.scale.setScalar(0.9);
+    });
+    l1.position.copy(star1.position).add(new THREE.Vector3(0, 0.5, 0));
+    l2.position.copy(star2.position).add(new THREE.Vector3(0, 0.5, 0));
+    l3.position.copy(star3.position).add(new THREE.Vector3(0, 0.5, 0));
+    lCom.position.set(0, 0.35, 0);
+    $('readout').innerHTML = `等边三星：轨道半径 <b>r = L/√3</b><br>角速度 <b>ω = √(3Gm/L³)</b>`;
+    $('st-status').textContent = '三星互为 120° 绕中心旋转';
+  } else if (state.mode === 'tri_line') {
+    const L = 2.0;
+    star1.position.set(0, 0, 0); star1.scale.setScalar(0.9);
+    star2.position.set(L * Math.cos(state.ang), 0, L * Math.sin(state.ang)); star2.scale.setScalar(0.9);
+    star3.position.set(-L * Math.cos(state.ang), 0, -L * Math.sin(state.ang)); star3.scale.setScalar(0.9);
+    l1.position.set(0, 0.55, 0);
+    l2.position.copy(star2.position).add(new THREE.Vector3(0, 0.5, 0));
+    l3.position.copy(star3.position).add(new THREE.Vector3(0, 0.5, 0));
+    lCom.position.set(0, -0.45, 0);
+    $('readout').innerHTML = `共线三星：中央星静止<br>外侧星 <b>ω = √(5Gm / 4L³)</b>`;
+    $('st-status').textContent = '外侧两星对称绕中央星旋转';
+  } else {
+    planet.rotation.y = state.ang;
+    const R0 = 1.63;
+    const wMax = 1.4;
+    const GM = wMax * wMax * R0 * R0 * R0;
+    if (state.spin <= 1.001) {
+      state.eqEsc = null;
+      eqBlock.position.set(R0 * Math.cos(state.ang), 0, R0 * Math.sin(state.ang));
+      eqBlock.rotation.y = -state.ang;
+    } else {
+      // 超临界 ω > ω_max：赤道物体沿切线方向做真实离心惯性+万有引力抛离！
+      if (!state.eqEsc) {
+        const w = state.spin * wMax;
+        const c = Math.cos(state.ang), s = Math.sin(state.ang);
+        state.eqEsc = { x: R0 * c, z: R0 * s, vx: -R0 * w * s, vz: R0 * w * c };
+      }
+      if (state.play) {
+        const sub = 4, h = dt / sub;
+        for (let i = 0; i < sub; i++) {
+          const r = Math.hypot(state.eqEsc.x, state.eqEsc.z);
+          const a = -GM / (r * r * r);
+          state.eqEsc.vx += a * state.eqEsc.x * h;
+          state.eqEsc.vz += a * state.eqEsc.z * h;
+          state.eqEsc.x += state.eqEsc.vx * h;
+          state.eqEsc.z += state.eqEsc.vz * h;
+        }
+        if (Math.hypot(state.eqEsc.x, state.eqEsc.z) > 4.4) state.eqEsc = null;
+      }
+      if (state.eqEsc) {
+        eqBlock.position.set(state.eqEsc.x, 0, state.eqEsc.z);
+        eqBlock.rotation.y += dt * 2.2;
+      }
+    }
+    eqFace?.setMood(state.spin >= 1 ? 'panic' : (state.spin > 0.75 ? 'sweat' : 'calm'));
+    const nPct = Math.max(0, 1 - state.spin * state.spin) * 100;
+    $('readout').innerHTML = `自转转速 <b>${state.spin.toFixed(2)} ω_max</b><br>赤道支持力占比 <b>${nPct.toFixed(0)}%</b> ${state.spin > 1 ? '（已沿切线甩飞!）' : (state.spin >= 1 ? '（临界失重 N=0!）' : '')}`;
+    $('st-status').textContent = state.spin > 1 ? 'N = 0！引力不足，沿切线离心抛离' : (state.spin >= 1 ? '临界自转：N 恰好为 0！' : '重力大于向心力需求');
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  lblRenderer.render(scene, camera);
+}
+
+syncUI();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

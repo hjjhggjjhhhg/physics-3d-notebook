@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>闭合电路动态分析与输出功率 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#1e88e5; --c3:#16a34a; --c4:#ff7a1a; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#d6ebf8;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.6px;line-height:1.55;min-width:255px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.5px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.9);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;
+  font-size:15px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:80%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.82);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px}
+.sl{display:grid;grid-template-columns:80px 1fr 56px;align-items:center;gap:6px;font-size:12.8px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 12.6px var(--hand);border:none;border-radius:9px;padding:5px 10px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.mode-on{background:linear-gradient(135deg,#0284c7,#2563eb)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:26px 24px 90px 58px;font-size:16px;line-height:1.68}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:26px;letter-spacing:1px;color:#1a2233}
+.head h1 span{font-size:14px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:24px}
+h2{font-size:20px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.68);font-size:16.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.68);font-size:14.5px}
+svg.fig{display:block;width:100%;max-width:445px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.8px var(--hand);color:var(--ink);background:rgba(255,255,255,.84);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.8px;background:rgba(255,255,255,.68)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.52)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 13px 11px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.6px;background:rgba(255,255,255,.72);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '动态分析与串反并同', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '输出功率极值 R=r', sections: ['s3'] },
+  { title: '含容电路与速查表', sections: ['s4'], foldTables: true },
+  { title: '例题与易错', sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">闭合电路动态分析与功率<small>3D 电路板 · 滑变 / 灯泡 / 含容</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c4)"></i>干路电流 I</span>
+          <span><i style="background:var(--c3)"></i>外电阻 R</span>
+          <span><i style="background:var(--aux)"></i>电容 C</span>
+        </div>
+        <div class="readout">
+          干路电流 I = <b id="r-i">3.00</b> A ｜ 路端电压 U = <b id="r-u">6.00</b> V<br>
+          输出功率 P<sub>出</sub> = <b id="r-p">18.00</b> W ｜ 效率 η = <b id="r-eta">50.0%</b><br>
+          <span class="muted">电源 E，内阻 r；滑动变阻器 R 与电容 C 并联接入外电路</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="top">🗺️ 俯视</button>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="pmax">① R=r 最大功率</button>
+        <button class="pbtn" data-preset="p1">② 等功率 R₁=1Ω</button>
+        <button class="pbtn" data-preset="p4">③ 等功率 R₂=4Ω</button>
+        <button class="pbtn" data-preset="open">④ 断开开关 S</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">电动势 <b>E</b></span>
+          <input type="range" id="s-E" min="6" max="24" step="2" value="12" style="--c:#f43f5e"><output id="o-E">12 V</output></label>
+        <label class="sl"><span class="nm">内阻 <b>r</b></span>
+          <input type="range" id="s-r" min="1" max="5" step="0.5" value="2" style="--c:#fb923c"><output id="o-r">2.0 Ω</output></label>
+        <label class="sl"><span class="nm">外阻 <b>R</b></span>
+          <input type="range" id="s-R" min="0.5" max="12" step="0.5" value="2" style="--c:#22c55e"><output id="o-R">2.0 Ω</output></label>
+        <label class="sl"><span class="nm">电容 <b>C</b></span>
+          <input type="range" id="s-C" min="10" max="100" step="10" value="50" style="--c:#a855f7"><output id="o-C">50 μF</output></label>
+      </div>
+      <div class="btns">
+        <button class="btn mode-on" id="b-sw">🔌 开关 S：闭合</button>
+        <button class="btn primary" id="b-reset">↺ 回到 R=r 极值态</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>闭合电路动态分析与输出功率<span>必修第三册 · 恒定电路</span></h1>
+        <div class="date">No. 27<br>必修第三册</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>动态分析两把刷子：程序法 & 串反并同</h2>
+            <p>外电阻 <span class="m">R</span> 增大时，按“<span class="hl">局部 R↑ → 总电阻 R<sub>总</sub>↑ → 干路 I↓ → 路端 U=E−Ir↑</span>”顺推；速判可用<span class="circ">串反并同</span>：与变阻器串联的元件变化相反，并联的变化相同！</p>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 170"></svg>
+            <p class="cap">图1　含滑变 R、灯泡与并联电容 C 的闭合电路 3D 拓扑</p>
+            <button class="demo" data-preset="pmax">▶ 演示标准闭合状态</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>闭合电路核心公式</h2>
+            <div class="formula key">
+              <div class="row"><span class="m">I</span> = <span class="frac"><span>E</span><span>R + r</span></span>　　<span class="m">U</span><sub>端</sub> = <span class="m">E</span> − <span class="m">Ir</span>　　<span class="m">P</span><sub>出</sub> = <span class="frac"><span>E² R</span><span>(R + r)²</span></span>　　η = <span class="frac"><span>R</span><span>R + r</span></span></div>
+            </div>
+            <div class="tip" id="live-sub">👉 左边当前参数代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>电源输出功率极值与对称双解</h2>
+            <ul class="pen">
+              <li><b>最大输出功率</b>：当 <span class="circ">R = r</span> 时，<span class="hl">P<sub>max</sub> = E² / (4r)</span>，此时效率 η = <b>50%</b>（并非效率最高！外阻越大效率越高）。</li>
+              <li><b>对称双解律</b>：除峰值外，同一输出功率对应两个外阻 <span class="m">R</span>₁、<span class="m">R</span>₂，满足 <span class="circ">R₁ · R₂ = r²</span>！（如 r=2 Ω 时，R=1 Ω 与 R=4 Ω 输出功率完全相等！）</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 165"></svg>
+            <p class="cap">图2　P<sub>出</sub>–R 驼峰曲线：先增后减，R=r 达峰，左右双解满足 R₁R₂=r²</p>
+            <button class="demo" data-preset="p1">▶ 对比 R₁=1 Ω (16 W)</button>
+            <button class="demo" data-preset="p4">▶ 对比 R₂=4 Ω (16 W)</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>含容电路分析与串反并同表</h2>
+            <p>直流稳态下<span class="hl">电容器相当于断路</span>，其两极板电压等于所并联支路的电压（本电路中 <span class="m">U</span><sub>C</sub> = <span class="m">U</span><sub>端</sub>）；开关断开瞬间 <span class="m">U</span><sub>C</sub> 升至 <span class="m">E</span> 或经外阻放电，电荷变化量 <span class="circ">ΔQ = C|U₂ − U₁|</span>！</p>
+            <table class="cmp">
+              <tr><th>外阻 R 增大时</th><th>干路 I</th><th>路端 U / U<sub>C</sub></th><th>效率 η</th><th>输出功率 P<sub>出</sub></th></tr>
+              <tr><td>当 R &lt; r 区间</td><td>↓ 减小</td><td>↑ 增大</td><td>↑ 增大</td><td><b>↑ 增大</b>（趋近峰值）</td></tr>
+              <tr><td>当 R = r 瞬间</td><td>E/(2r)</td><td>E/2</td><td>50%</td><td><b>最大 E²/(4r)</b></td></tr>
+              <tr><td>当 R &gt; r 区间</td><td>↓ 减小</td><td>↑ 增大</td><td>↑ 增大</td><td><b>↓ 减小</b>（越过峰值）</td></tr>
+            </table>
+            <button class="demo" data-preset="open">▶ 演示断开开关 S（电容放电）</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1　电源电动势 E = 12 V，内阻 r = 2 Ω，外接滑动变阻器 R 并联电容 C = 50 μF。(1) R 为多大时电源输出功率最大？最大值及效率是多少？(2) R 从 1 Ω 调到 4 Ω 的过程中，输出功率与电容带电量 Q 如何变化？</p>
+              <p class="ans">解：(1) 当 <span class="hl">R = r = 2 Ω</span> 时输出功率最大：P<sub>max</sub> = E²/(4r) = 144 / 8 = <span class="hl">18 W</span>，效率 η = <span class="hl">50%</span>。<br>(2) 因 R₁·R₂ = 1×4 = 4 = r²，故 R=1 Ω 与 R=4 Ω 时 P<sub>出</sub> 均为 16 W，调节过程 P<sub>出</sub> <span class="hl">先增至 18 W 后减回 16 W</span>；路端电压从 4 V 升至 8 V，电容电量 Q = CU 从 200 μC <span class="hl">单调增至 400 μC</span>（充电 ΔQ = 200 μC）！</p>
+              <button class="demo" data-preset="pmax">▶ 一键代入左边验算</button>
+            </div>
+            <ul class="check">
+              <li>认为输出功率最大时电源效率也最高　<em>→ 错！R=r 时效率仅 50%；外阻 R 越大效率 η=R/(R+r) 越接近 100%！</em></li>
+              <li>误把 ΔU/ΔI 的绝对值当成外电阻 R　<em>→ U=E−Ir，故 |ΔU/ΔI| = r（内阻），而 U/I 才是外阻 R！</em></li>
+            </ul>
+            <p style="margin-top:10px" class="redpen">✔ 口诀：串反并同看干路，R 等于 r 功率顶；双解乘积等 r 方，含容稳态算并压。</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时电路与 P–R 曲线</h3>
+            <div class="kv">
+              <span>干路电流 I</span><b id="n-i">3.00 A</b>
+              <span>路端电压 U</span><b id="n-u">6.00 V</b>
+              <span>输出功率 P<sub>出</sub></span><b id="n-p">18.00 W</b>
+              <span>电容电量 Q<sub>C</sub></span><b id="n-qc">300 μC</b>
+            </div>
+            <div class="status" id="n-status">🎯 命中最大输出功率点 R = r！</div>
+            <svg id="fig-live" viewBox="0 0 250 116"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>🔋 功率与效率速查</h3>
+            <div class="kv">
+              <span>最大功率 P<sub>max</sub></span><b id="n-pmax">18.00 W</b>
+              <span>总功率 P<sub>总</sub></span><b id="n-ptot">36.00 W</b>
+              <span>电源效率 η</span><b id="n-eta">50.0%</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+/* ---------- 1. Three.js 3D 电路实验台 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  uniforms: { topColor: { value: new THREE.Color(0x63ace5) }, botColor: { value: new THREE.Color(0xeaf4fc) } },
+  vertexShader: 'varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 topColor, botColor; varying vec3 vPos; void main(){ float h = clamp((vPos.y+15.0)/75.0, 0.0, 1.0); gl_FragColor = vec4(mix(botColor, topColor, pow(h,0.75)), 1.0); }'
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(80, 20, 14), skyMat));
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 160);
+camera.position.set(0, 4.9, 7.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x99b8d0, 1.05));
+const sun = new THREE.DirectionalLight(0xfffdf5, 1.15);
+sun.position.set(5, 10, 6);
+sun.castShadow = true;
+scene.add(sun);
+
+// 浅绿实验面包板底盘
+const board = new THREE.Mesh(
+  new THREE.BoxGeometry(7.2, 0.22, 4.6),
+  new THREE.MeshStandardMaterial({ color: 0xe2efe8, roughness: 0.8 })
+);
+board.position.set(0, -0.11, 0);
+board.receiveShadow = true;
+scene.add(board);
+
+function mkLabel(html, cls = 'plabel') {
+  const el = document.createElement('div');
+  el.className = cls; el.innerHTML = html;
+  return { obj: new CSS2DObject(el), el };
+}
+
+// 1) 电源 + 内阻 r（左侧）
+const batt = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.72, 1.2), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 }));
+batt.position.set(-2.4, 0.36, 0);
+batt.castShadow = true;
+scene.add(batt);
+window.NB_ASSETS?.applyTex(THREE, board, 'TEX-PCB-BREAD', { repeat: [1, 1], tint: '#ffffff', roughness: 0.72 });
+if (window.NB_ASSETS?.makePropSprite) {
+  batt.material.visible = false;
+  batt.castShadow = false;
+  batt.add(window.NB_ASSETS.makePropSprite(THREE, 'PROP-CIRCUIT-BATTERY', { height: 1.28, anchorY: 'bottom', offset: [0, -0.36, 0] }));
+}
+const lblBatt = mkLabel('电源 E, r', 'plabel p-red');
+batt.add(lblBatt.obj); lblBatt.obj.position.set(0, 1.05, 0);
+
+// 2) 开关 S（前左下）
+const swBase = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.16, 0.45), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+swBase.position.set(-1.1, 0.08, 1.45);
+const swBlade = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.08), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6 }));
+swBlade.position.set(-1.1, 0.24, 1.45);
+scene.add(swBase, swBlade);
+const lblSw = mkLabel('开关 S', 'plabel p-gold');
+swBase.add(lblSw.obj); lblSw.obj.position.set(0, 0.45, 0);
+
+// 3) 滑动变阻器 R（中上）+ 可滑动铜滑片
+const rheoCoil = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 2.2, 20), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 }));
+rheoCoil.rotation.z = Math.PI / 2;
+rheoCoil.position.set(0.3, 0.34, -1.35);
+const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.38, 0.36), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.25 }));
+wiper.position.set(0.3, 0.52, -1.35);
+scene.add(rheoCoil, wiper);
+const lblR = mkLabel('滑变 R = 2.0 Ω', 'plabel');
+rheoCoil.add(lblR.obj); lblR.obj.position.set(0, 0.6, 0);
+
+// 4) 指示灯泡（右侧，亮度随输出功率 P出 变化！）
+const bulbBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.25, 16), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6 }));
+bulbBase.position.set(2.3, 0.14, 0);
+const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.8, transparent: true, opacity: 0.9, roughness: 0.15 });
+const bulbGlass = new THREE.Mesh(new THREE.SphereGeometry(0.38, 22, 18), bulbMat);
+bulbGlass.position.set(2.3, 0.56, 0);
+scene.add(bulbBase, bulbGlass);
+window.NB_ASSETS?.applyTex(THREE, swBase, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#cbd5e1', metalness: 0.45, roughness: 0.35 });
+window.NB_ASSETS?.applyTex(THREE, swBlade, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#fde68a', metalness: 0.55, roughness: 0.25 });
+window.NB_ASSETS?.applyTex(THREE, wiper, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#fde68a', metalness: 0.55, roughness: 0.25 });
+let bulbPropSp = null;
+if (window.NB_ASSETS?.makePropSprite) {
+  bulbBase.visible = false;
+  bulbGlass.material.visible = false;
+  bulbPropSp = window.NB_ASSETS.makePropSprite(THREE, 'PROP-CIRCUIT-BULB', { height: 1.38, anchorY: 'bottom', offset: [0, -0.56, 0] });
+  bulbGlass.add(bulbPropSp);
+}
+const lblBulb = mkLabel('P出 = 18.0 W', 'plabel p-gold');
+bulbGlass.add(lblBulb.obj); lblBulb.obj.position.set(0, 0.94, 0);
+
+// 5) 并联电容器 C（前中右）
+const capP1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 0.08), new THREE.MeshStandardMaterial({ color: 0x9333ea, metalness: 0.45 }));
+const capP2 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 0.08), new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.45 }));
+capP1.position.set(0.9, 0.35, 1.25);
+capP2.position.set(0.9, 0.35, 1.55);
+scene.add(capP1, capP2);
+window.NB_ASSETS?.applyTex(THREE, capP1, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#d8b4fe', metalness: 0.42, roughness: 0.3 });
+window.NB_ASSETS?.applyTex(THREE, capP2, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#93c5fd', metalness: 0.42, roughness: 0.3 });
+const lblCap = mkLabel('电容 C (U=6.0V)', 'plabel p-aux');
+capP1.add(lblCap.obj); lblCap.obj.position.set(0, 0.55, 0);
+
+// 主回路导线轨迹
+const loopPts = [
+  new THREE.Vector3(-2.4, 0.12, -1.35),
+  new THREE.Vector3(2.3, 0.12, -1.35),
+  new THREE.Vector3(2.3, 0.12, 1.45),
+  new THREE.Vector3(-2.4, 0.12, 1.45),
+  new THREE.Vector3(-2.4, 0.12, -1.35)
+];
+scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(loopPts), new THREE.LineBasicMaterial({ color: 0x334155 })));
+
+// 流动电流粒子珠（速度正比于干路电流 I）
+const beads = [];
+const beadGeo = new THREE.SphereGeometry(0.085, 12, 10);
+const beadMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0xc2410c, emissiveIntensity: 0.4 });
+const N_BEADS = 18;
+for (let i = 0; i < N_BEADS; i++) {
+  const m = new THREE.Mesh(beadGeo, beadMat);
+  scene.add(m);
+  beads.push({ mesh: m, s: i / N_BEADS });
+}
+
+function posOnLoop(u) {
+  // u in [0, 1) along rectangle perimeter (4.7 + 2.8 + 4.7 + 2.8 = 15.0)
+  const L1 = 4.7, L2 = 2.8, tot = 2 * (L1 + L2);
+  let d = ((u % 1) + 1) % 1 * tot;
+  if (d < L1) return new THREE.Vector3(-2.4 + d, 0.14, -1.35);
+  d -= L1;
+  if (d < L2) return new THREE.Vector3(2.3, 0.14, -1.35 + d);
+  d -= L2;
+  if (d < L1) return new THREE.Vector3(2.3 - d, 0.14, 1.45);
+  d -= L1;
+  return new THREE.Vector3(-2.4, 0.14, 1.45 - d);
+}
+
+/* ---------- 2. 物理状态与精确计算 ---------- */
+const state = {
+  E: 12,
+  r: 2.0,
+  R: 2.0,
+  C: 50, // uF
+  closed: true
+};
+
+function calcCircuit() {
+  const pMax = (state.E * state.E) / (4 * state.r);
+  if (!state.closed) {
+    return { I: 0, U: 0, Pout: 0, Ptot: 0, eta: 0, Qc: 0, pMax };
+  }
+  const I = state.E / (state.R + state.r);
+  const U = I * state.R;
+  const Pout = I * I * state.R;
+  const Ptot = state.E * I;
+  const eta = (state.R / (state.R + state.r)) * 100;
+  const Qc = state.C * U; // uF * V = uC
+  return { I, U, Pout, Ptot, eta, Qc, pMax };
+}
+
+function fmt(v, n = 2) { return Number(v).toFixed(n); }
+
+function updateScene() {
+  const c = calcCircuit();
+  // 滑片位置随 R (0.5..12) 平滑移动
+  const fracR = (state.R - 0.5) / 11.5;
+  wiper.position.x = -0.65 + fracR * 1.9;
+  swBlade.rotation.z = state.closed ? 0 : 0.72;
+
+  // 灯泡亮度正比于 Pout / pMax
+  const bright = c.pMax > 0 ? Math.min(1.3, c.Pout / c.pMax) : 0;
+  bulbMat.emissiveIntensity = state.closed ? 0.15 + bright * 1.45 : 0.02;
+  bulbMat.opacity = state.closed ? 0.85 : 0.45;
+  if (bulbPropSp) {
+    const dim = state.closed ? (0.58 + Math.min(1, bright) * 0.42) : 0.42;
+    bulbPropSp.material.color.setRGB(dim, dim * (state.closed ? 0.98 : 0.92), dim * (state.closed ? 0.92 : 0.96));
+    const sc = state.closed ? (0.94 + Math.min(1.15, bright) * 0.16) : 0.9;
+    const baseSz = bulbPropSp.userData.propSize || { w: 1.2, h: 1.42 };
+    bulbPropSp.scale.set(baseSz.w * sc, baseSz.h * sc, 1);
+  }
+
+  lblBatt.el.textContent = `电源 E=${state.E}V, r=${fmt(state.r, 1)}Ω`;
+  lblR.el.textContent = `滑变 R = ${fmt(state.R, 1)} Ω`;
+  lblBulb.el.textContent = state.closed ? `P出 = ${fmt(c.Pout, 1)} W` : '断路 (0 W)';
+  lblCap.el.textContent = `电容 C (Q=${fmt(c.Qc, 0)}μC)`;
+
+  $('r-i').textContent = fmt(c.I);
+  $('r-u').textContent = fmt(c.U);
+  $('r-p').textContent = fmt(c.Pout);
+  $('r-eta').textContent = `${fmt(c.eta, 1)}%`;
+
+  $('n-i').textContent = `${fmt(c.I)} A`;
+  $('n-u').textContent = `${fmt(c.U)} V`;
+  $('n-p').textContent = `${fmt(c.Pout)} W`;
+  $('n-qc').textContent = `${fmt(c.Qc, 0)} μC`;
+  $('n-pmax').textContent = `${fmt(c.pMax)} W`;
+  $('n-ptot').textContent = `${fmt(c.Ptot)} W`;
+  $('n-eta').textContent = `${fmt(c.eta, 1)}%`;
+
+  let st = '⚡ 正常运行';
+  if (!state.closed) st = '✂️ 开关 S 断开：干路 I=0，电容放电完毕';
+  else if (Math.abs(state.R - state.r) < 0.05) st = '🎯 命中最大输出功率点 R = r（η = 50%）！';
+  else if (state.R < state.r) st = '📈 R < r 区间：增大 R 会让输出功率 P出 上升';
+  else st = '📉 R > r 区间：增大 R 会让 P出 下降，但效率 η 升高';
+  $('n-status').textContent = st;
+
+  $('live-sub').innerHTML = `👉 当前代入：E=<b>${state.E} V</b>, r=<b>${fmt(state.r, 1)} Ω</b>, R=<b>${fmt(state.R, 1)} Ω</b> ⇒ I=<b>${fmt(c.I)} A</b>, U=<b>${fmt(c.U)} V</b>, P<sub>出</sub>=<b>${fmt(c.Pout)} W</b>（峰值 ${fmt(c.pMax)} W）。`;
+
+  drawLiveCurve(c);
+}
+
+/* ---------- 3. rough.js 手绘教学图与 P-R 实时曲线 ---------- */
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 0.9, bowing: 0.7, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.7;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    rect(x, y, w, h, o = {}) {
+      if (rc) return add(rc.rectangle(x, y, w, h, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('rect', { x, y, width: w, height: h, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 7, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.4 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    path(d, o = {}) { return plain('path', { d, fill: 'none', stroke: o.c || '#16a34a', 'stroke-width': o.w || 2.1 }); },
+    text(x, y, s, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 12, 'font-family': 'LXGW WenKai,Kaiti SC,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.textContent = s; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawStatic() {
+  const p1 = pen($('fig-1'), 11); p1.clear();
+  // 电路方框
+  p1.rect(68, 30, 290, 106, { c: '#334155', w: 1.8 });
+  p1.line(54, 76, 82, 76, { c: '#e11d48', w: 3 }); p1.line(60, 88, 76, 88, { c: '#2563eb', w: 3.6 });
+  p1.text(28, 86, 'E, r', { c: '#e11d48', b: true });
+  p1.rect(170, 18, 86, 24, { c: '#16a34a', fill: '#dcfce7' }); p1.text(213, 35, '滑变 R', { a: 'middle', c: '#15803d', b: true });
+  // 并联电容支路
+  p1.line(180, 136, 180, 86, { c: '#9333ea', w: 1.6 }); p1.line(250, 136, 250, 86, { c: '#9333ea', w: 1.6 });
+  p1.line(180, 86, 206, 86, { c: '#9333ea', w: 1.6 }); p1.line(224, 86, 250, 86, { c: '#9333ea', w: 1.6 });
+  p1.line(206, 72, 206, 100, { c: '#9333ea', w: 3 }); p1.line(224, 72, 224, 100, { c: '#9333ea', w: 3 });
+  p1.text(215, 65, '电容 C（稳态断路）', { a: 'middle', c: '#9333ea', b: true, s: 11.5 });
+  p1.text(215, 155, '程序法：R↑ → R总↑ → I↓ → U端↑ → UC↑', { a: 'middle', c: '#1f3a6e', b: true });
+
+  const p2 = pen($('fig-2'), 21); p2.clear();
+  p2.arrow(36, 136, 404, 136, { c: '#1f3a6e', w: 1.5 });
+  p2.arrow(46, 146, 46, 18, { c: '#1f3a6e', w: 1.5 });
+  p2.text(56, 28, 'P出', { c: '#1f3a6e', b: true }); p2.text(398, 152, 'R', { c: '#1f3a6e', b: true });
+  // 驼峰曲线
+  let d = '';
+  for (let i = 0; i <= 60; i++) {
+    const R = i * 0.2;
+    const pVal = (144 * R) / ((R + 2) * (R + 2)); // max 18 at R=2
+    const x = 46 + (R / 12) * 340;
+    const y = 136 - (pVal / 20) * 108;
+    d += (i === 0 ? 'M' : ' L') + `${x.toFixed(1)},${y.toFixed(1)}`;
+  }
+  p2.path(d, { c: '#e11d48', w: 2.5 });
+  const xPeak = 46 + (2 / 12) * 340, yPeak = 136 - (18 / 20) * 108;
+  p2.line(xPeak, 136, xPeak, yPeak, { c: '#d97706', w: 1.4, dash: true });
+  p2.circle(xPeak, yPeak, 4.2, { c: '#e11d48', fill: '#e11d48' });
+  p2.text(xPeak + 8, yPeak - 4, '峰值 R=r, Pmax=E²/4r', { c: '#d6336c', b: true });
+  // 双解虚线 R1=1, R2=4
+  const y16 = 136 - (16 / 20) * 108;
+  p2.line(46 + (1 / 12) * 340, y16, 46 + (4 / 12) * 340, y16, { c: '#0284c7', w: 1.5, dash: true });
+  p2.text(185, y16 + 16, '对称双解：R₁·R₂ = r²', { c: '#0284c7', b: true });
+}
+
+function drawLiveCurve(c) {
+  const p = pen($('fig-live'), 5); p.clear();
+  const ox = 20, oy = 96, W = 216, H = 76;
+  p.arrow(ox - 4, oy, ox + W + 4, oy, { c: '#475569', w: 1.2, h: 5 });
+  p.arrow(ox, oy + 4, ox, oy - H - 6, { c: '#475569', w: 1.2, h: 5 });
+  p.text(ox + 6, oy - H, 'P出(R)', { s: 10.5, c: '#1f3a6e', b: true });
+  p.text(ox + W, oy + 12, 'R (Ω)', { a: 'end', s: 10, c: '#475569' });
+
+  const rMax = 12;
+  let d = '';
+  for (let i = 0; i <= 48; i++) {
+    const R = (i / 48) * rMax;
+    const pVal = (state.E * state.E * R) / ((R + state.r) ** 2);
+    const sx = ox + (R / rMax) * W;
+    const sy = oy - (pVal / Math.max(0.1, c.pMax)) * (H - 8);
+    d += (i === 0 ? 'M' : ' L') + `${sx.toFixed(1)},${sy.toFixed(1)}`;
+  }
+  p.path(d, { c: '#e11d48', w: 2 });
+
+  // R = r 峰值线
+  const px = ox + Math.min(1, state.r / rMax) * W;
+  p.line(px, oy, px, oy - (H - 8), { c: '#d97706', w: 1.1, dash: true });
+  p.text(px + 3, oy - H + 12, 'R=r', { s: 9.5, c: '#b45309', b: true });
+
+  // 当前工作点
+  if (state.closed) {
+    const cx = ox + Math.min(1, state.R / rMax) * W;
+    const cy = oy - (c.Pout / Math.max(0.1, c.pMax)) * (H - 8);
+    p.circle(cx, cy, 4.2, { c: '#16a34a', fill: '#16a34a' });
+  }
+}
+
+/* ---------- 4. 预设与事件 ---------- */
+function showToast(msg) {
+  const t = $('toast'); t.innerHTML = msg; t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), 2300);
+}
+function syncSliders() {
+  $('s-E').value = state.E; $('o-E').textContent = `${state.E} V`;
+  $('s-r').value = state.r; $('o-r').textContent = `${fmt(state.r, 1)} Ω`;
+  $('s-R').value = state.R; $('o-R').textContent = `${fmt(state.R, 1)} Ω`;
+  $('s-C').value = state.C; $('o-C').textContent = `${state.C} μF`;
+  $('b-sw').textContent = state.closed ? '🔌 开关 S：闭合' : '✂️ 开关 S：断开';
+  $('b-sw').classList.toggle('mode-on', state.closed);
+}
+
+function applyPreset(name, flash = false) {
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  if (name === 'pmax') {
+    Object.assign(state, { E: 12, r: 2.0, R: 2.0, C: 50, closed: true });
+    showToast('🎯 R = r = 2 Ω：灯泡最亮，输出功率达峰值 18.0 W，效率 50%！');
+  } else if (name === 'p1') {
+    Object.assign(state, { E: 12, r: 2.0, R: 1.0, C: 50, closed: true });
+    showToast('⚡ R₁ = 1 Ω：P出 = 16.0 W，效率 33.3%，Q = 200 μC');
+  } else if (name === 'p4') {
+    Object.assign(state, { E: 12, r: 2.0, R: 4.0, C: 50, closed: true });
+    showToast('⚡ R₂ = 4 Ω（R₁R₂=r²）：P出 同为 16.0 W，但效率升至 66.7%，Q 升至 400 μC！');
+  } else if (name === 'open') {
+    Object.assign(state, { E: 12, r: 2.0, R: 2.0, C: 50, closed: false });
+    showToast('✂️ 开关 S 断开：电路断路，灯泡熄灭，电容经外阻放电至 0！');
+  }
+  syncSliders();
+  updateScene();
+  if (flash) { stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 450); }
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+$('s-E').addEventListener('input', e => { state.E = +e.target.value; syncSliders(); updateScene(); });
+$('s-r').addEventListener('input', e => { state.r = +e.target.value; syncSliders(); updateScene(); });
+$('s-R').addEventListener('input', e => { state.R = +e.target.value; syncSliders(); updateScene(); });
+$('s-C').addEventListener('input', e => { state.C = +e.target.value; syncSliders(); updateScene(); });
+$('b-sw').addEventListener('click', () => { state.closed = !state.closed; syncSliders(); updateScene(); });
+$('b-reset').addEventListener('click', () => applyPreset('pmax'));
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    controls.enableDamping = false;
+    if (btn.dataset.view === 'persp') camera.position.set(0, 4.9, 7.6);
+    else camera.position.set(0, 6.8, 0.01);
+    controls.target.set(0, 0, 0);
+    controls.update();
+    controls.enableDamping = true;
+  });
+});
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStatic();
+applyPreset('pmax');
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.03, (now - lastT) / 1000);
+  lastT = now;
+
+  const c = calcCircuit();
+  const speed = state.closed ? Math.min(0.45, c.I * 0.045) : 0;
+  beads.forEach(b => {
+    b.s = (b.s + speed * dt) % 1;
+    b.mesh.visible = state.closed;
+    b.mesh.position.copy(posOnLoop(b.s));
+  });
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); updateScene(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

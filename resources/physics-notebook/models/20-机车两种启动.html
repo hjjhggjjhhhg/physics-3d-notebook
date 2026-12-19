@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机车两种启动 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cfe8f7}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);border:2px solid currentColor;white-space:nowrap}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.74);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.82;margin-left:6px;font-weight:400}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.6px;line-height:1.56;min-width:252px}
+.readout b{font-family:ui-monospace,Menlo,monospace;color:#ffe08a}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 12px;cursor:pointer;background:rgba(255,255,255,.88);color:#123}
+.chip.on{background:#ffd54a}
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;font-size:15px;font-weight:700;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);border-radius:15px;padding:9px 13px 10px;color:#eef4ff}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;cursor:pointer;background:rgba(255,255,255,.1);color:#e2eeff;white-space:nowrap}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}
+.sl{display:grid;grid-template-columns:80px 1fr 66px;align-items:center;gap:6px;font-size:12.6px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 13px var(--hand);border:none;border-radius:9px;padding:5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16.5px;line-height:1.72}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:28px;letter-spacing:1.5px;color:#1a2233}
+.head h1 span{font-size:14px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13.5px;color:#556;text-align:right;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:26px}
+h2{font-size:20.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border:2px solid #1a2233;border-radius:50%;font-size:14px;margin-right:7px;vertical-align:2px;background:#fff}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.8deg);font-weight:700}
+.formula{margin:9px 0 9px 4px;padding:7px 14px;display:inline-block;background:rgba(255,255,255,.64);font-size:16.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:8px 0;padding:7px 12px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.65);font-size:14.5px}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:6px 0 4px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 6px}
+.demo{font:700 14px var(--hand);color:var(--ink);background:rgba(255,255,255,.82);cursor:pointer;margin:5px 6px 2px 0;border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 11px}
+.demo:hover{background:#ffe680}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:18px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px;background:rgba(255,255,255,.65)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:20px 13px 11px;transform:rotate(1deg);box-shadow:0 10px 18px -8px rgba(0,0,0,.32);font-size:14.2px;line-height:1.5}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.4px;text-align:right;white-space:nowrap}
+.status{margin-top:7px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.5px;background:rgba(255,255,255,.7);border:1.5px dashed #a08c2a}
+.sticky2{margin-top:18px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '恒功率 vs 恒加速', sections: ['s1'], foldTables: true },
+  { title: '动态 v-t 曲线', sections: ['s2'] },
+  { title: '位移与能量计算', sections: ['s3'] },
+  { title: '例题与易错', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl"><div class="hud-card">
+      <div class="hud-title">机车两种启动<small>恒定功率 P · 恒定加速度 a</small></div>
+      <div class="readout" id="readout"></div>
+    </div></div>
+    <div class="hud tr"><button class="chip on" id="btnLbl">矢量标签 ✓</button></div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="both">① 双车同台对比</button>
+        <button class="pbtn" data-preset="constP">② 恒功率启动 (a↓)</button>
+        <button class="pbtn" data-preset="constA">③ 恒加速启动 (两阶段)</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span>额定功率 P</span><input id="slP" type="range" min="40" max="120" step="5" value="80" style="--c:#ff7a1a"><output id="outP"></output></label>
+        <label class="sl"><span>阻力 f</span><input id="slF" type="range" min="2" max="6" step="0.5" value="4" style="--c:#e11d48"><output id="outF"></output></label>
+        <label class="sl"><span>质量 m</span><input id="slM" type="range" min="1" max="4" step="0.5" value="2" style="--c:#1e88e5"><output id="outM"></output></label>
+        <label class="sl"><span>匀加 a₀</span><input id="slA" type="range" min="1" max="5" step="0.5" value="2" style="--c:#16a34a"><output id="outA"></output></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="btnPlay">⏸ 暂停</button>
+        <button class="btn" id="btnReset">↺ 重置发车</button>
+        <button class="btn" id="btnCam">🎥 复位视角</button>
+        <span style="margin-left:auto;font-size:12px;opacity:.82">P = Fv · 最大速度 vₘ = P / f</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <aside id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>机车两种启动 <span>必修第二册 · 功与功率</span></h1>
+        <div class="date">No. 20<br>必修第二册</div>
+      </div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>核心公式 P = Fv 与两类启动对比</h2>
+            <table class="cmp">
+              <tr><th>项目</th><th>恒定功率启动（橙车）</th><th>恒定加速度启动（绿车）</th></tr>
+              <tr><td>过程特征</td><td><i>v</i>↑ → <i>F</i>=<i>P/v</i>↓ → <i>a</i>↓，直至 <i>a=0</i></td><td>先匀加（<i>P</i>↑至<i>P<sub>额</sub></i>），再变加（<i>a</i>↓至0）</td></tr>
+              <tr><td>匀加末速 v₁</td><td>无</td><td><b>v₁ = P / (f + ma₀)</b></td></tr>
+              <tr><td>最终最大速度</td><td><b>vₘ = P / f</b></td><td><b>vₘ = P / f</b>（与启动方式无关！）</td></tr>
+            </table>
+            <p><span class="redpen">口诀：额定功率定终速，匀加末速看总力，达到最大 F = f。</span></p>
+            <button class="demo" data-preset="both">▶ 双车同台对比</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>动态 v–t 曲线与加速度变化</h2>
+            <svg class="fig" id="fig-vt" viewBox="0 0 430 175"></svg>
+            <p class="cap">✎ 实时曲线：橙线为恒功率（斜率逐渐减小），绿线为恒加速（前段斜率恒定，过 t₁ 后转折变缓）。</p>
+            <div class="tip" id="tip-vt"></div>
+            <button class="demo" data-preset="constA">▶ 重点看 t₁ 转折点</button>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>变加速位移必用动能定理</h2>
+            <p>恒功率阶段或匀加速后的变加速阶段，<b>加速度不恒定</b>，不能用运动学公式，必须列动能定理：</p>
+            <div class="formula key">
+              <div class="row"><b>P·t − f·s = ½mv₂² − ½mv₁²</b> &nbsp;⇒&nbsp; s = [Pt − ½m(v₂²−v₁²)] / f</div>
+            </div>
+            <button class="demo" data-preset="constP">▶ 演示恒功率变加速过程</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>典型例题 &amp; 高频易错</h2>
+            <div class="ex">
+              <p class="q">例：机车质量 m = 2 t，额定功率 P = 80 kW，阻力 f = 4 kN，以 a₀ = 2 m/s² 匀加启动。求匀加结束速度 v₁、时间 t₁ 及最大速度 vₘ。</p>
+              <p class="ans">解：牵引力 F = f + ma₀ = 4 + 2×2 = 8 kN；<br>
+              v₁ = P / F = 80 / 8 = <b>10 m/s</b>；t₁ = v₁ / a₀ = <b>5 s</b>；<br>
+              最大速度 vₘ = P / f = 80 / 4 = <b>20 m/s</b>。</p>
+            </div>
+            <ul class="check">
+              <li>误认为匀加速结束时速度就达到最大 → <em>t₁ 时刻只达到额定功率，此后 F &gt; f 仍在加速</em></li>
+              <li>误用 v = at 求恒功率阶段位移 → <em>恒功率变加速只能用动能定理 Pt − fs = ΔEₖ</em></li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>🚗 实时遥测</h3>
+            <div class="kv">
+              <span>时间 t</span><b id="st-t">0.0 s</b>
+              <span>恒功率车 v</span><b id="st-vp">0.0 m/s</b>
+              <span>恒加速车 v</span><b id="st-va">0.0 m/s</b>
+              <span>最大速度 vₘ</span><b id="st-vm">20.0 m/s</b>
+            </div>
+            <div class="status" id="st-status">发车启动中…</div>
+          </div>
+          <div class="sticky sticky2">
+            <h3>⚡ 临界节点</h3>
+            <div class="kv">
+              <span>匀加末速 v₁</span><b id="st-v1">10.0 m/s</b>
+              <span>转折时间 t₁</span><b id="st-t1">5.0 s</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const state = { P: 80, f: 4, m: 2, a0: 2, mode: 'both', t: 0, play: true, showLbl: true,
+  carP: { x: 0, v: 0, F: 0, a: 0 }, carA: { x: 0, v: 0, F: 0, a: 0 }, histP: [], histA: [] };
+
+function showToast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const lblRenderer = new CSS2DRenderer();
+lblRenderer.domElement.className = 'labels';
+stage.appendChild(lblRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#cfe8f7');
+scene.fog = new THREE.Fog('#cfe8f7', 38, 120);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 220);
+camera.position.set(0.6, 5.4, 12.5);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(1.0, 0.6, 0);
+
+scene.add(new THREE.HemisphereLight('#ffffff', '#8fb3cf', 1.05));
+const dl = new THREE.DirectionalLight('#fff8eb', 1.2);
+dl.position.set(8, 14, 10);
+scene.add(dl);
+
+// 地面与双轨路基（修复原先误对 scene.add(...) 链式调用 .position 导致整个场景偏移 120 的 bug）
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(420, 80),
+  new THREE.MeshStandardMaterial({ color: '#dbeafe', roughness: 0.96 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.set(160, -0.02, 0);
+scene.add(ground);
+
+const road = new THREE.Mesh(
+  new THREE.PlaneGeometry(400, 6.4),
+  new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.92 })
+);
+road.rotation.x = -Math.PI / 2;
+road.position.set(160, 0, 0);
+scene.add(road);
+
+const grid = new THREE.GridHelper(360, 72, '#94a3b8', '#c3d3e6');
+grid.position.set(160, 0.005, 0);
+scene.add(grid);
+
+// 双车道铁轨、中线与 50m 里程标牌
+const railMat = new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.65, roughness: 0.35 });
+const tieMat = new THREE.MeshStandardMaterial({ color: '#78716c', roughness: 0.9 });
+window.NB_ASSETS?.applyTex(THREE, ground, 'TEX-GRASS-LAWN', { repeat: [70, 14], tint: '#e6f5da', roughness: 0.95 });
+window.NB_ASSETS?.applyTex(THREE, road, 'TEX-ASPHALT-ROAD', { repeat: [40, 1], tint: '#e2e8f0', roughness: 0.9 });
+window.NB_ASSETS?.applyTex(THREE, railMat, 'TEX-METAL-BRUSH', { repeat: [32, 1], tint: '#cbd5e1', metalness: 0.55, roughness: 0.32 });
+window.NB_ASSETS?.applyTex(THREE, tieMat, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#d6c1a7', roughness: 0.85 });
+[-1.25, 1.25].forEach(cz => {
+  [-0.36, 0.36].forEach(dz => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(380, 0.06, 0.07), railMat);
+    rail.position.set(160, 0.03, cz + dz);
+    scene.add(rail);
+  });
+});
+const tieGeo = new THREE.BoxGeometry(0.18, 0.03, 1.05);
+const tieXs = [];
+for (let x = -6; x <= 120; x += 1.0) tieXs.push(x);
+const tieInst = new THREE.InstancedMesh(tieGeo, tieMat, tieXs.length * 2);
+const dummy = new THREE.Object3D();
+let ti = 0;
+tieXs.forEach(x => {
+  [-1.25, 1.25].forEach(cz => {
+    dummy.position.set(x, 0.015, cz);
+    dummy.updateMatrix();
+    tieInst.setMatrixAt(ti++, dummy.matrix);
+  });
+});
+tieInst.instanceMatrix.needsUpdate = true;
+scene.add(tieInst);
+const centerLine = new THREE.Mesh(
+  new THREE.PlaneGeometry(380, 0.12),
+  new THREE.MeshBasicMaterial({ color: '#f8fafc' })
+);
+centerLine.rotation.x = -Math.PI / 2;
+centerLine.position.set(160, 0.012, 0);
+scene.add(centerLine);
+
+// 起点线与每 50m 里程碑（按 sc=0.08 -> 每 4 单位 = 50m）
+const sc = 0.08;
+const startStrip = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.18, 6.2),
+  new THREE.MeshBasicMaterial({ color: '#e11d48' })
+);
+startStrip.rotation.x = -Math.PI / 2;
+startStrip.position.set(0, 0.02, 0);
+scene.add(startStrip);
+
+const postGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.9, 8);
+const postMat = new THREE.MeshStandardMaterial({ color: '#64748b' });
+for (let dist = 0; dist <= 500; dist += 50) {
+  const mx = dist * sc;
+  const post = new THREE.Mesh(postGeo, postMat);
+  post.position.set(mx, 0.45, -3.4);
+  scene.add(post);
+  const tagDiv = document.createElement('div');
+  tagDiv.style.cssText = 'font:700 11px ui-monospace,Menlo,monospace;color:#334155;background:rgba(255,255,255,.82);padding:1px 5px;border-radius:4px;border:1px solid #94a3b8;';
+  tagDiv.textContent = dist + 'm';
+  const tagObj = new CSS2DObject(tagDiv);
+  tagObj.position.set(mx, 1.05, -3.4);
+  scene.add(tagObj);
+}
+
+// 3D 流线型电力机车构造函数（车体 + 车头斜坡 + 驾驶舱风挡 + 车顶受电弓 + 6 轮 + 车灯）
+function createLocomotive(bodyColor, stripeColor, propName = null) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.32, metalness: 0.18 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.55, metalness: 0.35 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#bae6fd', roughness: 0.12, metalness: 0.5 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: stripeColor, roughness: 0.35 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.5, metalness: 0.5 });
+  const lightMat = new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#fde047', emissiveIntensity: 0.9 });
+
+  // 底盘
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.22, 0.92), darkMat);
+  chassis.position.set(0, 0.28, 0);
+  g.add(chassis);
+
+  // 主车身
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.62, 0.9), bodyMat);
+  hull.position.set(-0.18, 0.68, 0);
+  g.add(hull);
+
+  // 流线车头
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.86), bodyMat);
+  nose.position.set(0.95, 0.59, 0);
+  nose.rotation.z = -0.22;
+  g.add(nose);
+
+  // 驾驶室前风挡玻璃
+  const wind = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.8), glassMat);
+  wind.position.set(0.84, 0.78, 0);
+  wind.rotation.z = -0.35;
+  g.add(wind);
+
+  // 侧窗与装饰腰线
+  const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.1, 0.93), stripeMat);
+  sideStripe.position.set(-0.12, 0.54, 0);
+  g.add(sideStripe);
+
+  for (let wx = -0.82; wx <= 0.45; wx += 0.42) {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.92), glassMat);
+    win.position.set(wx, 0.76, 0);
+    g.add(win);
+  }
+
+  // 车顶导流罩与受电弓
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.62), darkMat);
+  roof.position.set(-0.2, 1.03, 0);
+  g.add(roof);
+  const panto = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.44), railMat);
+  panto.position.set(-0.45, 1.14, 0);
+  g.add(panto);
+
+  // 车前大灯
+  [-0.25, 0.25].forEach(lz => {
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), lightMat);
+    lamp.position.set(1.22, 0.48, lz);
+    g.add(lamp);
+  });
+
+  // 车轮（每侧 3 轮）
+  const wheelGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.12, 16);
+  wheelGeo.rotateX(Math.PI / 2);
+  [-0.78, 0, 0.78].forEach(wx => {
+    [-0.44, 0.44].forEach(wz => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.position.set(wx, 0.19, wz);
+      g.add(w);
+    });
+  });
+
+  if (propName && window.NB_ASSETS?.makePropCard) {
+    g.children.forEach(c => { c.visible = false; });
+    const lCard = window.NB_ASSETS.makePropCard(THREE, propName, { width: 3.15, anchorY: 'bottom', shadow: true, offset: [0, 0.055, 0] });
+    g.add(lCard);
+  }
+  return g;
+}
+
+const meshP = createLocomotive('#ff7a1a', '#fff7ed', 'PROP-LOCOMOTIVE-ORANGE');
+const meshA = createLocomotive('#16a34a', '#ecfdf5', 'PROP-LOCOMOTIVE-GREEN');
+scene.add(meshP, meshA);
+
+// 实时牵引力 F 与阻力 f 矢量箭头
+const arrowFP = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.2, 0xea580c, 0.34, 0.22);
+const arrowfP = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 0.7, 0xe11d48, 0.26, 0.18);
+const arrowFA = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.2, 0x16a34a, 0.34, 0.22);
+const arrowfA = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 0.7, 0xe11d48, 0.26, 0.18);
+scene.add(arrowFP, arrowfP, arrowFA, arrowfA);
+
+function makeLabel(text, color) {
+  const d = document.createElement('div'); d.className = 'vlabel'; d.style.color = color; d.textContent = text;
+  const o = new CSS2DObject(d); scene.add(o); return o;
+}
+const lblP = makeLabel('恒功率 P（橙车）', '#ff7a1a');
+const lblA = makeLabel('恒加速 a（绿车）', '#16a34a');
+
+let prevFollowX = 0;
+
+function resetSim() {
+  state.t = 0; state.done = false;
+  state.carP = { x: 0, v: 0.5, F: Math.min(40, state.P / 0.5), a: (Math.min(40, state.P / 0.5) - state.f) / state.m };
+  state.carA = { x: 0, v: 0, F: state.f + state.m * state.a0, a: state.a0 };
+  state.histP = [[0, 0]]; state.histA = [[0, 0]];
+  prevFollowX = 0;
+  camera.position.set(0.6, 5.4, 12.5);
+  controls.target.set(1.0, 0.6, 0);
+  syncUI();
+}
+
+function drawVT() {
+  const svg = $('fig-vt'); svg.innerHTML = '';
+  const NS = 'http://www.w3.org/2000/svg';
+  const add = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  const vm = state.P / state.f, tmax = 22;
+  const px = t => 42 + Math.min(t, tmax) / tmax * 365;
+  const py = v => 148 - Math.min(v, vm * 1.15) / (vm * 1.15) * 124;
+  add('line', { x1: 42, y1: 148, x2: 412, y2: 148, stroke: '#1f3a6e', 'stroke-width': 2 });
+  add('line', { x1: 42, y1: 148, x2: 42, y2: 18, stroke: '#1f3a6e', 'stroke-width': 2 });
+  add('line', { x1: 42, y1: py(vm), x2: 408, y2: py(vm), stroke: '#e11d48', 'stroke-dasharray': '5 4', 'stroke-width': 1.4 });
+  const tx = (x, y, s, c) => { const e = add('text', { x, y, fill: c, 'font-size': 12, 'font-family': 'LXGW WenKai,serif', 'font-weight': 700 }); e.textContent = s; };
+  tx(8, py(vm) + 4, 'vₘ', '#e11d48'); tx(402, 165, 't/s', '#1f3a6e'); tx(12, 22, 'v', '#1f3a6e');
+
+  const mkPath = (arr, c) => {
+    if (arr.length < 2) return;
+    const d = arr.map((pt, i) => `${i ? 'L' : 'M'}${px(pt[0]).toFixed(1)},${py(pt[1]).toFixed(1)}`).join(' ');
+    add('path', { d, fill: 'none', stroke: c, 'stroke-width': 2.5 });
+  };
+  mkPath(state.histP, '#ff7a1a');
+  mkPath(state.histA, '#16a34a');
+}
+
+function syncUI() {
+  const vm = state.P / state.f;
+  const v1 = state.P / (state.f + state.m * state.a0);
+  const t1 = v1 / state.a0;
+  $('outP').textContent = state.P + ' kW';
+  $('outF').textContent = state.f.toFixed(1) + ' kN';
+  $('outM').textContent = state.m.toFixed(1) + ' t';
+  $('outA').textContent = state.a0.toFixed(1) + ' m/s²';
+  $('st-vm').textContent = vm.toFixed(1) + ' m/s';
+  $('st-v1').textContent = v1.toFixed(1) + ' m/s';
+  $('st-t1').textContent = t1.toFixed(1) + ' s';
+  $('tip-vt').innerHTML = `当前最大速度 <i>vₘ</i> = <b>${vm.toFixed(1)} m/s</b>；匀加末速 <i>v₁</i> = <b>${v1.toFixed(1)} m/s</b>（<i>t₁</i> = <b>${t1.toFixed(1)} s</b>）`;
+  drawVT();
+}
+
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+  state.mode = b.dataset.preset;
+  document.querySelectorAll('.pbtn').forEach(x => x.classList.toggle('active', x.dataset.preset === state.mode));
+  showToast(state.mode === 'constP' ? '恒功率启动：v↑ ⇒ F↓ ⇒ a↓' : (state.mode === 'constA' ? '恒加速启动：先匀加至 P额，再变加至 vₘ' : '双车同台对比：两种方式最终最大速度相同！'));
+  resetSim();
+}));
+['slP', 'slF', 'slM', 'slA'].forEach(id => $(id).addEventListener('input', e => {
+  const k = { slP: 'P', slF: 'f', slM: 'm', slA: 'a0' }[id];
+  state[k] = +e.target.value; resetSim();
+}));
+$('btnPlay').addEventListener('click', () => { if (state.done) { resetSim(); state.play = true; $('btnPlay').textContent = '⏸ 暂停'; return; } state.play = !state.play; $('btnPlay').textContent = state.play ? '⏸ 暂停' : '▶ 播放'; });
+$('btnReset').addEventListener('click', resetSim);
+$('btnLbl').addEventListener('click', e => { state.showLbl = !state.showLbl; e.target.classList.toggle('on', state.showLbl); });
+$('btnCam').addEventListener('click', () => {
+  const fx = state.mode === 'constA' ? meshA.position.x : (state.mode === 'constP' ? meshP.position.x : (meshP.position.x + meshA.position.x) * 0.5);
+  camera.position.set(fx + 0.6, 5.4, 12.5);
+  controls.target.set(fx + 1.0, 0.6, 0);
+});
+
+const binding = $('binding');
+for (let i = 0; i < 42; i++) binding.appendChild(Object.assign(document.createElement('div'), { className: 'ring' }));
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  renderer.setSize(r.width, r.height); lblRenderer.setSize(r.width, r.height);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+let last = performance.now(), chartTick = 0;
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const vm = state.P / state.f;
+  const v1 = state.P / (state.f + state.m * state.a0);
+
+  if (state.play && !state.done) {
+    const h = dt * 1.4;
+    state.t += h;
+    // 恒功率车
+    const Fp = Math.min(40, state.P / Math.max(0.5, state.carP.v));
+    const ap = Math.max(0, (Fp - state.f) / state.m);
+    state.carP.F = Fp; state.carP.a = ap;
+    state.carP.v = Math.min(vm, state.carP.v + ap * h);
+    state.carP.x += state.carP.v * h;
+
+    // 恒加速车
+    let Fa = state.f + state.m * state.a0;
+    if (state.carA.v >= v1) Fa = state.P / Math.max(0.5, state.carA.v);
+    const aa = Math.max(0, (Fa - state.f) / state.m);
+    state.carA.F = Fa; state.carA.a = aa;
+    state.carA.v = Math.min(vm, state.carA.v + aa * h);
+    state.carA.x += state.carA.v * h;
+    const maxLeadScene = Math.max(state.carP.x, state.carA.x) * sc;
+    if (state.t >= 24 || maxLeadScene >= 352) {
+      state.done = true; state.play = false;
+      $('btnPlay').textContent = '▶ 重播';
+    }
+
+    chartTick += dt;
+    if (chartTick > 0.12) {
+      chartTick = 0;
+      state.histP.push([state.t, state.carP.v]);
+      state.histA.push([state.t, state.carA.v]);
+      drawVT();
+    }
+  }
+
+  meshP.visible = state.mode !== 'constA';
+  meshA.visible = state.mode !== 'constP';
+  lblP.visible = meshP.visible && state.showLbl;
+  lblA.visible = meshA.visible && state.showLbl;
+  arrowFP.visible = arrowfP.visible = meshP.visible && state.showLbl;
+  arrowFA.visible = arrowfA.visible = meshA.visible && state.showLbl;
+
+  meshP.position.set(state.carP.x * sc, 0.04, -1.25);
+  meshA.position.set(state.carA.x * sc, 0.04, 1.25);
+  lblP.position.set(meshP.position.x, 1.88, -1.25);
+  lblA.position.set(meshA.position.x, 1.82, 1.25);
+  lblP.element.textContent = `恒功率 v=${state.carP.v.toFixed(1)} F=${state.carP.F.toFixed(1)}kN`;
+  lblA.element.textContent = `恒加速 v=${state.carA.v.toFixed(1)} F=${state.carA.F.toFixed(1)}kN`;
+
+  // 更新牵引力与阻力矢量箭头长度
+  const fLen = Math.max(0.45, Math.min(1.6, state.f * 0.16));
+  arrowFP.position.set(meshP.position.x + 1.25, 0.56, -1.25);
+  arrowFP.setLength(Math.max(0.5, Math.min(2.6, state.carP.F * 0.14)), 0.34, 0.22);
+  arrowfP.position.set(meshP.position.x - 1.18, 0.56, -1.25);
+  arrowfP.setLength(fLen, 0.26, 0.18);
+
+  arrowFA.position.set(meshA.position.x + 1.25, 0.56, 1.25);
+  arrowFA.setLength(Math.max(0.5, Math.min(2.6, state.carA.F * 0.14)), 0.34, 0.22);
+  arrowfA.position.set(meshA.position.x - 1.18, 0.56, 1.25);
+  arrowfA.setLength(fLen, 0.26, 0.18);
+
+  // 相机随领先/选中机车同步平移，保持双车始终居中清晰可见
+  const followX = state.mode === 'constA'
+    ? meshA.position.x
+    : (state.mode === 'constP' ? meshP.position.x : (meshP.position.x + meshA.position.x) * 0.5);
+  const dx = followX - prevFollowX;
+  prevFollowX = followX;
+  camera.position.x += dx;
+  controls.target.x += dx;
+
+  $('readout').innerHTML = `t = <b>${state.t.toFixed(1)} s</b> ｜ 最大速度 vₘ = <b>${vm.toFixed(1)} m/s</b><br>恒功率：v = <b>${state.carP.v.toFixed(1)} m/s</b>，F = <b>${state.carP.F.toFixed(1)} kN</b>，a = <b>${state.carP.a.toFixed(2)} m/s²</b><br>恒加速：v = <b>${state.carA.v.toFixed(1)} m/s</b>，F = <b>${state.carA.F.toFixed(1)} kN</b>，a = <b>${state.carA.a.toFixed(2)} m/s²</b>`;
+  $('st-t').textContent = state.t.toFixed(1) + ' s';
+  $('st-vp').textContent = state.carP.v.toFixed(1) + ' m/s';
+  $('st-va').textContent = state.carA.v.toFixed(1) + ' m/s';
+  $('st-status').textContent = state.carA.v < v1 ? '绿车匀加速中（P 未达额定）' : '两车均处于变加速/匀速段';
+
+  controls.update();
+  renderer.render(scene, camera);
+  lblRenderer.render(scene, camera);
+}
+
+resetSim();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>绳杆关联速度 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cfe8f7;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+.plabel{font:700 12.5px var(--hand);color:#fff;background:rgba(20,30,50,.78);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.9);color:#234}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.72);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.82;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.58;min-width:250px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.8;font-size:11.5px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.6px var(--hand);border:none;border-radius:999px;padding:5px 12px;cursor:pointer;
+  background:rgba(255,255,255,.88);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;
+  font-size:15.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:80%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12.8px;font-weight:400;color:#475569;margin-top:3px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.82);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}
+.sl{display:grid;grid-template-columns:82px 1fr 60px;align-items:center;gap:6px;font-size:12.8px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 13px var(--hand);border:none;border-radius:9px;padding:5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16.5px;line-height:1.72}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:30px;letter-spacing:2px;color:#1a2233}
+.head h1 span{font-size:15px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:14px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:28px}
+h2{font-size:21px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border:2px solid #1a2233;border-radius:50%;font-size:14px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.8deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:9px 0 9px 4px;padding:7px 14px;display:inline-block;background:rgba(255,255,255,.64);font-size:17px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.note-aside{margin:6px 0 10px;padding:5px 10px;font-size:14.5px;color:var(--red);display:inline-block;border-left:3px solid var(--red);background:rgba(255,240,245,.65)}
+.tip{margin:8px 0;padding:7px 12px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.65);font-size:14.5px}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:6px 0 4px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 6px}
+.demo{font:700 14px var(--hand);color:var(--ink);background:rgba(255,255,255,.82);cursor:pointer;margin:5px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 11px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:18px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px;background:rgba(255,255,255,.65)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:20px 13px 11px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14.5px;line-height:1.5}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:16.5px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13.2px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.6px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:7px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.8px;background:rgba(255,255,255,.7);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:18px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '定滑轮拉船模型', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '轻杆滑墙模型',   sections: ['s3'] },
+  { title: '关联对比与规律', sections: ['s4'], foldTables: true },
+  { title: '例题与易错',     sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">绳杆关联速度<small>3D 牵引投影演示 · 拖动旋转</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>v物 实际速度(合)</span>
+          <span><i style="background:var(--c2)"></i>v∥ 沿绳/杆分速</span>
+          <span><i style="background:var(--c3)"></i>v⊥ 垂直转动分速</span>
+          <span><i style="background:var(--c4)"></i>v拉/v滑 关联速度</span>
+        </div>
+        <div class="readout">
+          模式：<b id="r-mode">定滑轮拉船</b> · 夹角 θ = <b id="r-th">36.9°</b><br>
+          沿绳/杆分速 v∥ = <b id="r-vpar">4.00</b> m/s · 实际速度 = <b id="r-vact">5.00</b> m/s<br>
+          <span class="muted">核心铁律：实际速度为合速度，沿绳(杆)方向投影相等</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">📐 正视</button>
+      <label class="chip"><input type="checkbox" id="chk-dec" checked> 投影分解</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="boat">① 匀速拉绳拉船</button>
+        <button class="pbtn" data-preset="boat_ex">② 例题 θ=53°</button>
+        <button class="pbtn" data-preset="rod">③ 轻杆滑墙下滑</button>
+        <button class="pbtn" data-preset="rod_eq">④ 杆中 θ=45°</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">拉绳/下滑 <b>v</b></span>
+          <input type="range" id="s-v" min="1" max="8" step="0.5" value="4" style="--c:#fb923c"><output id="o-v">4.0 m/s</output></label>
+        <label class="sl"><span class="nm">位置角 <b>θ</b></span>
+          <input type="range" id="s-th" min="18" max="78" step="0.5" value="37" style="--c:#38bdf8"><output id="o-th">37.0°</output></label>
+        <label class="sl"><span class="nm">高/杆长 <b>h/L</b></span>
+          <input type="range" id="s-h" min="3" max="8" step="0.5" value="4" style="--c:#4ade80"><output id="o-h">4.0 m</output></label>
+        <label class="sl"><span class="nm">倍率 <b>spd</b></span>
+          <input type="range" id="s-spd" min="0.2" max="1.5" step="0.1" value="0.7" style="--c:#fde047"><output id="o-spd">0.7×</output></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="b-play">▶ 播放</button>
+        <button class="btn" id="b-reset">↺ 重置</button>
+        <span style="font-size:12px;color:#cbd5e1;margin-left:auto">点击预设自动切换「拉船 / 滑杆」3D 场景</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>绳杆关联速度<span>必修第二册 · 抛体与运动的合成 · 投影分解法</span></h1>
+        <div class="date">No. 13<br>必修第二册</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>定滑轮拉船（绳关联）</h2>
+            <p>岸上人以速度 <span class="m">v</span><sub>绳</sub> 匀速拉绳，小船在水平面上靠岸。<span class="circ">船的实际速度是合速度</span>！</p>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 200"></svg>
+            <p class="cap">图1　把船速 v<sub>船</sub> 分解为「沿绳收缩 v<sub>∥</sub>」和「绕滑轮摆动 v<sub>⊥</sub>」</p>
+            <button class="demo" data-preset="boat">▶ 在左边演示匀速拉船加速靠岸</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>核心分解公式</h2>
+            <div class="formula key">
+              <div class="row">绳不可伸长 ⇒ <span class="m">v</span><sub>船</sub> cos θ = <span class="m">v</span><sub>绳</sub></div>
+              <div class="row">⇒　<span class="m">v</span><sub>船</sub> = <span class="frac"><span>v<sub>绳</sub></span><span>cos θ</span></span>　（靠岸时 θ ↑ ⇒ v<sub>船</sub> <span class="red">加速↑</span>）</div>
+            </div>
+            <p>注意：<span class="m">v</span><sub>⊥</sub> = <span class="m">v</span><sub>船</sub> sin θ 只是让绳子“转动”，不改变绳长。</p>
+            <div class="tip" id="live-sub">👉 左边当前参数代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>轻杆滑墙（杆关联）</h2>
+            <p>轻杆 AB 两端分别沿竖直墙和水平地面滑动（不离墙不离地），沿杆方向无伸缩，两端<span class="hl">沿杆分速度相等</span>：</p>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 200"></svg>
+            <p class="cap">图2　A 点竖直下滑 v<sub>A</sub>，B 点水平右滑 v<sub>B</sub>，两者在杆 AB 上的投影必相等</p>
+            <div class="formula key">
+              <div class="row"><span class="m">v</span><sub>A</sub> sin θ = <span class="m">v</span><sub>B</sub> cos θ　⇒　<span class="m">v</span><sub>B</sub> = <span class="m">v</span><sub>A</sub> tan θ</div>
+            </div>
+            <button class="demo" data-preset="rod">▶ 切换 3D 场景演示轻杆滑墙</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>三步套路与常见变式对比</h2>
+            <ul class="pen">
+              <li><b>一找实际速度</b>：沿轨迹切线的速度才是合速度（如水平面船速、沿地面/墙面的端速）。</li>
+              <li><b>二正交分解</b>：一律沿「绳/杆方向」和「垂直绳/杆方向」分解，<b>切忌分解绳速</b>！</li>
+              <li><b>三列等式</b>：同一根不可伸长轻绳/轻杆，两端沿绳/杆分速度大小相等。</li>
+            </ul>
+            <table class="cmp">
+              <tr><th>模型</th><th>几何角定义</th><th>速度关系</th><th>运动趋势</th></tr>
+              <tr><td>定滑轮拉船</td><td>绳与水平面夹角 θ</td><td>v<sub>船</sub> = v<sub>绳</sub> / cos θ</td><td>靠岸 θ ↑，船变加速</td></tr>
+              <tr><td>车拉升重物</td><td>绳与水平面夹角 θ</td><td>v<sub>物</sub> = v<sub>车</sub> cos θ</td><td>车右行 θ ↓，物加速上升</td></tr>
+              <tr><td>轻杆滑墙</td><td>杆与水平面夹角 θ</td><td>v<sub>B</sub> = v<sub>A</sub> tan θ</td><td>θ=45° 时两速相等</td></tr>
+            </table>
+            <button class="demo" data-preset="rod_eq">▶ 演示 θ = 45° 等速时刻</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>例题与易错清单</h2>
+            <div class="ex">
+              <p class="q">例1　岸上人以 v<sub>绳</sub> = 3 m/s 匀速拉绳，某时刻绳与水面夹角 θ = 53°（cos53° = 0.6），此时小船速度多大？做什么运动？</p>
+              <p class="ans">解：分解船速得 v<sub>船</sub> cos53° = v<sub>绳</sub> ⇒ v<sub>船</sub> = 3 / 0.6 = <span class="hlg">5 m/s</span>；靠岸时 θ 增大、cos θ 减小，故小船做<span class="hlg">变加速直线运动</span>。</p>
+              <button class="demo" data-preset="boat_ex">▶ 一键代入左边验算</button>
+            </div>
+            <ul class="check">
+              <li>把拉绳速度 v<sub>绳</sub> 分解成水平与竖直　<em>→ 错！实际运动速度 v<sub>船</sub> 才是合速度，必须分解 v<sub>船</sub></em></li>
+              <li>匀速拉船时以为船也匀速靠岸　<em>→ 靠岸时 θ 增大，v<sub>船</sub> = v<sub>绳</sub>/cos θ 越来越快！</em></li>
+              <li>轻杆滑动时以为两杆端速度始终相等　<em>→ 只有沿杆分量相等，θ=45° 时两速才恰好相等</em></li>
+            </ul>
+            <p style="margin-top:12px" class="redpen">✔ 口诀：实际速度作对角，沿绳沿杆投影找；绳杆不伸分速等，千万别把绳速拆。</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时关联数据</h3>
+            <div class="kv">
+              <span>当前模型</span><b id="n-mode">拉船</b>
+              <span>夹角 θ</span><b id="n-th">37.0°</b>
+              <span>沿绳/杆 v∥</span><b id="n-vpar">4.00 m/s</b>
+              <span>垂向转动 v⊥</span><b id="n-vperp">3.01 m/s</b>
+              <span>输出端速</span><b id="n-vout">5.01 m/s</b>
+            </div>
+            <div class="status" id="n-status">⚓ 拉船加速靠岸中</div>
+            <svg id="fig-live" viewBox="0 0 250 130"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>📈 关键比值速查</h3>
+            <div class="kv">
+              <span>cos θ</span><b id="n-cos">0.799</b>
+              <span>sin θ</span><b id="n-sin">0.602</b>
+              <span>tan θ</span><b id="n-tan">0.754</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const DEG = Math.PI / 180;
+const fmt = (n, d = 2) => (Math.abs(n) < 1e-6 ? 0 : n).toFixed(d);
+
+const P = { mode: 'boat', v: 4.0, theta: 37, h: 4.0, spd: 0.7 };
+let playing = false;
+
+// Three.js 初始化
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcce7fa);
+scene.fog = new THREE.Fog(0xdceeff, 26, 85);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+camera.position.set(2.5, 4.8, 12.8);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.8, 2.0, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI / 2 - 0.03;
+
+// 天空与灯光
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(90, 24, 14),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(0x4ba3e3) }, bot: { value: new THREE.Color(0xeef7ff) } },
+    vertexShader: 'varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 top,bot; varying vec3 vP; void main(){ float h=max(vP.y,0.0); gl_FragColor=vec4(mix(bot,top,pow(h,0.6)),1.0);
+#include <colorspace_fragment>
+}`
+  })
+);
+scene.add(sky);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7ba07a, 0.95));
+const sun = new THREE.DirectionalLight(0xfff5e0, 1.9);
+sun.position.set(8, 14, 10); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 });
+scene.add(sun);
+
+function makeLabel(html, cls = 'plabel') {
+  const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
+  return new CSS2DObject(el);
+}
+const UP = new THREE.Vector3(0, 1, 0);
+function makeArrow(color, html, r = 0.065) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.28, roughness: 0.35 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 12), mat);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 2.6, r * 6, 16), mat);
+  g.add(shaft, head);
+  const el = document.createElement('div'); el.className = 'vlabel'; el.style.color = '#' + new THREE.Color(color).getHexString();
+  el.innerHTML = html;
+  const label = new CSS2DObject(el); g.add(label);
+  g.set = (orig, dir, len, txt) => {
+    const ok = len > 0.06 && g.userData.on !== false;
+    g.visible = label.visible = ok;
+    if (!ok) return;
+    g.position.copy(orig);
+    const hl = Math.min(r * 6, len * 0.45);
+    shaft.scale.y = Math.max(len - hl, 0.001); shaft.position.y = (len - hl) / 2;
+    head.scale.setScalar(hl / (r * 6)); head.position.y = len - hl / 2;
+    g.quaternion.setFromUnitVectors(UP, dir.clone().normalize());
+    label.position.set(0, len + 0.34, 0);
+    if (txt) el.innerHTML = txt;
+  };
+  scene.add(g);
+  return g;
+}
+
+// ---------- 场景 A：定滑轮拉船 ----------
+const boatScene = new THREE.Group();
+scene.add(boatScene);
+
+const water = new THREE.Mesh(new THREE.PlaneGeometry(40, 22).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: 0x3898d4, roughness: 0.28, metalness: 0.1 }));
+water.position.set(0, 0, 0); water.receiveShadow = true;
+boatScene.add(water);
+window.NB_ASSETS?.applyTex(THREE, water, 'TEX-WATER-RIPPLE', { repeat: [10, 6], tint: '#dff4ff', roughness: 0.28, metalness: 0.08 });
+
+const pier = new THREE.Mesh(new THREE.BoxGeometry(5.5, 4.2, 5.5), new THREE.MeshStandardMaterial({ color: 0xc2b29b, roughness: 0.9 }));
+window.NB_ASSETS?.applyTex(THREE, pier, 'TEX-WOOD-BOARD', { repeat: [2, 2], tint: '#efe0cc', roughness: 0.8 });
+pier.position.set(-5.75, 2.1, 0); pier.receiveShadow = true; pier.castShadow = true;
+boatScene.add(pier);
+
+const pulleyMesh = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.07, 10, 24), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.3 }));
+window.NB_ASSETS?.applyTex(THREE, pulleyMesh, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#fde68a', metalness: 0.5, roughness: 0.3 });
+boatScene.add(pulleyMesh);
+
+const boatGrp = new THREE.Group();
+const hull = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.45, 0.95), new THREE.MeshStandardMaterial({ color: 0xd9480f, roughness: 0.5 }));
+hull.position.y = 0.22; hull.castShadow = true;
+const bow = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.7, 4), new THREE.MeshStandardMaterial({ color: 0xf76707, roughness: 0.5 }));
+bow.rotation.z = Math.PI / 2; bow.rotation.x = Math.PI / 4; bow.position.set(-1.15, 0.24, 0);
+boatGrp.add(hull, bow);
+if (window.NB_ASSETS?.makePropSprite) {
+  hull.visible = bow.visible = false;
+  const boatSp = window.NB_ASSETS.makePropSprite(THREE, 'PROP-BOAT', { width: 2.7, anchorY: 'bottom', flipX: true, offset: [0, -0.05, 0] });
+  boatGrp.add(boatSp);
+}
+boatScene.add(boatGrp);
+
+const ropeMat = new THREE.MeshStandardMaterial({ color: 0xf5deb3, roughness: 0.7 });
+window.NB_ASSETS?.applyTex(THREE, ropeMat, 'TEX-ROPE-BRAID', { repeat: [1, 8], tint: '#fef3c7', roughness: 0.75 });
+let ropeLine = new THREE.Mesh(new THREE.BufferGeometry(), ropeMat);
+boatScene.add(ropeLine);
+const ropePull = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 3.2, 8).rotateZ(Math.PI / 2), ropeMat);
+boatScene.add(ropePull);
+
+const labPulley = makeLabel('定滑轮', 'plabel p-gold'); boatScene.add(labPulley);
+const labBoat = makeLabel('小船 (合速度)', 'plabel p-dim'); boatScene.add(labBoat);
+
+// ---------- 场景 B：轻杆滑墙 ----------
+const rodScene = new THREE.Group();
+rodScene.visible = false;
+scene.add(rodScene);
+
+const wall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 9, 5), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 }));
+window.NB_ASSETS?.applyTex(THREE, wall, 'TEX-BRICK-WALL', { repeat: [2, 4], tint: '#f8fafc', roughness: 0.85 });
+wall.position.set(-3.18, 4.5, 0); wall.receiveShadow = true;
+rodScene.add(wall);
+const ground = new THREE.Mesh(new THREE.BoxGeometry(14, 0.35, 5), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 }));
+window.NB_ASSETS?.applyTex(THREE, ground, 'TEX-LAB-FLOOR', { repeat: [6, 3], tint: '#ffffff', roughness: 0.85 });
+ground.position.set(3.8, -0.175, 0); ground.receiveShadow = true;
+rodScene.add(ground);
+
+const rodMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1, 16), new THREE.MeshStandardMaterial({ color: 0x0f766e, metalness: 0.4, roughness: 0.35 }));
+window.NB_ASSETS?.applyTex(THREE, rodMesh, 'TEX-METAL-BRUSH', { repeat: [1, 4], tint: '#99f6e4', metalness: 0.4, roughness: 0.32 });
+rodMesh.castShadow = true;
+rodScene.add(rodMesh);
+
+const blockA = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshStandardMaterial({ color: 0xff7a1a }));
+const blockB = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshStandardMaterial({ color: 0xe11d48 }));
+window.NB_SPRITES?.attachFace(THREE, blockA, 'ball-mech', 'push', { size: 0.5, offset: [0, 0, 0.30], billboard: true });
+window.NB_SPRITES?.attachFace(THREE, blockB, 'ball-mech', 'sweat', { size: 0.5, offset: [0, 0, 0.30], billboard: true });
+rodScene.add(blockA, blockB);
+const labA = makeLabel('A 沿墙下滑', 'plabel p-gold'); rodScene.add(labA);
+const labB = makeLabel('B 沿地右滑', 'plabel p-red'); rodScene.add(labB);
+
+// 共享矢量箭头与虚线
+const arAct = makeArrow(0xff7a1a, 'v<sub>船</sub>');
+const arPar = makeArrow(0x1e88e5, 'v<sub>∥</sub>');
+const arPerp = makeArrow(0x16a34a, 'v<sub>⊥</sub>');
+const arOut = makeArrow(0xe11d48, 'v<sub>B</sub>');
+const dashMat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.18, gapSize: 0.12 });
+const proj1 = new THREE.Line(new THREE.BufferGeometry(), dashMat);
+const proj2 = new THREE.Line(new THREE.BufferGeometry(), dashMat);
+scene.add(proj1, proj2);
+
+function calcPhysics() {
+  const th = P.theta * DEG;
+  const sinT = Math.sin(th), cosT = Math.cos(th), tanT = Math.tan(th);
+  if (P.mode === 'boat') {
+    const vRope = P.v;
+    const vBoat = vRope / cosT;
+    const vPerp = vBoat * sinT;
+    return { th, sinT, cosT, tanT, vPar: vRope, vPerp, vAct: vBoat, vOut: vBoat };
+  } else {
+    const vA = P.v;
+    const vPar = vA * sinT;
+    const vPerp = vA * cosT;
+    const vB = vA * tanT;
+    return { th, sinT, cosT, tanT, vPar, vPerp, vAct: vA, vOut: vB };
+  }
+}
+
+function updateScene() {
+  const ph = calcPhysics();
+  const showD = $('chk-dec').checked;
+  const S = 0.42;
+
+  boatScene.visible = P.mode === 'boat';
+  rodScene.visible = P.mode === 'rod';
+  labPulley.visible = labBoat.visible = (P.mode === 'boat');
+  labA.visible = labB.visible = (P.mode === 'rod');
+
+  if (P.mode === 'boat') {
+    const pP = new THREE.Vector3(-3.0, P.h, 0);
+    pulleyMesh.position.copy(pP);
+    labPulley.position.set(pP.x - 0.2, pP.y + 0.65, 0);
+    ropePull.position.set(pP.x - 1.6, pP.y + 0.28, 0);
+
+    const xDist = Math.min(9.5, (P.h - 0.6) / Math.tan(ph.th));
+    const pB = new THREE.Vector3(pP.x + xDist, 0.55, 0);
+    boatGrp.position.set(pB.x, 0, 0);
+    labBoat.position.set(pB.x, 1.35, 0);
+
+    const rGeo = new THREE.TubeGeometry(new THREE.LineCurve3(pP, pB), 2, 0.035, 8, false);
+    ropeLine.geometry.dispose(); ropeLine.geometry = rGeo;
+
+    const dirAct = new THREE.Vector3(-1, 0, 0);
+    const dirPar = pP.clone().sub(pB).normalize();
+    const dirPerp = new THREE.Vector3(-dirPar.y, dirPar.x, 0);
+    const o = pB.clone().add(new THREE.Vector3(0, 0.15, 0.6));
+    const lAct = Math.min(4.2, ph.vAct * S);
+    const lPar = lAct * ph.cosT;
+    const lPerp = lAct * ph.sinT;
+
+    arAct.userData.on = true;
+    arAct.set(o, dirAct, lAct, `v<sub>船</sub>=${fmt(ph.vAct)}m/s`);
+    arPar.userData.on = showD;
+    arPerp.userData.on = showD;
+    arOut.userData.on = false; arOut.set(o, UP, 0);
+    arPar.set(o, dirPar, lPar, `v<sub>∥</sub>=v<sub>绳</sub>=${fmt(ph.vPar)}`);
+    arPerp.set(o, dirPerp, lPerp, `v<sub>⊥</sub>=${fmt(ph.vPerp)}`);
+    proj1.visible = proj2.visible = showD;
+    if (showD) {
+      const tipA = o.clone().addScaledVector(dirAct, lAct);
+      proj1.geometry.setFromPoints([o.clone().addScaledVector(dirPar, lPar), tipA]); proj1.computeLineDistances();
+      proj2.geometry.setFromPoints([o.clone().addScaledVector(dirPerp, lPerp), tipA]); proj2.computeLineDistances();
+    }
+    $('r-mode').textContent = '定滑轮拉船';
+    $('r-vact').textContent = fmt(ph.vAct);
+    $('n-mode').textContent = '定滑轮拉船';
+    $('n-vout').textContent = fmt(ph.vAct) + ' m/s';
+    $('n-status').textContent = ph.th > 50 * DEG ? '🚀 靠岸陡角：船速明显飙升！' : '⚓ 匀速拉绳：船做变加速靠岸';
+    $('live-sub').innerHTML = `👉 代入：v<sub>船</sub> = ${fmt(P.v,1)} ÷ cos ${fmt(P.theta,1)}° = <b class="red">${fmt(ph.vAct)} m/s</b>`;
+  } else {
+    const L = P.h + 1.5;
+    const rSph = 0.28;
+    const wallRight = -3.005;
+    const pA = new THREE.Vector3(wallRight + rSph, Math.max(rSph + 0.12, rSph + L * ph.sinT), 0);
+    const pB = new THREE.Vector3(wallRight + rSph + L * ph.cosT, rSph, 0);
+    blockA.position.copy(pA); blockB.position.copy(pB);
+    labA.position.set(pA.x + 0.65, pA.y + 0.45, 0);
+    labB.position.set(pB.x + 0.55, pB.y + 0.55, 0);
+
+    const mid = pA.clone().add(pB).multiplyScalar(0.5);
+    rodMesh.position.copy(mid);
+    rodMesh.scale.set(1, Math.max(0.2, pA.distanceTo(pB) - rSph * 1.9), 1);
+    rodMesh.quaternion.setFromUnitVectors(UP, pB.clone().sub(pA).normalize());
+
+    const dirRod = pB.clone().sub(pA).normalize();
+    const oA = pA.clone().add(new THREE.Vector3(0, 0, 0.45));
+    const oB = pB.clone().add(new THREE.Vector3(0, 0, 0.45));
+    const lA = Math.min(3.5, ph.vAct * S);
+    const lPar = lA * ph.sinT;
+    const lB = Math.min(4.2, ph.vOut * S);
+
+    arAct.userData.on = true;
+    arAct.set(oA, new THREE.Vector3(0, -1, 0), lA, `v<sub>A</sub>=${fmt(ph.vAct)}`);
+    arPar.userData.on = showD;
+    arPar.set(oA, dirRod, lPar, `v<sub>∥</sub>=${fmt(ph.vPar)}`);
+    arPerp.userData.on = false; arPerp.set(oA, UP, 0);
+    arOut.userData.on = true;
+    arOut.set(oB, new THREE.Vector3(1, 0, 0), lB, `v<sub>B</sub>=${fmt(ph.vOut)}`);
+    proj1.visible = proj2.visible = showD;
+    if (showD) {
+      proj1.geometry.setFromPoints([oA.clone().addScaledVector(new THREE.Vector3(0, -1, 0), lA), oA.clone().addScaledVector(dirRod, lPar)]);
+      proj1.computeLineDistances();
+      proj2.geometry.setFromPoints([oB.clone().addScaledVector(new THREE.Vector3(1, 0, 0), lB), oB.clone().addScaledVector(dirRod, lPar)]);
+      proj2.computeLineDistances();
+    }
+    $('r-mode').textContent = '轻杆滑墙';
+    $('r-vact').textContent = fmt(ph.vOut);
+    $('n-mode').textContent = '轻杆滑墙';
+    $('n-vout').textContent = fmt(ph.vOut) + ' m/s';
+    $('n-status').textContent = Math.abs(P.theta - 45) < 1.5 ? '⚖️ θ≈45°：vA 与 vB 恰好相等！' : (P.theta > 45 ? '📏 杆较陡：vB > vA' : '📏 杆较平：vB < vA');
+    $('live-sub').innerHTML = `👉 代入：v<sub>B</sub> = ${fmt(P.v,1)} × tan ${fmt(P.theta,1)}° = <b class="red">${fmt(ph.vOut)} m/s</b>`;
+  }
+
+  $('r-th').textContent = fmt(P.theta, 1) + '°';
+  $('r-vpar').textContent = fmt(ph.vPar);
+  $('n-th').textContent = fmt(P.theta, 1) + '°';
+  $('n-vpar').textContent = fmt(ph.vPar) + ' m/s';
+  $('n-vperp').textContent = fmt(ph.vPerp) + ' m/s';
+  $('n-cos').textContent = fmt(ph.cosT, 3);
+  $('n-sin').textContent = fmt(ph.sinT, 3);
+  $('n-tan').textContent = fmt(ph.tanT, 3);
+  drawLiveMini();
+}
+
+function syncUI() {
+  $('s-v').value = P.v; $('o-v').textContent = fmt(P.v, 1) + ' m/s';
+  $('s-th').value = P.theta; $('o-th').textContent = fmt(P.theta, 1) + '°';
+  $('s-h').value = P.h; $('o-h').textContent = fmt(P.h, 1) + ' m';
+  $('s-spd').value = P.spd; $('o-spd').textContent = fmt(P.spd, 1) + '×';
+}
+
+['s-v', 's-th', 's-h', 's-spd'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    P.v = +$('s-v').value; P.theta = +$('s-th').value; P.h = +$('s-h').value; P.spd = +$('s-spd').value;
+    syncUI(); updateScene();
+  });
+});
+$('chk-dec').addEventListener('change', updateScene);
+
+const bPlay = $('b-play');
+bPlay.addEventListener('click', () => { playing = !playing; bPlay.textContent = playing ? '⏸ 暂停' : '▶ 播放'; });
+$('b-reset').addEventListener('click', () => { playing = false; bPlay.textContent = '▶ 播放'; P.theta = P.mode === 'boat' ? 28 : 68; syncUI(); updateScene(); });
+
+function applyPreset(name) {
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  if (name === 'boat') Object.assign(P, { mode: 'boat', v: 4, theta: 26, h: 4 });
+  if (name === 'boat_ex') Object.assign(P, { mode: 'boat', v: 3, theta: 53, h: 4 });
+  if (name === 'rod') Object.assign(P, { mode: 'rod', v: 3, theta: 70, h: 4.5 });
+  if (name === 'rod_eq') Object.assign(P, { mode: 'rod', v: 3, theta: 45, h: 4.5 });
+  syncUI(); updateScene();
+  playing = (name === 'boat' || name === 'rod');
+  bPlay.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+}
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+
+function setView(v) {
+  if (v === 'persp') { camera.position.set(2.5, 4.8, 12.8); controls.target.set(0.8, 2.0, 0); }
+  else { camera.position.set(0.8, 2.6, 13.5); controls.target.set(0.8, 2.0, 0); }
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+}
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+// rough.js 手绘
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 1.0, bowing: 0.7, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.8;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 8.5, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.4 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    text(x, y, html, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 13.5, 'font-family': 'LXGW WenKai,Kaiti SC,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.innerHTML = html; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawStatic() {
+  // 图1：拉船
+  const p1 = pen($('fig-1'), 3); p1.clear();
+  p1.line(20, 160, 410, 160, { c: '#3898d4', w: 2.2 });
+  p1.line(90, 160, 90, 50, { c: '#475569', w: 2.6 });
+  p1.line(20, 50, 90, 50, { c: '#475569', w: 2.6 });
+  p1.circle(90, 44, 10, { c: '#d97706', fill: '#fde68a' });
+  p1.line(90, 44, 330, 152, { c: '#b0894c', w: 2.2 });
+  p1.arrow(330, 152, 230, 152, { c: '#ff7a1a', w: 2.6 });
+  p1.arrow(330, 152, 248, 115, { c: '#1e88e5', w: 2.4 });
+  p1.arrow(330, 152, 312, 112, { c: '#16a34a', w: 2.2 });
+  p1.line(248, 115, 230, 152, { c: '#94a3b8', w: 1.2, dash: true });
+  p1.text(200, 148, 'v船', { c: '#ff7a1a', b: true });
+  p1.text(218, 108, 'v∥ = v绳', { c: '#1e88e5', b: true });
+  p1.text(318, 110, 'v⊥', { c: '#16a34a', b: true });
+  p1.text(266, 146, 'θ', { c: '#d6336c', b: true });
+
+  // 图2：轻杆滑墙
+  const p2 = pen($('fig-2'), 11); p2.clear();
+  p2.line(90, 20, 90, 175, { c: '#475569', w: 2.6 });
+  p2.line(90, 175, 380, 175, { c: '#475569', w: 2.6 });
+  p2.line(90, 45, 290, 175, { c: '#0f766e', w: 4 });
+  p2.circle(90, 45, 6, { c: '#ff7a1a', fill: '#ff7a1a' });
+  p2.circle(290, 175, 6, { c: '#e11d48', fill: '#e11d48' });
+  p2.arrow(90, 45, 90, 110, { c: '#ff7a1a', w: 2.4 });
+  p2.arrow(290, 175, 355, 175, { c: '#e11d48', w: 2.4 });
+  p2.arrow(90, 45, 128, 70, { c: '#1e88e5', w: 2.2 });
+  p2.arrow(290, 175, 328, 200, { c: '#1e88e5', w: 2.2 });
+  p2.text(56, 95, 'vA', { c: '#ff7a1a', b: true });
+  p2.text(335, 165, 'vB', { c: '#e11d48', b: true });
+  p2.text(135, 66, 'v∥', { c: '#1e88e5', b: true });
+  p2.text(245, 168, 'θ', { c: '#d6336c', b: true });
+}
+
+function drawLiveMini() {
+  const p = pen($('fig-live'), 5); p.clear();
+  const ph = calcPhysics();
+  p.arrow(30, 110, 230, 110, { c: '#1f3a6e', w: 1.4, h: 6 });
+  p.arrow(30, 110, 30, 14, { c: '#1f3a6e', w: 1.4, h: 6 });
+  p.text(228, 124, 'θ', { a: 'end', s: 11.5 });
+  p.text(36, 20, P.mode === 'boat' ? 'v船/v绳' : 'vB/vA', { s: 11, b: true });
+  let d = '';
+  for (let i = 0; i <= 30; i++) {
+    const a = 15 + (i / 30) * 63;
+    const ratio = P.mode === 'boat' ? 1 / Math.cos(a * DEG) : Math.tan(a * DEG);
+    const x = 30 + ((a - 15) / 65) * 195;
+    const y = 110 - Math.min(88, ratio * 18);
+    d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+  }
+  const pe = document.createElementNS(NS, 'path');
+  pe.setAttribute('d', d); pe.setAttribute('fill', 'none'); pe.setAttribute('stroke', '#e11d48'); pe.setAttribute('stroke-width', '2.2');
+  $('fig-live').appendChild(pe);
+  const cx = 30 + ((P.theta - 15) / 65) * 195;
+  const rNow = P.mode === 'boat' ? 1 / ph.cosT : ph.tanT;
+  const cy = 110 - Math.min(88, rNow * 18);
+  p.circle(cx, cy, 4, { c: '#d97706', fill: '#f59e0b' });
+}
+
+const clock = new THREE.Clock();
+(function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (playing) {
+    if (P.mode === 'boat') {
+      P.theta += dt * 10 * P.spd;
+      if (P.theta > 74) P.theta = 22;
+    } else {
+      P.theta -= dt * 12 * P.spd;
+      if (P.theta < 20) P.theta = 74;
+    }
+    syncUI(); updateScene();
+  }
+  controls.update();
+  sky.position.copy(camera.position);
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})();
+
+resize();
+buildRings();
+syncUI();
+updateScene();
+drawStatic();
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); drawLiveMini(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

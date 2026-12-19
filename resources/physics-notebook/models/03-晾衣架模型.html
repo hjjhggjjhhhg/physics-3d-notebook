@@ -189,8 +189,20 @@ table.cmp td:first-child{font-weight:700;white-space:nowrap;color:#334}
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
+<script>
+window.NB_PAGES = [
+  { title: '活结模型与公式', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '延长线等腰△',    sections: ['s3'] },
+  { title: '两大经典变式',   sections: ['s4', 's5'], foldSections: ['s5'] },
+  { title: '活结 vs 死结',   sections: ['s6'], foldTables: true },
+  { title: '例题与易错',     sections: ['s7'] }
+];
+</script>
 <link rel="stylesheet" href="../shared/notebook-ux.css">
 <script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
 </head>
 <body>
 <div id="app">
@@ -255,8 +267,8 @@ table.cmp td:first-child{font-weight:700;white-space:nowrap;color:#334}
   <section id="notebook">
     <div class="paper">
       <div class="head">
-        <h1>晾衣架模型<span>共点力平衡 · 活结经典</span></h1>
-        <div class="date">No. 02<br>2026.12.19 周六</div>
+        <h1>晾衣架模型<span>必修第一册 · 共点力平衡 · 活结经典</span></h1>
+        <div class="date">No. 03<br>必修第一册</div>
       </div>
       <div class="toc">目录：<a href="#s1">①模型</a><a href="#s2">②受力公式</a><a href="#s3">③延长线法</a><a href="#s4">④上下移B点</a><a href="#s5">⑤拉远两杆</a><a href="#s6">⑥活结vs死结</a><a href="#s7">⑦例题与易错</a></div>
 
@@ -617,6 +629,7 @@ const deck = new THREE.Mesh(
   new THREE.BoxGeometry(12, 0.28, 7.6),
   new THREE.MeshStandardMaterial({ map: makeDeckTexture(), roughness: 0.85 })
 );
+window.NB_ASSETS?.applyTex(THREE, deck, 'TEX-WOOD-BOARD', { repeat: [4, 2], tint: '#f7e1c2' });
 deck.position.set(0, -0.14, 0);
 deck.receiveShadow = true;
 scene.add(deck);
@@ -624,8 +637,9 @@ scene.add(deck);
 // 周边草坪 + 庭院矮白栅栏 + 远山 + 几朵软云（清爽不抢主体）
 const lawn = new THREE.Mesh(
   new THREE.CircleGeometry(65, 48).rotateX(-Math.PI / 2),
-  new THREE.MeshStandardMaterial({ color: 0x8cc26c, roughness: 1 })
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 })
 );
+window.NB_ASSETS?.applyTex(THREE, lawn, 'TEX-GRASS-LAWN', { repeat: [20, 20], tint: '#d9f99d' });
 lawn.position.y = -0.3; lawn.receiveShadow = true; scene.add(lawn);
 
 const fenceMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.7 });
@@ -660,7 +674,8 @@ const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1,
 });
 
 // 刻度标尺材质（两根晾衣杆侧面印刻度）
-const poleMat = new THREE.MeshStandardMaterial({ color: 0xd8e0e8, metalness: 0.55, roughness: 0.32 });
+const poleMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.5, roughness: 0.32 });
+window.NB_ASSETS?.applyTex(THREE, poleMat, 'TEX-METAL-BRUSH', { repeat: [1, 4] });
 const capMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.65, roughness: 0.3 });
 const tickMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
 
@@ -710,8 +725,10 @@ const labA = makeLabel('A', 'plabel p-dim'); scene.add(labA);
 const labB = makeLabel('B（可上下移）', 'plabel p-aux'); scene.add(labB);
 
 // 晾衣绳（左右两段，支持绷直与松弛弧线）
-const ropeMatL = new THREE.MeshStandardMaterial({ color: 0xe6c98a, roughness: 0.72 });
-const ropeMatR = new THREE.MeshStandardMaterial({ color: 0xe6c98a, roughness: 0.72 });
+const ropeMatL = new THREE.MeshStandardMaterial({ color: 0xf5dfb0, roughness: 0.72 });
+const ropeMatR = new THREE.MeshStandardMaterial({ color: 0xf5dfb0, roughness: 0.72 });
+window.NB_ASSETS?.applyTex(THREE, ropeMatL, 'TEX-ROPE-BRAID', { repeat: [8, 1], tint: '#f5deb3' });
+window.NB_ASSETS?.applyTex(THREE, ropeMatR, 'TEX-ROPE-BRAID', { repeat: [8, 1], tint: '#f5deb3' });
 let ropeMeshL = new THREE.Mesh(new THREE.BufferGeometry(), ropeMatL);
 let ropeMeshR = new THREE.Mesh(new THREE.BufferGeometry(), ropeMatR);
 ropeMeshL.castShadow = ropeMeshR.castShadow = true;
@@ -810,6 +827,11 @@ hangerPivot.add(clothesSwing);
   collarTrim.rotation.z = Math.PI; collarTrim.position.set(0, -0.20, 0.04);
   clothesSwing.add(shirt, pocket, collarTrim);
   clothesSwing.userData.shirtMat = shirtMat;
+  if (window.NB_ASSETS?.makePropCard) {
+    clothesSwing.children.forEach(c => { c.visible = false; });
+    const card = window.NB_ASSETS.makePropCard(THREE, 'PROP-CLOTHES-HANGER', { height: 1.08, anchorY: 'top', offset: [0, -0.05, 0.02] });
+    clothesSwing.add(card);
+  }
 }
 
 /* ---------- 3D 力矢量箭头 ---------- */

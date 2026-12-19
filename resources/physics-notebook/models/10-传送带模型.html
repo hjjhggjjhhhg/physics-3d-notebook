@@ -202,8 +202,19 @@ table.seg tr.sum{background:rgba(219,234,254,.55);font-weight:700;color:#1a2233}
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
+<script>
+window.NB_PAGES = [
+  { title: '总纲与实时 v–t', sections: ['s1', 's2'], foldSections: ['s1'] },
+  { title: '水平 3 种经典',  sections: ['s3'] },
+  { title: '倾斜 μ 与 tanθ', sections: ['s4'], foldTables: true },
+  { title: '倾斜 4 种情景',  sections: ['s5'] },
+  { title: '例题与易错',     sections: ['s6'] }
+];
+</script>
 <link rel="stylesheet" href="../shared/notebook-ux.css">
 <script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
 </head>
 <body>
 <div id="app">
@@ -287,8 +298,8 @@ table.seg tr.sum{background:rgba(219,234,254,.55);font-weight:700;color:#1a2233}
   <section id="notebook">
     <div class="paper">
       <div class="head">
-        <h1>传送带模型<span>牛顿运动定律 · 共速判变与图像面积</span></h1>
-        <div class="date">No. 03<br>2026.12.19 周六</div>
+        <h1>传送带模型<span>必修第一册 · 牛顿运动定律 · 共速判变与图像面积</span></h1>
+        <div class="date">No. 10<br>必修第一册</div>
       </div>
       <div class="toc">目录：<a href="#s1">①核心判法</a><a href="#s2">②实时v-t与面积表</a><a href="#s3">③水平3类</a><a href="#s4">④倾斜判据μ与tanθ</a><a href="#s5">⑤倾斜4类</a><a href="#s6">⑥例题与易错</a></div>
 
@@ -776,6 +787,7 @@ const floor = new THREE.Mesh(
   new THREE.PlaneGeometry(110, 110).rotateX(-Math.PI / 2),
   new THREE.MeshStandardMaterial({ map: makeFloorTex(), roughness: 0.88 })
 );
+window.NB_ASSETS?.applyTex(THREE, floor, 'TEX-LAB-FLOOR', { repeat: [20, 20], tint: '#ffffff', roughness: 0.88 });
 floor.receiveShadow = true;
 scene.add(floor);
 
@@ -823,6 +835,7 @@ function makeRollerTex() {
 }
 const rollerCapMat = new THREE.MeshStandardMaterial({ map: makeRollerTex(), metalness: 0.4, roughness: 0.4 });
 const rollerRimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.28 });
+window.NB_ASSETS?.applyTex(THREE, rollerRimMat, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#e2e8f0', metalness: 0.55, roughness: 0.28 });
 
 // 传送带装配体（随 L 和 θ 动态重建几何）
 const YA_BASE = 1.28;
@@ -838,6 +851,7 @@ const beltMatTop = new THREE.MeshStandardMaterial({ map: beltTex, roughness: 0.8
 const beltMatBot = new THREE.MeshStandardMaterial({ map: beltTexBot, roughness: 0.85 });
 const frameMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.35, roughness: 0.42 });
 const legMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.55, roughness: 0.38 });
+window.NB_ASSETS?.applyTex(THREE, legMat, 'TEX-METAL-BRUSH', { repeat: [1, 2], tint: '#cbd5e1', metalness: 0.45, roughness: 0.35 });
 const footMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
 
 function makeLabel(html, cls = 'plabel') {
@@ -967,9 +981,12 @@ scene.add(blockGroup);
   );
   topCap.position.y = BOX_H / 2 + 0.015;
   const stripe = new THREE.Mesh(
-    new THREE.BoxGeometry(BOX_W + 0.015, 0.09, BOX_D + 0.015),
+    new THREE.BoxGeometry(BOX_W + 0.015, 0.07, BOX_D + 0.015),
     new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 })
   );
+  stripe.position.y = -BOX_H * 0.36;
+  window.NB_ASSETS?.applyTex(THREE, body, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#ffd8a8', roughness: 0.52 });
+  blockGroup.userData.face = window.NB_SPRITES?.attachFace(THREE, body, 'blk-orange', 'calm', { size: [BOX_W * 0.78, BOX_H * 0.76], offset: [0, 0.04, BOX_D / 2 + 0.025] });
   blockGroup.add(body, topCap, stripe);
 }
 
@@ -1080,6 +1097,10 @@ function updateSceneAt(state, dt, isPlaying) {
   const pos = pA.clone().addScaledVector(tHat, state.x).addScaledVector(nHat, R_ROL + BOX_H / 2);
   blockGroup.position.copy(pos);
   blockGroup.rotation.z = th;
+  if (blockGroup.userData.face) {
+    const dv = Math.abs(state.v - P.vb);
+    blockGroup.userData.face.setMood(dv <= 0.06 ? 'happy' : (state.v * P.vb < -0.1 ? 'panic' : 'sweat'));
+  }
 
   // 皮带与滚筒滚动（仅播放时，或保持静止）
   if (isPlaying) {

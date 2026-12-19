@@ -194,8 +194,19 @@ table.cmp th{background:rgba(255,235,160,.48);color:#1a2233}
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
+<script>
+window.NB_PAGES = [
+  { title: '两级结构与加速', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '偏转与同轨律',   sections: ['s3', 's4'], foldTables: true },
+  { title: '中点线与荧光屏', sections: ['s5'] },
+  { title: '例题与易错',     sections: ['s6'] }
+];
+</script>
 <link rel="stylesheet" href="../shared/notebook-ux.css">
 <script defer src="../shared/notebook-ux.js"></script>
+  <script src="../shared/textures-pack.js"></script>
+  <script src="../shared/props-pack.js"></script>
+  <script src="../shared/asset-kit.js"></script>
 </head>
 <body>
 <div id="app">
@@ -279,8 +290,8 @@ table.cmp th{background:rgba(255,235,160,.48);color:#1a2233}
   <section id="notebook">
     <div class="paper">
       <div class="head">
-        <h1>带电粒子在电场中的运动<span>加速 + 偏转两级电场 · 示波管模型</span></h1>
-        <div class="date">No. 04<br>2026.12.19 周六</div>
+        <h1>带电粒子在电场中的运动<span>必修第三册 · 加速 + 偏转两级电场 · 示波管模型</span></h1>
+        <div class="date">No. 25<br>必修第三册</div>
       </div>
       <div class="toc">目录：<a href="#s1">①两级结构</a><a href="#s2">②加速段与d无关</a><a href="#s3">③偏转类平抛</a><a href="#s4">④同轨不变律</a><a href="#s5">⑤中点延长线</a><a href="#s6">⑥例题与易错</a></div>
 
@@ -666,6 +677,12 @@ const matPos = new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.3,
 const matNeg = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.3, roughness: 0.35, transparent: true, opacity: 0.82 });
 const matNeu = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.4, roughness: 0.4, transparent: true, opacity: 0.78 });
 const standMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 });
+window.NB_ASSETS?.applyTex(THREE, bench, 'TEX-WOOD-BOARD', { repeat: [6, 3], tint: '#f3ede3', roughness: 0.78 });
+window.NB_ASSETS?.applyTex(THREE, rail, 'TEX-METAL-BRUSH', { repeat: [6, 1], tint: '#cbd5e1', metalness: 0.5, roughness: 0.32 });
+window.NB_ASSETS?.applyTex(THREE, matPos, 'TEX-METAL-BRUSH', { repeat: [2, 2], tint: '#fda4af', metalness: 0.35, roughness: 0.32, opacity: 0.86 });
+window.NB_ASSETS?.applyTex(THREE, matNeg, 'TEX-METAL-BRUSH', { repeat: [2, 2], tint: '#7dd3fc', metalness: 0.35, roughness: 0.32, opacity: 0.86 });
+window.NB_ASSETS?.applyTex(THREE, matNeu, 'TEX-METAL-BRUSH', { repeat: [2, 2], tint: '#cbd5e1', metalness: 0.4, roughness: 0.35, opacity: 0.82 });
+window.NB_ASSETS?.applyTex(THREE, standMat, 'TEX-METAL-BRUSH', { repeat: [1, 3], tint: '#cbd5e1', metalness: 0.45, roughness: 0.35 });
 
 function makeLabel(html, cls = 'plabel') {
   const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
@@ -707,10 +724,10 @@ defTop.position.set(L_DEF / 2, HALF_D + 0.225, 0); defTop.castShadow = true;
 const defBot = new THREE.Mesh(new THREE.BoxGeometry(L_DEF, 0.45, 6.4), matPos.clone());
 defBot.position.set(L_DEF / 2, -HALF_D - 0.225, 0); defBot.castShadow = true;
 // 偏转板支架
-const defStand1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 6.2, 12), standMat);
-defStand1.position.set(3, -8.35, 0);
-const defStand2 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 6.2, 12), standMat);
-defStand2.position.set(L_DEF - 3, -8.35, 0);
+const defStand1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 6.05, 12), standMat);
+defStand1.position.set(3, -8.475, 0);
+const defStand2 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 6.05, 12), standMat);
+defStand2.position.set(L_DEF - 3, -8.475, 0);
 scene.add(defTop, defBot, defStand1, defStand2);
 
 const labDefTop = makeLabel('上极板 (−)', 'plabel p-neg'); labDefTop.position.set(L_DEF / 2, HALF_D + 1.3, 0); scene.add(labDefTop);
@@ -753,7 +770,16 @@ const scrMesh = new THREE.Mesh(
 );
 scrMesh.castShadow = true;
 const scrFrame = new THREE.Mesh(new THREE.BoxGeometry(0.55, 22.6, 9.1), new THREE.MeshStandardMaterial({ color: 0x334155, wireframe: false, transparent: true, opacity: 0.25 }));
-screenGroup.add(scrMesh);
+if (window.NB_ASSETS?.applyPropTex) {
+  const scrTex = window.NB_ASSETS.applyPropTex(THREE, scrMesh.material[1], 'PROP-SCOPE-SCREEN', { wrap: 'clamp', tint: '#ffffff', roughness: 0.25 });
+  scrMesh.material[1].emissive.set('#4ade80');
+  scrMesh.material[1].emissiveMap = scrTex;
+  scrMesh.material[1].emissiveIntensity = 0.26;
+}
+const scrFootGeo = new THREE.BoxGeometry(1.4, 0.5, 1.0);
+const scrFoot1 = new THREE.Mesh(scrFootGeo, standMat); scrFoot1.position.set(0, -11.25, -2.8);
+const scrFoot2 = new THREE.Mesh(scrFootGeo, standMat); scrFoot2.position.set(0, -11.25, 2.8);
+screenGroup.add(scrMesh, scrFoot1, scrFoot2);
 screenGroup.position.set(L_DEF + L_SCR, 0, 0);
 scene.add(screenGroup);
 
@@ -830,6 +856,9 @@ const pCoreMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xe
 const pCore = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 16), pCoreMat);
 const pHalo = new THREE.Mesh(new THREE.SphereGeometry(0.75, 18, 12), new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.28 }));
 particle.add(pCore, pHalo);
+const pFacePos = window.NB_SPRITES?.attachFace(THREE, particle, 'charge-pos', 'smile', { size: 0.96, offset: [0, 0, 0.52], billboard: true });
+const pFaceNeg = window.NB_SPRITES?.attachFace(THREE, particle, 'charge-neg', 'cool', { size: 0.96, offset: [0, 0, 0.52], billboard: true });
+if (pFaceNeg) pFaceNeg.mesh.visible = false;
 scene.add(particle);
 
 // 预测全路径浅虚线 & 实际走过的亮实线
@@ -969,6 +998,7 @@ function updateApparatus3D() {
   pCoreMat.color.setHex(isPos ? 0xe11d48 : 0x0284c7);
   pCoreMat.emissive.setHex(isPos ? 0xe11d48 : 0x0284c7);
   pHalo.material.color.setHex(isPos ? 0xfb7185 : 0x38bdf8);
+  if (pFacePos && pFaceNeg) { pFacePos.mesh.visible = isPos; pFaceNeg.mesh.visible = !isPos; }
 
   // 4) 电场线与轨迹虚线
   rebuildFieldArrows();
@@ -1010,7 +1040,9 @@ function updateApparatus3D() {
 }
 
 function updateParticleAt(st) {
-  particle.position.set(st.x, st.y, 0);
+  const visX = Math.min(L_DEF + L_SCR - 0.68, st.x);
+  const visY = (st.stage === 'def' || SOL.hitPlate) ? Math.max(-HALF_D + 0.50, Math.min(HALF_D - 0.50, st.y)) : st.y;
+  particle.position.set(visX, visY, 0);
 
   // 已走过的亮轨迹
   const pts = [];
