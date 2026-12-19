@@ -3,60 +3,69 @@ name: physics-3d-notebook
 description: >-
   Build and extend the unified interactive high-school physics 3D notebook
   ("一半 Three.js 3D 交互模型 + 中间可拖拽金属装订脊 + 一半横向翻页方格手写笔记")
-  by adding new physics model HTML chapters into the existing collection.
+  covering 27 completed models (人教版 2019 必修一 01–11、必修二 12–21、必修三 22–27),
+  with unified watercolor 3D textures, tight-cropped vehicle/prop sprites,
+  15 expressive SVG physics sprite sets, bright 3D physics lab backdrops,
+  stage-to-notebook page sync, draggable 8-way resizable floating sticky notes,
+  unified bottom playback controls, and strict 3D zero-clipping & physics-law QA.
   Use whenever the user asks to create a new physics explainer HTML in this
-  3D-plus-grid-notebook style, add a new model to the existing physics notebook
-  collection, or enhance the shared notebook UX (drag-to-swap layout,
-  resizable split, horizontal pagination, collapsible sections/sticky notes).
+  3D-plus-grid-notebook style, add a new model (No. 28+) to the collection,
+  audit/fix 3D clipping or physics laws, or enhance the shared notebook UX/assets.
 ---
 
-# Physics 3D Interactive Grid Notebook
+# Physics 3D Interactive Grid Notebook (Vol. 02 · 27 合 1 全量版)
 
-本 Skill 封装了一套已验证的「高中物理 3D 互动方格笔记本」完整工程（含 5 个基线模型与统一合集壳页），用于指导 Agent **在现有 HTML 合集基础上增量开发并无缝接入新的物理模型页面**。
+本 Skill 封装了已完成并经全量 WebGL 视觉与物理规律复检的「**高中物理 3D 互动方格笔记本**」完整工程（**人教版 2019 必修第一册 01–11、必修第二册 12–21、必修第三册 22–27，共 27 个模型**，附统一手账风 16 张无缝 3D 贴图 + 14 组紧裁载具/道具立绘 + 15 组有表情 SVG 物理小精灵），用于指导 Agent **在现有 27 合 1 工程基础上继续向选修（No. 28+）增量扩展或维护升级**。
 
-## 工程初始化与基线种子
+## 工程初始化与内置成果种子
 
-- **Skill 内置完整基线工程**：[resources/physics-notebook/](./resources/physics-notebook/)
-  - 包含统一总入口 `index.html`、共享交互层 `shared/notebook-ux.{css,js}` 以及现有的 5 个完整模型（`01-小船过河` 至 `05-飞机投弹`）。
-- **启动前先定位目标工程目录（默认为当前工作区的 `./physics-notebook/`，或用户指定的目录）**：
-  1. 若目标目录中已存在 `index.html` 和 `models/`，直接在其上**增量添加**新章节（不要覆盖用户已有的模型！）。
-  2. 若目标目录尚未初始化，先将本 Skill 内置的 [resources/physics-notebook/](./resources/physics-notebook/) 完整复制到目标目录作为起点，再开始开发新模型。
+- **Skill 内置完整 27 合 1 成果种子**：[resources/physics-notebook/](./resources/physics-notebook/)
+  - 统一入口：`index.html`（含 27 章分册封面、手绘 `rough.js` 预览图、顶部滚动标签居中定位、进度表 `todo.md` 与素材总表 `assets-plan.md`）。
+  - 共享核心引擎 `shared/`（6 个零依赖文件，全部严格兼容 `file://` 直接双击与 `http(s)://`）：
+    - `notebook-ux.css` + `notebook-ux.js`：拖拽换边、装订脊 30%–70% 调宽、横向翻页、**模型切换自动联动笔记翻页**、**侧面悬浮可拖拽且 8 向自由缩放便利贴 + 可拖拽最小化悬浮球**、**统一底部 `.p-acts` 播放/重置主控样式**。
+    - `lab-backdrop.js`：为极简实验室场景（04–09、11、17、21）提供带木框标定背板、窗景搁架与铺砖地板的明亮 3D 实验室背面小背景。
+    - `textures-pack.js`（16 张无缝贴图离线 DataURI）、`props-pack.js`（14 组精准去白边紧裁立绘/表面贴图 + 精确宽高比元数据 `NB_PROP_META`）、`asset-kit.js`（统一贴图/立绘加载器 + 15 组有表情 SVG 小精灵引擎 + 球体 360° 表层推离防穿模钩子）。
+  - 全部 27 章成品：`models/01-追及相遇与刹车陷阱.html` ～ `models/27-闭合电路动态分析与输出功率.html`。
+  - 原始资产库：`assets/textures/`（16 PNG）、`assets/props/`（14 PNG）、`assets/sprites/`（32 SVG）。
+- **启动前先定位目标工程目录（优先用户指定目录，否则为工作区 `./physics-notebook-unified/` 或 `./physics-notebook/`）**：
+  1. 若目标目录已存在 `index.html` 与 `models/`，直接在其上**增量添加**新章节（从下一个两位编号如 `28` 开始，切勿覆盖已有模型）。
+  2. 若目标目录尚未初始化，先将本 Skill 内置的 [resources/physics-notebook/](./resources/physics-notebook/) 完整复制到目标目录作为起点，再继续开发。
 
-详细模型清单见 [existing-models-catalog.md](./references/existing-models-catalog.md)；视觉、3D 构图与避坑细则见 [design-and-ux-spec.md](./references/design-and-ux-spec.md)。
-
----
-
-## 核心产品要求（所有新模型必须满足）
-
-1. **一半 3D 舞台 × 一半方格笔记本**
-   - 左半边 `#stage`：明亮晴空/实验室风格的 Three.js 3D 实时物理仿真（带 `OrbitControls`、`CSS2DRenderer` 矢量标签、深蓝磨砂 `.hud-card`、底部毛玻璃 `.panel` 预设与滑块）。
-   - 正中间 `#binding`：金属螺旋装订脊。
-   - 右半边 `#notebook`：暖白方格纸（`#fffdf6` + `24px` 蓝格 + 红页边线）、霞鹜文楷手写体、荧光黄标题、红笔批注与 `rough.js` 手绘示意插图。
-2. **可拖拽互换位置 & 自由调宽（由共享层自动提供）**
-   - 每个模型必须保留 `#app` / `#stage` / `#binding` / `#notebook` 骨架并引入 `../shared/notebook-ux.{css,js}`，自动获得：
-     - 拖拽「`⠿ 拖动模型换边` / `⠿ 换边` / `⇄`」越过中线即可**左右互换 3D 模型与笔记的位置**（点击亦可一键换边）；
-     - 按住中间金属装订脊左右拖动可 **30%～70% 自由调宽**，双击恢复 50%；
-     - `ResizeObserver` 监听 `#stage` 保证 3D 画面实时无拉伸重绘。
-3. **横向翻页 + 防来回翻页排布 + 小页面折叠按钮**
-   - 笔记本采用**底部翻页按钮横向翻页**，不再上下长滚动；
-   - 通过 `window.NB_PAGES` 将内容划分为 4～5 个**自包含单页**——每个知识点的文字、rough.js 手绘图、公式与「▶ 演示」按钮必须留在同一页；
-   - 原右侧两张实时便利贴 `<aside class="live">` 会被共享层自动提拔为**每页顶部常驻的「📌 实时摘要条 + 展开便利贴 ▾」折叠抽屉**，所有元素 ID 保持实时更新，看任何一页都不用来回翻；
-   - 例题解答（`.ex p.ans`）、易错清单（`ul.check`）、静态对比表（`table.cmp:not(.seg)`）及同页次级推导小节自动配备手账风折叠按钮，红笔总结口诀 `p.redpen` 保持外露。
-4. **物理严谨性与长镜头体验**
-   - 物理求解优先采用**精确解析解或事件驱动分段求解**（避免粗糙积分漂移），例题尽量选整洁可口算数字（如 3-4-5、$g = 10\,\text{m/s}^2$）。
-   - 若新模型为长水平跨度镜头（如运动追及、多段轨迹），默认支持**左键拖拽平移 + 底部长镜头全景滑条 + 地面按周期随相机无限延展**（参考 `models/05-飞机投弹.html`）。
+完整 27 模型成果与资产清单见 [existing-models-catalog.md](./references/existing-models-catalog.md)；视觉、贴图小精灵、防穿模与尾帧物理规律红线见 [design-and-ux-spec.md](./references/design-and-ux-spec.md)。
 
 ---
 
-## 新增一个物理模型的标准 5 步流程
+## 核心产品与工程规范（所有新模型必须满足）
+
+1. **一半 3D 舞台 × 装订脊 × 一半方格手写笔记**
+   - 左半边 `#stage`：明亮晴空/实验室风格 Three.js 实时 3D 仿真（`OrbitControls`、`CSS2DRenderer` 矢量标签、深蓝磨砂 `.hud-card`、底部毛玻璃 `.panel` 预设/滑块/主控按钮）。极简模型引入 `../shared/lab-backdrop.js` 补充实验室背面小背景，避免背景空洞单调。
+   - 正中间 `#binding`：可拖拽 30%–70% 自由调宽的金属螺旋装订脊（双击还原 50%）。
+   - 右半边 `#notebook`：暖米白方格纸（`#fffdf6` + `24px` 蓝格 + 红边线）、霞鹜文楷手写体、荧光黄标题、红笔批注与 `rough.js` 手绘教学图。
+2. **统一按钮布局与双向联动（全站 27 模型统一标准）**
+   - **底部控制栏（`.panel` / `.bot`）**：**所有**播放/暂停/重播/重置/释放/剪断/自动缓转等主控按钮**必须统一放在底部**（橙色渐变主按钮 + 半透明重置按钮）；**严禁**将播放或重置按钮放在右上角 `.hud.tr`。
+   - **右上角（`.hud.tr`）**：仅放置视角切换（`🎥 斜视 / 正视 / 俯视`）与辅助显示开关（如矢量箭头、标签、跟随相机）。
+   - **模型功能 ↔ 笔记自动翻页联动**：`notebook-ux.js` 自动监听左侧预设/模式按钮点击，实时跳转到右侧对应的笔记本单页并高亮页签脉冲。
+   - **侧面悬浮便利贴**：原 `<aside class="live">` 由共享层自动接管为侧面悬浮便利贴，支持任意位置拖拽、**8 向边框/四角自由调尺寸**（宽 ≥ 410px 自动双列排布）、自由拖拽最小化按钮与 `localStorage` 持久化（`phys_nb_sticky_v2`），并同步渲染防首帧 `(0,0)` 闪烁。
+3. **统一手账风贴图、载具立绘与有表情 SVG 小精灵（兼容 `file://`）**
+   - 严禁在 `file://` 下直接用 `TextureLoader` 裸读 `../assets/*.png`（会触发 WebGL `texImage2D` 跨域污染）；必须通过经典 `<script>` 引入 `../shared/textures-pack.js`、`../shared/props-pack.js`（用到道具时）、`../shared/asset-kit.js`，并调用 `NB_ASSETS.applyTex()`、`NB_ASSETS.makePropCard()`、`NB_ASSETS.makePropSprite()` 与 `NB_SPRITES.attachFace()` / `makeBadge()`。
+   - 贴图务必配明亮浅色 `tint`（默认 `#ffffff`），避免暗色原材质把水彩贴图乘暗发脏。
+   - 球体表情用 `attachFace(..., { billboard: true, offset: [0, 0, R + 0.02] })`，引擎已内置 360° 面向相机表层推离，任意角度旋转不穿球。
+4. **3D 零穿模（动态+静态）与尾帧物理定律零违背**
+   - **禁止只看 `t=0` 静止帧！** 必须在**播放全过程、尾帧结束态及所有滑块极限值**下检验：
+     - 球体/滑块与圆盘/滑轮/圆环/半球/斜面/拱桥/极板之间必须按**真实半径与半厚**留出数学接触偏置（切勿用圆心直接重合接触面，切勿把绳/弹簧画进球心或穿透半球）；
+     - 严禁滑块在相对滑动离板后悬空漂浮、严禁拱桥 $v \ge \sqrt{gR}$ 时仍粘在桥面下滑、严禁赤道超临界自转物块径向同步悬空、严禁光滑曲面遗漏曲率项破坏机械能守恒、严禁到达轨道/极板/限位终点后继续空跑或速度箭头不清零。
+
+---
+
+## 新增第 28+ 个物理模型的标准 5 步流程
 
 ### 第 1 步：确定编号与分页规划
-1. 查看目标目录 `models/` 下现有文件，取下一个两位编号（如 `06`），命名格式：`models/06-模型名称.html`。
-2. 先规划 4～5 页的 `window.NB_PAGES` 分组（每页 1 个核心主题、默认未展开折卡时高度控制在 1 屏内，确保图与文不拆页）。
+1. 查看目标目录 `models/` 下现有编号（Vol. 02 已覆盖 `01`–`27`），取下一个两位编号（如 `28`），命名格式：`models/28-模型名称.html`。
+2. 规划 4～5 页 `window.NB_PAGES`（图文同页、对比同页、未展开折卡时一屏适高），并核对是否需要复用现有 16 贴图 / 14 载具 / 15 组 SVG 精灵，或补充新资产并重新打包 `textures-pack.js` / `props-pack.js`。
 
 ### 第 2 步：基于标准模板编写模型 HTML
-1. 复制参考骨架 [model-template.html](./resources/model-template.html) 到 `models/06-模型名称.html`（也可直接阅读 `models/02~05` 参考对应高级特性，如动态 $v$–$t$ 面积表、双模式切换、对比留影轨迹、长镜头平移）。
-2. 在 `<head>` 末尾声明 `window.NB_PAGES` 并以**普通脚本**引入共享层（**严禁**对本地脚本加 `type="module"`，防止 `file://` CORS 拦截）：
+1. 复制 [model-template.html](./resources/model-template.html) 或参考同类成品模型（如 `11-板块模型`、`17-竖直面圆周`、`25-带电粒子在电场中的运动`、`27-闭合电路动态分析与输出功率`）。
+2. 在 `</head>` 前以**经典 `<script>`**（**严禁**对本地相对脚本加 `type="module"`）引入共享层与素材引擎：
    ```html
    <script>
    window.NB_PAGES = [
@@ -68,40 +77,23 @@ description: >-
    </script>
    <link rel="stylesheet" href="../shared/notebook-ux.css">
    <script defer src="../shared/notebook-ux.js"></script>
+   <!-- 极简场景可加：<script src="../shared/lab-backdrop.js"></script> -->
+   <script src="../shared/textures-pack.js"></script>
+   <!-- 用到专属立绘/表面贴图时加：<script src="../shared/props-pack.js"></script> -->
+   <script src="../shared/asset-kit.js"></script>
    ```
-3. 实现精确物理求解器、3D 场景与矢量箭头（3D 标签修饰类用 `.p-red`/`.p-gold`/`.p-aux`/`.p-dim`，绝不用 `.red`）、rough.js 手绘教学图、实时代入条 `.tip` 和 `<aside class="live">` 双便利贴。
-4. 笔记本每节配「▶ 演示」按钮（`data-preset`），点击自动联动左侧 3D 舞台套用参数并开始播放。
+3. 编写精确解析解/高阶数值解（RK2/能量投影）+ 3D 场景（底部 `.panel` 放预设、滑块与 `.p-acts` 播放/重置按钮，右上角 `.hud.tr` 仅放视角与辅助显示开关）+ `rough.js` 手绘图 + `<aside class="live">` 实时便利贴。
 
-### 第 3 步：注册到统一入口 `index.html`
-打开工程根目录 `index.html`，只需追加两处（顶栏计数 `N 合 1`、印章计数和数字快捷键会自动更新）：
-1. 在 `MODELS` 数组末尾追加新条目：
-   ```js
-   {
-     id: '06',
-     icon: '🧲',
-     short: '短标题',
-     title: '完整模型标题',
-     tag: '所属专题',
-     file: './models/06-模型名称.html',
-     accent: '#0d9488',
-     tape: 'rgba(153,246,228,.82)',
-     desc: '一两句话概括 3D 亮点与核心考点。',
-     motto: '口诀：……',
-     chips: '亮点1 · 亮点2 · 亮点3'
-   }
-   ```
-2. 在 `PREVIEW_DRAWERS` 对象中追加 `'06': (p) => { ... }`，用 `rough.js` 绘制封面卡片的 `300×120` 手绘简图。
+### 第 3 步：注册到统一入口 `index.html` 与 `todo.md`
+1. 在 `index.html` 的 `MODELS` 数组末尾追加新条目（对应分册与编号）并在 `PREVIEW_DRAWERS` 中追加 `rough.js` 手绘封面简图。
+2. 同步更新 `todo.md` 进度清单。
 
-### 第 4 步：自动化校验与视觉 QA（必做！）
-1. 运行本 Skill 自带的校验脚本 [verify_model.py](./scripts/verify_model.py)，一次性检查语法、必需 DOM、共享层引入、分页配置与 `index.html` 注册一致性，并可选渲染无头 Chrome 截图：
+### 第 4 步：自动化校验 + 动态 WebGL 穿模与尾帧物理 QA（必做！）
+1. 运行升级版校验脚本 [verify_model.py](./scripts/verify_model.py)，自动检查 27+ 模型 JS 语法、DOM 骨架、本地脚本非 module 规范、**右上角零播放/重置按钮**、GLSL `#include` 换行规范、`scene.add(...).position` 误链 Bug 以及 `index.html` 注册一致性：
    ```bash
-   python3 <skill-dir>/scripts/verify_model.py ./physics-notebook --shot 06
+   python3 /Users/lixinyu/.agents/skills/physics-3d-notebook/scripts/verify_model.py ./physics-notebook-unified --shot 28
    ```
-2. 使用 `read_file` 打开 `/tmp/nb_verify_06.png` 肉眼检查：
-   - 3D 主体与全部标签是否完整位于 HUD 与底部面板之间、零重叠、零残留在原点的幽灵标签；
-   - 右侧单页是否一屏完整装下、无多余上下滚动条、折卡与翻页栏清晰齐整；
-   - 用 Node 跑一遍核心物理预设的数值验算，确保物理公式与显示数值 100% 吻合。
+2. 用无头 Chrome WebGL 实际渲染**初帧 + 播放中段 + 尾帧/撞板/脱轨后**与 `file://` 双击加载，肉眼检查截图确认：零 JS/Shader/CORS 报错、零球体/圆盘/滑轮/地板穿模、能量与运动学读数严格自洽、尾帧停稳并切回 `▶ 重播`。
 
-### 第 5 步：可选同步基线与打开预览
-- 在浏览器打开 `index.html#06` 验证实际交互。
-- 若用户希望把新增模型也固化进本 Skill 的种子副本，执行同步拷贝更新 `./resources/physics-notebook/` 并补充 [existing-models-catalog.md](./references/existing-models-catalog.md)。
+### 第 5 步：同步固化至本 Skill 种子（可选）
+- 若希望把新增章节也沉淀进本 Skill，更新 `./resources/physics-notebook/` 并补充 [existing-models-catalog.md](./references/existing-models-catalog.md)。

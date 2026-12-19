@@ -2,7 +2,8 @@
    高中物理 3D 笔记本 · 统一交互增强层
    1) 拖拽互换「3D模型 ↔ 方格笔记」位置 + 拖拽装订脊调整左右比例
    2) 笔记本横向分页（告别上下长滚）+ 智能内容分组防来回翻页
-   3) 常驻可折叠「实时数据便利贴抽屉」+ 页内小模块折叠按钮
+   3) 左侧 3D 模型切换不同功能/情景时，右侧笔记自动跳转对应章节页
+   4) 侧面悬浮「实时便利贴」与最小化按钮：默认统一停靠侧面，均可自由拖拽至任意位置
    ===================================================================== */
 
 /* ---------- 1. 分栏布局与左右互换 ---------- */
@@ -47,6 +48,11 @@
   background: rgba(56,189,248,.16);
 }
 .binding .ring{ pointer-events: none; }
+/* 统一装订环右侧圆孔阴影（确保各分册模型视觉完全一致） */
+.binding .ring::after{
+  content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;
+  border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1;
+}
 
 .spine-swap-btn{
   position:absolute;
@@ -152,10 +158,19 @@ body.ux-resizing, body.ux-resizing *{
   cursor: col-resize !important;
   user-select: none !important;
 }
+body.ux-dragging-sticky, body.ux-dragging-sticky *{
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+body.ux-resizing-sticky, body.ux-resizing-sticky *{
+  user-select: none !important;
+}
 .resize-shield{
   position:fixed;inset:0;z-index:998;display:none;
 }
-body.ux-resizing .resize-shield{ display:block; }
+body.ux-resizing .resize-shield,
+body.ux-dragging-sticky .resize-shield,
+body.ux-resizing-sticky .resize-shield{ display:block; }
 
 /* ---------- 2. 笔记本横向翻页结构 ---------- */
 #notebook .paper{
@@ -197,10 +212,10 @@ body.ux-resizing .resize-shield{ display:block; }
   line-height:1.25 !important;
 }
 
-/* 章节页签目录栏（替代原上下锚点） */
+/* 章节页签目录栏（含左侧功能联动跳转提示） */
 .nb-page-tabs{
   flex:none;
-  display:flex;flex-wrap:wrap;gap:5px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:5px;
   margin:0 0 8px 0;
   padding-bottom:6px;
   border-bottom:1.5px dashed #cbd5e1;
@@ -227,72 +242,263 @@ body.ux-resizing .resize-shield{ display:block; }
   color:#1a2233;
   box-shadow:0 2px 5px rgba(217,119,6,.2);
 }
-
-/* 常驻可折叠「实时数据 & 便利贴」抽屉条（每页都能秒看，告别来回翻页！） */
-.nb-sticky-dock{
-  flex:none;
-  margin-bottom:8px;
-  position:relative;
-  z-index:12;
+.nb-ptab.just-synced{
+  animation:nbTabPulse .75s ease-out;
 }
-.nb-dock-bar{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:5px 11px;
-  border-radius:10px;
-  background:linear-gradient(90deg,rgba(255,246,168,.88),rgba(216,245,225,.82));
-  border:1.6px dashed #a8912a;
-  cursor:pointer;
-  user-select:none;
-  transition:.15s;
+@keyframes nbTabPulse{
+  0%{ box-shadow:0 0 0 0 rgba(234,88,12,.62); transform:scale(1.06); }
+  55%{ box-shadow:0 0 0 8px rgba(234,88,12,0); transform:scale(1.02); }
+  100%{ box-shadow:0 2px 5px rgba(217,119,6,.2); transform:scale(1); }
 }
-.nb-dock-bar:hover{ filter:brightness(.98); }
-.nb-dock-summary{
-  font-size:13.2px;
-  color:#334155;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  flex:1;
-}
-.nb-dock-summary b{ color:#1a2233; font-family:ui-monospace,Menlo,monospace; font-size:12.5px; }
-.nb-dock-toggle{
-  font:700 12.8px var(--hand);
-  padding:2px 9px;
+.nb-sync-pill{
+  margin-left:auto;
+  font:700 11.8px var(--hand);
+  padding:1.5px 9px;
   border-radius:999px;
-  border:1.5px solid #8c7519;
-  background:#fff;
-  color:#1a2233;
+  background:rgba(234,88,12,.12);
+  color:#c2410c;
+  border:1px dashed #f97316;
+  opacity:0;
+  transform:translateY(-2px);
+  pointer-events:none;
+  transition:opacity .22s, transform .22s;
   white-space:nowrap;
 }
-.nb-dock-body{
-  display:none;
-  position:absolute;
-  top:calc(100% + 6px);
-  left:0; right:0;
-  max-height:66vh;
-  overflow-y:auto;
-  padding:14px 12px 12px;
-  border-radius:12px;
-  background:rgba(255,253,246,.97);
-  border:2px solid #94a3b8;
-  box-shadow:0 16px 36px rgba(15,28,48,.26);
-  z-index:25;
+.nb-sync-pill.show{
+  opacity:1;
+  transform:translateY(0);
 }
-.nb-sticky-dock.open .nb-dock-body{ display:block; }
 
-/* 抽屉里并排展示原本的两张手写便利贴 */
-.nb-dock-body .live{
+/* ---------- 3. 侧面悬浮可拖拽「实时便利贴」与可拖拽「最小化按钮」 ---------- */
+.nb-float-sticky{
+  position:fixed;
+  width:236px;
+  max-height:calc(100vh - 150px);
+  z-index:60;
+  display:flex;
+  flex-direction:column;
+  border-radius:14px;
+  background:rgba(255,253,246,.96);
+  backdrop-filter:blur(8px);
+  border:2px solid #b45309;
+  box-shadow:0 12px 30px rgba(15,28,48,.22), 0 2px 6px rgba(180,83,9,.14);
+  overflow:visible;
+  transition:box-shadow .16s, opacity .16s;
+}
+.nb-float-sticky.has-custom-h{ max-height:none; }
+.nb-float-sticky.hidden{ display:none !important; }
+.nb-float-sticky.dragging,
+.nb-float-sticky.resizing{
+  z-index:1001;
+  box-shadow:0 18px 42px rgba(15,28,48,.34), 0 0 0 2px #f59e0b;
+  opacity:.97;
+}
+
+.nb-fs-head{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  padding:6px 8px 6px 10px;
+  border-radius:12px 12px 0 0;
+  background:linear-gradient(90deg, rgba(255,246,168,.95), rgba(216,245,225,.92));
+  border-bottom:1.5px dashed #b45309;
+  cursor:grab;
+  user-select:none;
+  touch-action:none;
+}
+.nb-fs-head:active{ cursor:grabbing; }
+.nb-fs-title{
+  display:flex;align-items:center;gap:5px;
+  font:700 13px var(--hand);
+  color:#1a2233;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.nb-fs-grip{
+  color:#92400e;
+  font-size:13px;
+  letter-spacing:-1px;
+}
+.nb-fs-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:#16a34a;
+  box-shadow:0 0 0 2px rgba(22,163,74,.22);
+  flex:none;
+}
+.nb-fs-actions{
+  display:flex;align-items:center;gap:4px;flex:none;
+}
+.nb-fs-btn{
+  width:22px;height:22px;
+  border-radius:7px;
+  border:1.4px solid rgba(146,64,14,.42);
+  background:rgba(255,255,255,.86);
+  color:#78350f;
+  font:700 13px/1 system-ui,sans-serif;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:.14s;
+  padding:0;
+}
+.nb-fs-btn:hover{
+  background:#f59e0b;
+  border-color:#b45309;
+  color:#fff;
+  transform:scale(1.06);
+}
+.nb-fs-dock-btn{ display:none; }
+.nb-float-sticky.free .nb-fs-dock-btn{ display:flex; }
+
+.nb-fs-body{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  padding:12px 10px 12px;
+  border-radius:0 0 12px 12px;
+  scrollbar-width:thin;
+  scrollbar-color:#d6c79c transparent;
+}
+/* 侧面便利贴内部两张便签：默认纵向紧凑，拉宽至 >=410px 自动切双列并排 */
+.nb-fs-body .live{
   position:static !important;
+  display:flex !important;
+  flex-direction:column !important;
+  gap:12px !important;
+  width:100% !important;
+}
+.nb-float-sticky.wide .nb-fs-body .live{
   display:grid !important;
-  grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)) !important;
-  gap:16px !important;
+  grid-template-columns:repeat(2, minmax(0, 1fr)) !important;
+  gap:10px !important;
   align-items:start !important;
 }
-.nb-dock-body .sticky{
+
+/* 8 向边框/四角自由缩放热区 + 右下角可视手账拖拽握把 */
+.nb-fs-rz{
+  position:absolute;
+  z-index:8;
+  touch-action:none;
+  transition:background .14s;
+}
+.nb-fs-rz.n{ top:-4px; left:10px; right:10px; height:8px; cursor:ns-resize; }
+.nb-fs-rz.s{ bottom:-4px; left:10px; right:14px; height:8px; cursor:ns-resize; }
+.nb-fs-rz.w{ left:-4px; top:10px; bottom:10px; width:8px; cursor:ew-resize; }
+.nb-fs-rz.e{ right:-4px; top:10px; bottom:14px; width:8px; cursor:ew-resize; }
+.nb-fs-rz.nw{ top:-5px; left:-5px; width:14px; height:14px; cursor:nwse-resize; z-index:9; }
+.nb-fs-rz.ne{ top:-5px; right:-5px; width:14px; height:14px; cursor:nesw-resize; z-index:9; }
+.nb-fs-rz.sw{ bottom:-5px; left:-5px; width:14px; height:14px; cursor:nesw-resize; z-index:9; }
+.nb-fs-rz.se{
+  bottom:-2px; right:-2px; width:18px; height:18px; cursor:nwse-resize; z-index:10;
+  border-radius:0 0 12px 0;
+}
+.nb-fs-rz.se::after{
+  content:"";
+  position:absolute;
+  right:4px; bottom:4px;
+  width:10px; height:10px;
+  background:
+    linear-gradient(135deg,
+      transparent 0 28%, rgba(180,83,9,.65) 28% 38%,
+      transparent 38% 55%, rgba(180,83,9,.65) 55% 65%,
+      transparent 65% 82%, rgba(180,83,9,.85) 82% 94%, transparent 94%);
+  pointer-events:none;
+}
+.nb-fs-rz.n:hover,.nb-fs-rz.s:hover,.nb-fs-rz.e:hover,.nb-fs-rz.w:hover{
+  background:rgba(245,158,11,.26);
+  border-radius:4px;
+}
+.nb-fs-body .sticky{
   margin-top:0 !important;
   max-width:none !important;
-  transform:rotate(.4deg) !important;
+  width:100% !important;
+  padding:15px 10px 9px !important;
+  transform:none !important;
+  font-size:13px !important;
+  line-height:1.45 !important;
+  box-shadow:0 5px 12px -6px rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.08) !important;
 }
-.nb-dock-body .sticky2{
-  transform:rotate(-.4deg) !important;
+.nb-fs-body .sticky::before{
+  top:-8px !important;
+  width:72px !important;
+  height:16px !important;
+}
+.nb-fs-body .sticky h3{
+  font-size:14.5px !important;
+  margin-bottom:4px !important;
+}
+.nb-fs-body .sticky .kv span:nth-child(odd){
+  font-size:12px !important;
+}
+.nb-fs-body .sticky .kv b{
+  font-size:11.8px !important;
+}
+.nb-fs-body .sticky .status{
+  font-size:11.8px !important;
+  padding:3px 6px !important;
+  margin-top:5px !important;
+}
+.nb-fs-body .sticky svg{
+  width:100% !important;
+  height:auto !important;
+  margin-top:5px !important;
+}
+
+/* 可自由拖拽的最小化悬浮按钮（默认也位于侧面） */
+.nb-float-mini{
+  position:fixed;
+  z-index:60;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:7px 11px 7px 9px;
+  border-radius:12px;
+  background:linear-gradient(135deg, #fff6a8 0%, #fef08a 60%, #dcfce7 100%);
+  border:2px solid #b45309;
+  color:#1a2233;
+  font:700 13px var(--hand);
+  box-shadow:0 8px 22px rgba(15,28,48,.24), 0 2px 4px rgba(180,83,9,.16);
+  cursor:grab;
+  user-select:none;
+  touch-action:none;
+  white-space:nowrap;
+  transition:box-shadow .16s, transform .14s;
+}
+.nb-float-mini:hover{
+  box-shadow:0 10px 26px rgba(180,83,9,.32);
+  transform:translateY(-1px);
+}
+.nb-float-mini:active{ cursor:grabbing; }
+.nb-float-mini.hidden{ display:none !important; }
+.nb-float-mini.dragging{
+  z-index:1001;
+  transform:scale(1.04);
+  box-shadow:0 16px 36px rgba(15,28,48,.34), 0 0 0 2px #f59e0b;
+}
+.nb-mini-grip{ color:#92400e; font-size:13px; letter-spacing:-1px; }
+.nb-mini-val{
+  max-width:118px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font-family:ui-monospace,Menlo,monospace;
+  font-size:11.5px;
+  color:#78350f;
+  background:rgba(255,255,255,.72);
+  padding:1px 6px;
+  border-radius:999px;
+  border:1px solid rgba(180,83,9,.28);
+}
+.nb-mini-exp{
+  font-size:12px;
+  color:#92400e;
+  margin-left:1px;
+}
+
+/* 侧面便利贴默认停靠且宽度充裕时，正文自动按便利贴实际宽度预留右侧安全栏 */
+#notebook.nb-has-side-sticky .nb-pages-stage{
+  padding-right:var(--side-sticky-reserve, 248px);
 }
 
 /* 单页正文主舞台（默认一屏完整显示，无上下翻页！） */
@@ -301,6 +507,7 @@ body.ux-resizing .resize-shield{ display:block; }
   flex:1 1 auto;
   min-height:0;
   overflow:hidden;
+  transition:padding-right .18s ease;
 }
 .nb-page{
   display:none;
@@ -327,23 +534,21 @@ body.ux-resizing .resize-shield{ display:block; }
   to{ opacity:1; transform:translateX(0); }
 }
 
-/* 解放 270px 侧栏宽度后，单页内容更紧凑舒展 */
+/* 单页内容紧凑舒展 */
 .nb-page section{ margin-bottom:14px !important; }
 .nb-page section:last-child{ margin-bottom:4px !important; }
 .nb-page h2{ font-size:19.5px !important; margin:2px 0 6px !important; }
 .nb-page h2 .no{ width:24px !important; height:24px !important; font-size:13.5px !important; }
-.nb-page .formula{ font-size:16.5px !important; padding:6px 12px !important; margin:6px 0 6px 2px !important; }
+.nb-page .formula{ font-size:16.2px !important; padding:6px 12px !important; margin:6px 0 6px 2px !important; }
 .nb-page svg.fig{ max-height:192px; width:auto !important; max-width:100% !important; margin:4px auto !important; }
 .nb-page .vt-box{ padding:6px 6px 3px !important; margin:5px 0 !important; }
 .nb-page .vt-box svg{ max-height:195px; width:auto !important; max-width:100% !important; margin:0 auto !important; }
 .nb-page .cap{ text-align:center; margin:0 0 5px !important; }
 .nb-page .tip{ padding:6px 10px !important; margin:6px 0 !important; font-size:14.2px !important; }
 .nb-page .note-aside{ margin:4px 0 6px !important; padding:4px 9px !important; font-size:13.8px !important; }
-
-/* 页内两栏小图并排辅助（可选紧凑感） */
 .nb-page .demo{ font-size:13.8px !important; padding:3px 10px !important; margin:4px 6px 2px 0 !important; }
 
-/* ---------- 3. 页内小页面折叠按钮卡片（手账风） ---------- */
+/* ---------- 4. 页内小页面折叠按钮卡片（手账风） ---------- */
 .nb-fold{
   margin:7px 0;
   border:1.8px dashed #8fa3bf;
@@ -396,7 +601,7 @@ body.ux-resizing .resize-shield{ display:block; }
   color:#9f1239;
 }
 
-/* ---------- 4. 底部固定翻页按钮栏 ---------- */
+/* ---------- 5. 底部固定翻页按钮栏 ---------- */
 .nb-pager{
   flex:none;
   display:flex;align-items:center;justify-content:space-between;gap:10px;
@@ -452,5 +657,42 @@ body.ux-resizing .resize-shield{ display:block; }
   #app.swapped{ flex-direction:column-reverse !important; }
   #stage{ flex:none !important; width:100% !important; height:76vh !important; }
   #notebook{ flex:none !important; width:100% !important; height:84vh !important; }
+  #notebook.nb-has-side-sticky .nb-pages-stage{ padding-right:0 !important; }
   .binding, .stage-drag-pill{ display:none !important; }
+}
+
+
+/* ---------- 统一底部播放/重置主控栏（对齐全站 27 模型） ---------- */
+.panel .p-acts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:7px;
+  align-items:center;
+}
+.panel .act-btn{
+  font:700 12.5px var(--hand,"LXGW WenKai","Kaiti SC","KaiTi",serif);
+  border:none;
+  border-radius:9px;
+  padding:5px 12px;
+  cursor:pointer;
+  color:#fff;
+  background:rgba(255,255,255,.16);
+  box-shadow:0 2px 6px rgba(0,0,0,.18);
+  transition:.15s;
+}
+.panel .act-btn:hover{
+  background:rgba(255,255,255,.28);
+  transform:translateY(-1px);
+}
+.panel .act-btn.primary{
+  background:linear-gradient(135deg,#ff9a3c,#ff6a1a);
+  color:#fff;
+}
+.panel .act-btn.primary:hover{
+  filter:brightness(1.06);
+}
+.panel .act-btn.on{
+  background:linear-gradient(135deg,#fbbf24,#f59e0b);
+  color:#1e293b;
 }

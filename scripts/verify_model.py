@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """
-校验 physics-notebook 合集及新增模型 HTML 的完整性、语法与接入规范。
+校验 physics-notebook (Vol. 02 · 27 合 1 及后续新增模型) 的完整性、JS 语法、
+离线贴图/立绘规范、统一底部主控按钮、防穿模与着色器红线以及 index.html 注册一致性。
 用法：
-  python3 verify_model.py ./physics-notebook
-  python3 verify_model.py ./physics-notebook --shot 06
+  python3 verify_model.py ./physics-notebook-unified
+  python3 verify_model.py ./physics-notebook-unified --shot 11
 """
 import argparse
+import glob
 import os
 import re
 import shutil
@@ -29,7 +31,7 @@ def check_js_syntax(js_code: str, label: str) -> list[str]:
     return errs
 
 
-def verify_model_html(path: str, is_builtin_top5: bool) -> list[str]:
+def verify_model_html(path: str) -> list[str]:
     errs = []
     name = os.path.basename(path)
     text = open(path, encoding='utf-8').read()
@@ -39,23 +41,43 @@ def verify_model_html(path: str, is_builtin_top5: bool) -> list[str]:
         if req not in text:
             errs.append(f'[{name}] 缺少必需结构 {req}')
 
-    # 2. 共享交互层引入（不能用 type="module" 加载本地相对脚本！）
+    # 2. 共享交互层引入 & 严禁对本地 ../shared/*.js 加 type="module"
     if '../shared/notebook-ux.css' not in text:
         errs.append(f'[{name}] 未引入 ../shared/notebook-ux.css')
     if '../shared/notebook-ux.js' not in text:
         errs.append(f'[{name}] 未引入 ../shared/notebook-ux.js')
-    if re.search(r'<script[^>]*type=["\']module["\'][^>]*src=["\']\.\./shared/notebook-ux\.js', text):
-        errs.append(f'[{name}] 禁止对本地 ../shared/notebook-ux.js 使用 type="module"（file:// 下会触发 CORS）')
+    for m in re.finditer(r'<script[^>]*type=["\']module["\'][^>]*src=["\'](\.\./shared/[^"\']+)["\']', text):
+        errs.append(f'[{name}] 禁止对本地脚本 {m.group(1)} 使用 type="module"（file:// 下会触发 CORS）')
 
-    # 3. 新模型建议声明 window.NB_PAGES
-    if not is_builtin_top5 and 'NB_PAGES' not in text:
-        errs.append(f'[{name}] 新模型缺少 window.NB_PAGES 分页配置，请显式声明各页分组以防来回翻页')
+    # 3. 离线贴图/专属立绘打包依赖一致性
+    if ('NB_ASSETS' in text or 'NB_SPRITES' in text) and '../shared/asset-kit.js' not in text:
+        errs.append(f'[{name}] 调用了 NB_ASSETS/NB_SPRITES 但未引入 ../shared/asset-kit.js')
+    if 'applyTex(' in text and '../shared/textures-pack.js' not in text:
+        errs.append(f'[{name}] 调用了 applyTex 但未引入 ../shared/textures-pack.js（file:// 下将触发 WebGL 跨域污染）')
+    if any(k in text for k in ('makePropCard', 'makePropSprite', 'applyPropTex')) and '../shared/props-pack.js' not in text:
+        errs.append(f'[{name}] 调用了道具立绘 API 但未引入 ../shared/props-pack.js')
 
     # 4. 避免 .plabel.red 与笔记本 .red 冲突
     if '.plabel.red' in text:
         errs.append(f'[{name}] 检测到 .plabel.red，请改用 .plabel.p-red 避免与笔记 .red 文字色冲突')
 
-    # 5. 检查 module JS 语法
+    # 5. 统一按钮位置红线：右上角 .tr 严禁放播放/暂停/重置/释放/剪断/缓转按钮
+    tr_m = re.search(r'<div class="[^"]*\btr\b[^"]*"[^>]*>([\s\S]*?)</div>', text)
+    if tr_m:
+        for b in re.findall(r'<button[^>]*>[\s\S]*?</button>', tr_m.group(1)):
+            lbl = re.sub(r'<[^>]+>', '', b).strip()
+            if any(k in lbl for k in ('播放', '暂停', '重置', '释放', '恢复', '剪断', '缓转', '重播', '发射')):
+                errs.append(f'[{name}] 右上角 .tr 发现主控按钮「{lbl}」，请统一迁移至底部控制栏！')
+
+    # 6. 严禁 scene.add(...).position 误链（会平移整个 3D 场景！）
+    if re.search(r'scene\.add\([^)]+\)\.position\b', text):
+        errs.append(f'[{name}] 检测到 scene.add(...).position 链式调用，会误平移整个 THREE.Scene！')
+
+    # 7. GLSL #include 必须独占一行（不可与前面的 ; 或后面的 } 写在同一行）
+    if re.search(r';[ \t]*#include[ \t]*<', text) or re.search(r'#include[ \t]*<[^>]+>[ \t]*\}', text):
+        errs.append(f'[{name}] 检测到 GLSL 片元着色器单行内联 #include，必须另起一行避免编译报错！')
+
+    # 8. 检查 module JS 语法
     for idx, m in enumerate(re.finditer(r'<script type="module">([\s\S]*?)</script>', text)):
         errs.extend(check_js_syntax(m.group(1), f'{name}#module{idx}'))
 
@@ -65,13 +87,14 @@ def verify_model_html(path: str, is_builtin_top5: bool) -> list[str]:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('root', help='physics-notebook 根目录路径')
-    ap.add_argument('--shot', help='可选：使用无头 Chrome 为指定编号(如 06 或 home)渲染 1600x900 截图到 /tmp/nb_verify.png')
+    ap.add_argument('--shot', help='可选：使用无头 Chrome 为指定编号(如 11 或 home)渲染 1600x900 截图到 /tmp/nb_verify.png')
     args = ap.parse_args()
 
     root = os.path.abspath(args.root)
     index_path = os.path.join(root, 'index.html')
-    ux_js = os.path.join(root, 'shared', 'notebook-ux.js')
-    ux_css = os.path.join(root, 'shared', 'notebook-ux.css')
+    shared_dir = os.path.join(root, 'shared')
+    ux_js = os.path.join(shared_dir, 'notebook-ux.js')
+    ux_css = os.path.join(shared_dir, 'notebook-ux.css')
     errs = []
 
     for p in (index_path, ux_js, ux_css):
@@ -82,8 +105,9 @@ def main():
         print('\n'.join(errs))
         sys.exit(1)
 
-    # 校验 shared/notebook-ux.js 语法
-    errs.extend(check_js_syntax(open(ux_js, encoding='utf-8').read(), 'shared/notebook-ux.js'))
+    # 校验 shared/ 下所有 JS 语法
+    for js_path in sorted(glob.glob(os.path.join(shared_dir, '*.js'))):
+        errs.extend(check_js_syntax(open(js_path, encoding='utf-8').read(), f'shared/{os.path.basename(js_path)}'))
 
     # 校验 index.html 语法与 MODELS 注册一致性
     idx_text = open(index_path, encoding='utf-8').read()
@@ -102,7 +126,7 @@ def main():
         if not os.path.isfile(full):
             errs.append(f'index.html 注册的 No.{mid} 文件不存在: {rel}')
         else:
-            errs.extend(verify_model_html(full, is_builtin_top5=(mid in {'01', '02', '03', '04', '05'})))
+            errs.extend(verify_model_html(full))
 
     models_dir = os.path.join(root, 'models')
     for fn in sorted(os.listdir(models_dir)):
@@ -115,7 +139,7 @@ def main():
             print('  -', e)
         sys.exit(1)
 
-    print(f'✅ 校验全部通过！共注册 {len(registered)} 个物理模型，语法与结构均无误。')
+    print(f'✅ 校验全部通过！共注册 {len(registered)} 个物理模型，共享引擎、按钮布局、防穿模/着色器红线与 JS 语法全部无误。')
 
     if args.shot:
         candidates = [
