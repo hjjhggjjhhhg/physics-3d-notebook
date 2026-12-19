@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+          <path d="M16,64 H82" stroke="#ea580c" stroke-width="10" stroke-linecap="round"/>
+          <polygon points="116,64 78,40 78,88" fill="#ff7a1a" stroke="#1f3a6e" stroke-width="4.5" stroke-linejoin="round"/>
+          <circle cx="46" cy="56" r="24" fill="#ffedd5" stroke="#1f3a6e" stroke-width="4.5"/>
+          <path d="M26,46 Q46,32 66,46" fill="#ff7a1a" stroke="#1f3a6e" stroke-width="3.5"/>
+          <g transform="translate(46,59) scale(0.54)">
+          <ellipse cx="-24" cy="7" rx="7.5" ry="4.5" fill="#fda4af" opacity=".78"/><ellipse cx="24" cy="7" rx="7.5" ry="4.5" fill="#fda4af" opacity=".78"/>
+          <path d="M-22,-10 L-10,-4 L-22,2" fill="none" stroke="#1f3a6e" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M22,-10 L10,-4 L22,2" fill="none" stroke="#1f3a6e" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M-11,13 Q0,6 11,13" fill="none" stroke="#1f3a6e" stroke-width="4" stroke-linecap="round"/>
+          <path d="M29,-22 C33,-16 33,-10 29,-10 C25,-10 25,-16 29,-22Z" fill="#60a5fa" stroke="#1f3a6e" stroke-width="2.2"/>
+        </g>
+          <path d="M68,62 L84,62" stroke="#1f3a6e" stroke-width="4.5" stroke-linecap="round"/>
+        </svg>

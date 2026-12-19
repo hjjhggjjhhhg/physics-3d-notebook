@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+          <polygon points="64,12 76,46 112,48 84,70 94,106 64,86 34,106 44,70 16,48 52,46" fill="#fde047" stroke="#1f3a6e" stroke-width="4.5" stroke-linejoin="round"/>
+          <g transform="translate(64,64) scale(0.56)">
+          <ellipse cx="-24" cy="7" rx="7.5" ry="4.5" fill="#fda4af" opacity=".78"/><ellipse cx="24" cy="7" rx="7.5" ry="4.5" fill="#fda4af" opacity=".78"/>
+          <path d="M-23,-2 Q-15,-13 -7,-2" fill="none" stroke="#1f3a6e" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M7,-2 Q15,-13 23,-2" fill="none" stroke="#1f3a6e" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M-11,9 Q0,21 11,9" fill="none" stroke="#1f3a6e" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        </svg>
