@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>带电粒子在电场中的运动 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --force:#ff7a1a; --field:#2563eb; --pos:#e11d48; --neg:#0284c7; --vel:#16a34a; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 电场实验室 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#d8ecf8;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+.vlabel.small{font-size:12px;opacity:.92}
+.plabel{font:700 12.5px var(--hand);color:#fff;background:rgba(20,30,50,.78);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-pos{background:rgba(225,29,72,.92);color:#fff}
+.plabel.p-neg{background:rgba(2,132,199,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-grn{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.9);color:#234}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 178px)}
+.hud-card{background:rgba(12,26,46,.72);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:21px;font-weight:700;letter-spacing:1.5px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.82;margin-left:6px;letter-spacing:.5px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.58;min-width:262px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.badge{display:inline-block;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:700;margin-right:4px;vertical-align:1px}
+.badge.pos{background:#e11d48;color:#fff}
+.badge.neg{background:#0284c7;color:#fff}
+.badge.hit{background:#dc2626;color:#fff}
+.badge.ok{background:#16a34a;color:#fff}
+.readout .muted{opacity:.8;font-size:11.5px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.8px var(--hand);border:none;border-radius:999px;padding:5px 12px;cursor:pointer;
+  background:rgba(255,255,255,.88);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;
+  font-size:15.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:80%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12.8px;font-weight:400;color:#475569;margin-top:3px;line-height:1.45}
+
+/* 底部控制台 */
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.top-row{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.q-toggle{display:inline-flex;border-radius:999px;overflow:hidden;border:1.5px solid rgba(255,255,255,.28);margin-right:4px}
+.q-btn{font:700 12.5px var(--hand);border:none;padding:3px 10px;cursor:pointer;background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s}
+.q-btn.active-pos{background:#e11d48;color:#fff}
+.q-btn.active-neg{background:#0284c7;color:#fff}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+
+.sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 16px}
+.sl{display:grid;grid-template-columns:64px 1fr 60px;align-items:center;gap:5px;font-size:12.3px}
+.sl .nm{white-space:nowrap}
+.sl .nm b{font-size:13px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+
+.playbar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 13px var(--hand);border:none;border-radius:9px;padding:5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.primary:hover{filter:brightness(1.08)}
+.scrub-wrap{flex:1 1 100px;display:flex;align-items:center;gap:6px;min-width:100px}
+.scrub-wrap span{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#cbd5e1;white-space:nowrap}
+.playbar label{font-size:12.5px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local;box-shadow:inset 14px 0 18px -14px rgba(0,0,0,.35)}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16.5px;line-height:1.72}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:29px;letter-spacing:2px;color:#1a2233}
+.head h1 span{font-size:14.5px;letter-spacing:1px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:14px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.toc{font-size:14.5px;color:#556;margin:-4px 0 14px;line-height:1.75}
+.toc a{color:#24518f;text-decoration:none;border-bottom:1px dashed #9fb3d1;margin-right:9px;white-space:nowrap}
+.toc a:hover{background:#ffe680}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:28px;position:relative}
+h2{font-size:21px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border:2px solid #1a2233;border-radius:50%;
+  font-size:14px;margin-right:7px;vertical-align:2px;background:#fff}
+p{margin:4px 0}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.8deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.hlp{background:linear-gradient(transparent 55%,rgba(216,180,254,.6) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.cf{color:var(--force);font-weight:700;font-style:italic}
+.ce{color:var(--field);font-weight:700;font-style:italic}
+.cp{color:var(--pos);font-weight:700;font-style:italic}
+.cv{color:var(--vel);font-weight:700;font-style:italic}
+.ca{color:var(--aux);font-weight:700}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.sqrt{border-top:1.6px solid currentColor;padding:0 2px;margin-left:1px}
+.formula{margin:9px 0 9px 4px;padding:7px 14px;display:inline-block;background:rgba(255,255,255,.64);font-size:17.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula.aux{border-color:var(--aux);box-shadow:3px 3px 0 rgba(147,51,234,.18)}
+.formula .row{margin:3px 0}
+.note-aside{margin:6px 0 10px;padding:5px 10px;font-size:14.5px;line-height:1.55;color:var(--red);display:inline-block;
+  border-left:3px solid var(--red);background:rgba(255,240,245,.65);transform:rotate(-0.5deg)}
+.tip{margin:8px 0;padding:7px 12px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.65);font-size:15px;line-height:1.6}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:6px 0 4px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 6px}
+.demo{font:700 14px var(--hand);color:var(--ink);background:rgba(255,255,255,.82);cursor:pointer;margin:5px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 11px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:18px}
+.check li em{color:#2b8a3e;font-style:normal}
+
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px;background:rgba(255,255,255,.65)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left;vertical-align:middle}
+table.cmp th{background:rgba(255,235,160,.48);color:#1a2233}
+
+/* 便利贴 */
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:20px 13px 11px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14.5px;line-height:1.5}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-3deg);
+  background:rgba(180,210,240,.75);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.sticky h3{font-size:16.5px;margin-bottom:4px;color:#1a2233}
+.sticky h3 small{font-size:11.5px;color:#776;font-weight:400}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13.2px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.6px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:7px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.8px;background:rgba(255,255,255,.7);border:1.5px dashed #a08c2a;line-height:1.42}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:18px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+
+@media (max-width: 1220px){ .layout{grid-template-columns:1fr} .live{position:relative;top:0} .sticky{max-width:360px} }
+@media (max-width: 960px){
+  html,body{overflow:auto}
+  #app{flex-direction:column;height:auto}
+  #stage{flex:none;height:82vh}
+  #notebook{flex:none;overflow:visible}
+  .binding{display:none}
+  .sliders{grid-template-columns:1fr 1fr}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== 左：3D 两级电场示波实验室 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">带电粒子在电场中的运动<small>加速 + 偏转两级电场 · 3D 演示</small></div>
+        <div class="legend">
+          <span><i style="background:var(--force)"></i>F电 电场力</span>
+          <span><i style="background:var(--vel)"></i>v 速度</span>
+          <span><i style="background:var(--field)"></i>E 电场线</span>
+          <span><i style="background:var(--aux)"></i>中点延长线</span>
+        </div>
+        <div class="readout">
+          <span class="badge pos" id="r-qbadge">+1.0e</span><span id="r-stage">第一级：匀加速电场</span><br>
+          时间 t=<b id="r-t">0.00</b>/<b id="r-T">1.37</b> μs　位置 (<b id="r-x">-8.0</b>, <b id="r-y">0.0</b>) cm<br>
+          速度 v=<b id="r-v">0.00</b>×10⁵ m/s（v<sub>x</sub>=<b id="r-vx">0.00</b>, v<sub>y</sub>=<b id="r-vy">0.00</b>）<br>
+          出射偏转 Δy=<b id="r-dy">+4.00</b> cm　偏转角 φ=<b id="r-phi">+26.6°</b><br>
+          <span class="muted">固定偏转板：L = 16 cm，板距 D = 10 cm，屏距 L屏 = 10 cm（不计重力）</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">📐 正视</button>
+      <label class="chip"><input type="checkbox" id="chk-ext" checked> 中点延长线</label>
+      <label class="chip"><input type="checkbox" id="chk-ghost" checked> 保留对比轨迹</label>
+      <label class="chip"><input type="checkbox" id="chk-vdec"> 速度分解 v<sub>x</sub>/v<sub>y</sub></label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="top-row">
+        <div class="q-toggle">
+          <button class="q-btn active-pos" id="btn-pos">＋ 正电荷</button>
+          <button class="q-btn" id="btn-neg">－ 负电荷</button>
+        </div>
+        <button class="pbtn active" data-preset="proton">⚡ 质子标准</button>
+        <button class="pbtn" data-preset="negion">🔵 负电荷反向</button>
+        <button class="pbtn" data-preset="alpha">⚛️ α粒子(同轨!)</button>
+        <button class="pbtn" data-preset="wide_d">📏 拉大加速距d</button>
+        <button class="pbtn" data-preset="hit_top">💥 打中极板</button>
+        <button class="pbtn" data-preset="offset_ok">🎯 偏心擦边过</button>
+      </div>
+
+      <div class="sliders">
+        <label class="sl"><span class="nm">电荷量 <b>|q|</b></span>
+          <input type="range" id="s-q" min="0.5" max="4.0" step="0.5" style="--c:#fb7185"><output id="o-q"></output></label>
+        <label class="sl"><span class="nm">质量 <b>m</b></span>
+          <input type="range" id="s-m" min="0.5" max="8.0" step="0.5" style="--c:#cbd5e1"><output id="o-m"></output></label>
+        <label class="sl"><span class="nm">加速压 <b>U</b></span>
+          <input type="range" id="s-U" min="100" max="1000" step="20" style="--c:#fbbf24"><output id="o-U"></output></label>
+        <label class="sl"><span class="nm">加速距 <b>d</b></span>
+          <input type="range" id="s-d" min="2" max="12" step="0.5" style="--c:#c084fc"><output id="o-d"></output></label>
+        <label class="sl"><span class="nm">偏转场 <b>E<sub>b</sub></b></span>
+          <input type="range" id="s-Eb" min="-8.0" max="8.0" step="0.25" style="--c:#38bdf8"><output id="o-Eb"></output></label>
+        <label class="sl"><span class="nm">入射高 <b>y₀</b></span>
+          <input type="range" id="s-y0" min="-4.2" max="4.2" step="0.2" style="--c:#4ade80"><output id="o-y0"></output></label>
+      </div>
+
+      <div class="playbar">
+        <button class="btn primary" id="b-play">▶ 发射</button>
+        <button class="btn" id="b-reset">↺ 重置</button>
+        <button class="btn" id="b-spd">1.0×</button>
+        <button class="btn" id="b-clear-ghost">🧹 清对比线</button>
+        <div class="scrub-wrap">
+          <input type="range" id="s-time" min="0" max="1" step="0.001" value="0" style="--c:#f43f5e">
+          <span id="o-time">0.00μs</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>带电粒子在电场中的运动<span>加速 + 偏转两级电场 · 示波管模型</span></h1>
+        <div class="date">No. 04<br>2026.12.19 周六</div>
+      </div>
+      <div class="toc">目录：<a href="#s1">①两级结构</a><a href="#s2">②加速段与d无关</a><a href="#s3">③偏转类平抛</a><a href="#s4">④同轨不变律</a><a href="#s5">⑤中点延长线</a><a href="#s6">⑥例题与易错</a></div>
+
+      <div class="layout">
+        <div class="main">
+
+          <!-- 1 -->
+          <section id="s1">
+            <h2><span class="no">1</span>两级电场结构（不计重力）</h2>
+            <p>微观带电粒子（质子、电子、α粒子等）重力远小于电场力，通常<b>忽略重力</b>，运动分三步：</p>
+            <ul class="pen">
+              <li><b>第一级 · 加速电场</b>（电压 <span class="m">U</span>，间距 <span class="m">d</span>）：初速为 0 释放，做<b>匀加速直线运动</b>获得水平速度 <span class="cv">v₀</span>。</li>
+              <li><b>第二级 · 偏转电场</b>（板长 <span class="m">L</span>，场强 <span class="ce">E<sub>b</sub></span>）：垂直进入匀强电场，受恒定竖直电场力 <span class="cf">F = qE<sub>b</sub></span>，做<b>类平抛运动</b>！</li>
+              <li><b>第三级 · 无场漂移</b>（到荧光屏距离 <span class="m">L<sub>屏</sub></span>）：出板后不受力，沿出射切线做<b>匀速直线运动</b>打在屏上。</li>
+            </ul>
+            <svg class="fig" id="fig-overview" viewBox="0 0 450 220"></svg>
+            <p class="cap">图1　两级电场全景：加速获 v₀ → 偏转类平抛 → 切线打到荧光屏（正/负电荷受力方向相反）</p>
+            <button class="demo" data-preset="proton">▶ 演示：质子 p⁺ 标准轨迹</button>
+            <button class="demo" data-preset="negion">▶ 演示：负电荷反向偏转</button>
+          </section>
+
+          <!-- 2 -->
+          <section id="s2">
+            <h2><span class="no">2</span>第一级：加速电场（d 变，v₀ 居然不变！）</h2>
+            <div class="note-aside">高频考点：电源保持加速电压 <b>U 不变</b> 时，拉开加速极板间距 <b>d</b> 会怎样？</div>
+            <p>由动能定理：<span class="m">|q|U</span> = ½ <span class="m">mv₀²</span>，立即解得：</p>
+            <div class="formula key">
+              <div class="row">出射速度　<span class="cv">v₀</span> = √<span class="sqrt"><span class="frac"><span>2|q|U</span><span>m</span></span></span>　<span class="circ">与板距 d 无关！</span></div>
+              <div class="row">加速场强　<span class="ce">E₁</span> = <span class="frac"><span>U</span><span>d</span></span> ，　加速时间 <span class="m">t₁</span> = <span class="frac"><span>2d</span><span>v₀</span></span> = <span class="m">d</span> √<span class="sqrt"><span class="frac"><span>2m</span><span>|q|U</span></span></span></div>
+            </div>
+            <p>👉 拉大 <span class="m">d</span> 时：场强 <span class="ce">E₁</span> 变小、加速度变小，但加速路程变长，最终电场力做功仍是 <span class="m">|q|U</span>，所以<b>出射速度 v₀ 纹丝不动</b>，只是加速用时 <span class="m">t₁</span> 变长！</p>
+            <div class="tip" id="live-acc">👉 当前加速段代入：…</div>
+            <button class="demo" data-preset="wide_d">▶ 演示：拉大加速距 d 到 12cm（看 v₀ 与轨道！）</button>
+          </section>
+
+          <!-- 3 -->
+          <section id="s3">
+            <h2><span class="no">3</span>第二级：偏转电场（类平抛分解）</h2>
+            <p>从入射高度 <span class="m">y₀</span> 以水平速度 <span class="cv">v₀</span> 射入偏转电场 <span class="ce">E<sub>b</sub></span>（向上为正）：</p>
+            <div class="formula">
+              <div class="row">水平匀速：<span class="m">x</span> = <span class="cv">v₀</span><span class="m">t</span>　⇒　穿越时间 <span class="m">t₂</span> = <span class="frac"><span>L</span><span>v₀</span></span></div>
+              <div class="row">竖直匀加速：<span class="m">a<sub>y</sub></span> = <span class="frac"><span><span class="cf">qE<sub>b</sub></span></span><span>m</span></span> ，　<span class="m">v<sub>y</sub></span> = <span class="m">a<sub>y</sub>t₂</span> = <span class="frac"><span>qE<sub>b</sub>L</span><span>mv₀</span></span></div>
+              <div class="row">竖直偏转：<span class="m">Δy</span> = ½ <span class="m">a<sub>y</sub>t₂²</span> = <span class="frac"><span>qE<sub>b</sub>L²</span><span>2mv₀²</span></span></div>
+            </div>
+            <p><b>打板判据</b>：若出射点 <span class="m">y<sub>出</sub> = y₀ + Δy</span> 超出极板范围 <span class="hl">[−D/2, +D/2]</span>，粒子会在中途撞击极板被吸收！</p>
+            <div class="tip" id="live-def">👉 当前偏转段代入：…</div>
+            <button class="demo" data-preset="hit_top">▶ 演示：场强过大撞击极板</button>
+            <button class="demo" data-preset="offset_ok">▶ 演示：偏心入射擦边飞出</button>
+          </section>
+
+          <!-- 4 -->
+          <section id="s4">
+            <h2><span class="no">4</span>终极神结论：联立两级「同轨不变律」！</h2>
+            <p>把加速段 <span class="m">mv₀² = 2|q|U</span> 直接代入偏转段公式，<b>|q| 和 m 居然全部约掉了！</b></p>
+            <div class="formula key">
+              <div class="row">偏转位移　<span class="m">Δy</span> = ± <span class="frac"><span><span class="ce">E<sub>b</sub></span> L²</span><span>4 U</span></span>　<span class="circ">与 |q|、m、d 全无关！</span></div>
+              <div class="row">速度偏角　tan φ = <span class="frac"><span>v<sub>y</sub></span><span>v₀</span></span> = ± <span class="frac"><span><span class="ce">E<sub>b</sub></span> L</span><span>2 U</span></span></div>
+            </div>
+            <p>（正负号仅由电荷极性 <span class="m">q/|q|</span> 决定；若换用偏转电压 <span class="m">U₂ = E<sub>b</sub>D</span>，即课本熟悉的 <span class="m">Δy = U₂L² / (4UD)</span>。）</p>
+            <table class="cmp">
+              <tr><th>同起点释放不同正粒子</th><th>轨迹重合？</th><th>速度 v₀ 与用时 t</th><th>末动能 E<sub>k</sub></th></tr>
+              <tr><td>质子 p⁺ (+1e, 1u)</td><td><span class="hlg">完全同一条轨！</span></td><td>基准 v₀，用时 T</td><td>1×基准</td></tr>
+              <tr><td>α 粒子 (+2e, 4u)</td><td><span class="hlg">完全同一条轨！</span></td><td>比荷减半 ⇒ 速度 0.71v₀，用时 <b>√2 T</b></td><td><b>2×基准</b>（q 加倍）</td></tr>
+            </table>
+            <p><span class="redpen">★ 勾选右上角「保留对比轨迹」，先看质子再点 α 粒子：肉眼见证“同轨不同时”！</span></p>
+            <button class="demo" data-preset="alpha">▶ 切换 α 粒子（与上条质子轨迹重合对比！）</button>
+          </section>
+
+          <!-- 5 -->
+          <section id="s5">
+            <h2><span class="no">5</span>几何妙招：中点反向延长线与荧光屏</h2>
+            <p>速度偏角与位移偏角恒满足经典 2 倍关系：<span class="ca">tan φ = 2 tan α</span>（因为 tan φ = 2Δy/L，tan α = Δy/L）。</p>
+            <svg class="fig" id="fig-mid" viewBox="0 0 450 220"></svg>
+            <p class="cap">图2　出射速度切线反向延长，必精准穿过偏转板水平中点 O′(L/2, y₀)！</p>
+            <div class="formula aux">
+              <div class="row">荧光屏落点：<span class="m">Y<sub>屏</sub></span> = <span class="m">y₀</span> + (<span class="frac"><span>L</span><span>2</span></span> + <span class="m">L<sub>屏</sub></span>) tan φ</div>
+            </div>
+            <p>利用「仿佛从偏转板中点直接沿直线射出」，算荧光屏偏转量一步到位，再也不用分两段硬加！</p>
+          </section>
+
+          <!-- 6 -->
+          <section id="s6">
+            <h2><span class="no">6</span>经典例题与易错清单</h2>
+            <div class="ex">
+              <p class="q">例1　质子 p⁺（+1e, 1u）经 U = 400 V、d = 6 cm 加速后，从中心 y₀ = 0 射入 L = 16 cm、D = 10 cm、E<sub>b</sub> = +2.5 kV/m 的偏转电场，右方 L<sub>屏</sub> = 10 cm 处有荧光屏。</p>
+              <p class="ans">解：① 偏转量 Δy = E<sub>b</sub>L²/(4U) = 2500×0.16²/(4×400) = <span class="hlg">+4.00 cm</span>（&lt; 5 cm，安全飞出）；<br>
+                ② 偏转角 tan φ = E<sub>b</sub>L/(2U) = 0.50 ⇒ φ ≈ <span class="hlg">26.6°</span>；<br>
+                ③ 荧光屏落点 Y<sub>屏</sub> = (8 + 10)×0.50 = <span class="hlg">+9.00 cm</span>；<br>
+                ④ 动能定理：E<sub>k末</sub> = qU + qE<sub>b</sub>Δy = 400 + 100 = <span class="hlg">500 eV</span>！</p>
+              <button class="demo" data-preset="proton">▶ 一键代入例 1 验证</button>
+            </div>
+
+            <h2 style="margin-top:12px"><span class="no">!</span>易错清单</h2>
+            <ul class="check">
+              <li>认为加速板间距 d 变大，电场变弱，射出速度 v₀ 就会变小　<em>→ U 不变则做功 qU 不变，v₀ 不变！只有 t₁ 变长</em></li>
+              <li>认为质量越大的粒子，在偏转电场里越“笨重”、偏转量越小　<em>→ 两级联立时 m 约掉了！大质量粒子进板慢、逗留久，总偏转 Δy 反而一模一样</em></li>
+              <li>算总动能时忘记偏转电场也对粒子做功　<em>→ 偏转段电场力做正功 W₂ = qE<sub>b</sub>Δy，所以 E<sub>k末</sub> &gt; |q|U</em></li>
+              <li>不检查是否打板，直接硬套公式算荧光屏落点　<em>→ 必须先判 |y₀ + Δy| ≤ D/2！</em></li>
+            </ul>
+            <p style="margin-top:12px" class="redpen">✔ 口诀：加速看电压不管 d，偏转平抛联立约 q、m；同电不同粒、同轨不同时；速度反延过中点，先判打板再算屏。</p>
+          </section>
+        </div>
+
+        <!-- 右侧双便利贴：全部实时数据 + 能量与临界速览 -->
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时物理数据 <small>随参数联动</small></h3>
+            <div class="kv">
+              <span>电荷 q / 质量 m</span><b id="n-qm">+1.0e / 1.0u</b>
+              <span>加速压 U / 距 d</span><b id="n-Ud">400V / 6.0cm</b>
+              <span>加速场强 E₁</span><b id="n-E1">6.67 kV/m</b>
+              <span>偏转场 E<sub>b</sub> (U₂)</span><b id="n-Eb">+2.50 (250V)</b>
+              <span>入射高度 y₀</span><b id="n-y0">0.00 cm</b>
+              <span>加速末速 v₀</span><b id="n-v0">2.78×10⁵ m/s</b>
+              <span>用时 t₁ / t₂</span><b id="n-tt">0.43 / 0.58 μs</b>
+              <span>偏转位移 Δy</span><b id="n-dy">+4.00 cm</b>
+              <span>出射高 y<sub>出</sub> / φ</span><b id="n-yphi">+4.0cm / 26.6°</b>
+              <span>出射合速 v</span><b id="n-vout">3.11×10⁵ m/s</b>
+              <span>屏落点 Y<sub>屏</sub></span><b id="n-ys">+9.00 cm</b>
+            </div>
+            <div class="status" id="n-status">—</div>
+            <svg id="fig-live" viewBox="0 0 250 135"></svg>
+          </div>
+
+          <div class="sticky sticky2">
+            <h3>⚡ 动能与几何关系 <small>实时验算</small></h3>
+            <div class="kv">
+              <span>加速获能 E<sub>k1</sub></span><b id="e-k1">400 eV</b>
+              <span>偏转做功 W₂</span><b id="e-w2">+100 eV</b>
+              <span>末动能 E<sub>k末</sub></span><b id="e-kf">500 eV</b>
+              <span>tan φ (速度偏角)</span><b id="e-tphi">+0.500</b>
+              <span>tan α (位移偏角)</span><b id="e-talf">+0.250</b>
+              <span>临界不打板 E<sub>b</sub></span><b id="e-crit">±3.13 kV/m</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* =========================================================
+   物理常数与状态（1 场景单位 = 1 cm）
+   固定装置：间隙 GAP = 2 cm，偏转板长 L = 16 cm，间距 D = 10 cm，屏距 LS = 10 cm
+   ========================================================= */
+const E_CHG = 1.602176634e-19; // C
+const U_MASS = 1.660539066e-27; // kg
+const GAP = 2.0;   // cm
+const L_DEF = 16.0; // cm
+const D_DEF = 10.0; // cm (y in [-5, +5])
+const L_SCR = 10.0; // cm (荧光屏在 x = 26 cm)
+const HALF_D = D_DEF / 2;
+
+const P = {
+  sign: +1,    // +1 正电荷 | -1 负电荷
+  qe: 1.0,     // 元电荷倍数 e
+  mu: 1.0,     // 原子质量单位 u
+  U: 400,      // 加速电压 V
+  d: 6.0,      // 加速板间距 cm
+  Eb: 2.5,     // 偏转场强 kV/m（向上为正）
+  y0: 0.0      // 入射高度 cm
+};
+
+const PRESETS = {
+  proton:    { name: '质子 p⁺ 标准两级电场',         sign: +1, qe: 1.0, mu: 1.0, U: 400, d:  6.0, Eb: 2.5, y0:  0.0 },
+  negion:    { name: '负电荷（反向偏转）',           sign: -1, qe: 1.0, mu: 1.0, U: 400, d:  6.0, Eb: 2.5, y0:  0.0 },
+  alpha:     { name: 'α 粒子（同轨不同时！）',       sign: +1, qe: 2.0, mu: 4.0, U: 400, d:  6.0, Eb: 2.5, y0:  0.0 },
+  wide_d:    { name: '拉大加速距 d=12cm（v₀不变！）', sign: +1, qe: 1.0, mu: 1.0, U: 400, d: 12.0, Eb: 2.5, y0:  0.0 },
+  hit_top:   { name: '偏转场过强：撞击上极板',        sign: +1, qe: 1.0, mu: 1.0, U: 400, d:  6.0, Eb: 5.5, y0:  0.0 },
+  offset_ok: { name: '偏心入射：擦着上板边缘飞出',     sign: +1, qe: 1.0, mu: 1.0, U: 400, d:  6.0, Eb: 5.0, y0: -3.6 }
+};
+
+const fmt = (n, dp = 2) => (Math.abs(n) < Math.pow(10, -dp) / 2 ? 0 : n).toFixed(dp);
+const sf = (n, dp = 2) => {
+  const v = Math.abs(n) < Math.pow(10, -dp) / 2 ? 0 : n;
+  return (v > 0 ? '+' : '') + v.toFixed(dp);
+};
+
+/* =========================================================
+   精确解析物理求解器（严格 SI 单位运算，输出 SI + 友好教学单位）
+   ========================================================= */
+function solvePhysics(p = P) {
+  const qAbs = p.qe * E_CHG;
+  const q = p.sign * qAbs;
+  const m = p.mu * U_MASS;
+  const U = p.U;
+  const d_m = p.d * 0.01;
+  const gap_m = GAP * 0.01;
+  const L_m = L_DEF * 0.01;
+  const D_m = D_DEF * 0.01;
+  const Ls_m = L_SCR * 0.01;
+  const Eb_vm = p.Eb * 1000; // V/m
+  const y0_m = p.y0 * 0.01;
+
+  // 1) 加速段
+  const E1 = U / d_m;               // V/m
+  const a1 = (qAbs * E1) / m;       // m/s^2 (恒向右加速)
+  const v0 = Math.sqrt((2 * qAbs * U) / m); // m/s
+  const t1 = (2 * d_m) / v0;        // s
+  const tGap = gap_m / v0;          // s
+  const tIn = t1 + tGap;
+
+  // 2) 偏转段（类平抛）
+  const ay = (q * Eb_vm) / m;       // m/s^2
+  const tFull = L_m / v0;
+  let tHit = Infinity, hitPlate = null;
+  if (ay > 1e-6) {
+    const dyMax = Math.max(0, D_m / 2 - y0_m);
+    tHit = Math.sqrt((2 * dyMax) / ay);
+    if (tHit < tFull - 1e-12) hitPlate = 'top';
+  } else if (ay < -1e-6) {
+    const dyMax = Math.max(0, y0_m + D_m / 2);
+    tHit = Math.sqrt((2 * dyMax) / (-ay));
+    if (tHit < tFull - 1e-12) hitPlate = 'bot';
+  }
+
+  let t2, t3 = 0, xEnd_cm, yOut_cm, dy_cm, vyOut, vOut, tanPhi, phiDeg, yScr_cm = null;
+  if (hitPlate) {
+    t2 = tHit;
+    xEnd_cm = v0 * t2 * 100;
+    yOut_cm = hitPlate === 'top' ? HALF_D : -HALF_D;
+    dy_cm = yOut_cm - p.y0;
+    vyOut = ay * t2;
+    vOut = Math.hypot(v0, vyOut);
+    tanPhi = vyOut / v0;
+    phiDeg = Math.atan(tanPhi) * 180 / Math.PI;
+  } else {
+    t2 = tFull;
+    xEnd_cm = L_DEF;
+    dy_cm = 0.5 * ay * t2 * t2 * 100;
+    yOut_cm = p.y0 + dy_cm;
+    vyOut = ay * t2;
+    vOut = Math.hypot(v0, vyOut);
+    tanPhi = vyOut / v0;
+    phiDeg = Math.atan(tanPhi) * 180 / Math.PI;
+    t3 = Ls_m / v0;
+    yScr_cm = yOut_cm + L_SCR * tanPhi;
+  }
+
+  const totalT = tIn + t2 + t3;
+  // 动能（以 eV 计，极其清爽！）
+  const Ek1_eV = p.qe * U;
+  const W2_eV = p.sign * p.qe * Eb_vm * (dy_cm * 0.01); // 永远 >= 0
+  const EkEnd_eV = Ek1_eV + W2_eV;
+  const tanAlpha = (dy_cm * 0.01) / (xEnd_cm * 0.01 || 1);
+
+  // 当前 y0, U 下的临界最大不打板场强（正偏转与负偏转方向）
+  const dyAllowUp = Math.max(0, HALF_D - p.y0) * 0.01;
+  const dyAllowDn = Math.max(0, HALF_D + p.y0) * 0.01;
+  const EbCritUp = (4 * U * dyAllowUp) / (L_m * L_m) / 1000; // kV/m
+  const EbCritDn = (4 * U * dyAllowDn) / (L_m * L_m) / 1000;
+
+  return {
+    E1, a1, v0, t1, tGap, tIn, ay, t2, t3, totalT,
+    hitPlate, xEnd_cm, yOut_cm, dy_cm, vyOut, vOut, tanPhi, phiDeg, yScr_cm,
+    Ek1_eV, W2_eV, EkEnd_eV, tanAlpha, EbCritUp, EbCritDn,
+    x1_cm: -(GAP + p.d), x2_cm: -GAP
+  };
+}
+
+function sampleAt(sol, tSec) {
+  const t = THREE.MathUtils.clamp(tSec, 0, sol.totalT);
+  if (t <= sol.t1) {
+    const x_cm = sol.x1_cm + 0.5 * sol.a1 * t * t * 100;
+    const vx = sol.a1 * t;
+    return { t, stage: 'acc', stageName: '第一级：加速电场（匀加速直线）', x: x_cm, y: P.y0, vx, vy: 0, v: vx, fx: 1, fy: 0, done: false };
+  }
+  if (t <= sol.tIn) {
+    const dt = t - sol.t1;
+    const x_cm = sol.x2_cm + sol.v0 * dt * 100;
+    return { t, stage: 'gap', stageName: '无场过渡区（匀速 v₀）', x: x_cm, y: P.y0, vx: sol.v0, vy: 0, v: sol.v0, fx: 0, fy: 0, done: false };
+  }
+  if (t <= sol.tIn + sol.t2) {
+    const dt = t - sol.tIn;
+    const x_cm = sol.v0 * dt * 100;
+    const y_cm = P.y0 + 0.5 * sol.ay * dt * dt * 100;
+    const vy = sol.ay * dt;
+    const done = sol.hitPlate && t >= sol.totalT - 1e-12;
+    return {
+      t, stage: 'def', stageName: done ? (sol.hitPlate === 'top' ? '💥 撞击上极板！' : '💥 撞击下极板！') : '第二级：偏转电场（类平抛）',
+      x: x_cm, y: y_cm, vx: sol.v0, vy, v: Math.hypot(sol.v0, vy), fx: 0, fy: Math.sign(sol.ay), done
+    };
+  }
+  const dt = t - (sol.tIn + sol.t2);
+  const x_cm = L_DEF + sol.v0 * dt * 100;
+  const y_cm = sol.yOut_cm + sol.vyOut * dt * 100;
+  const done = t >= sol.totalT - 1e-12;
+  return {
+    t, stage: 'drift', stageName: done ? '✨ 击中荧光屏！' : '第三级：无场漂移（匀速切线）',
+    x: x_cm, y: y_cm, vx: sol.v0, vy: sol.vyOut, v: sol.vOut, fx: 0, fy: 0, done
+  };
+}
+
+let SOL = solvePhysics();
+
+/* =========================================================
+   Three.js 3D 两级电场示波实验台
+   坐标：x 水平向右（偏转入口=0），y 竖直向上（偏转中心=0），1 单位 = 1 cm
+   ========================================================= */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xdbeeff, 55, 160);
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.2, 300);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 10;
+controls.maxDistance = 90;
+
+// 晴朗实验室背景球
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(180, 32, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(0x5faee8) }, mid: { value: new THREE.Color(0xc6e6fa) }, bot: { value: new THREE.Color(0xf1f7fc) } },
+    vertexShader: `varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `uniform vec3 top,mid,bot; varying vec3 vP;
+      void main(){
+        float h = clamp(vP.y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 col = h < 0.5 ? mix(bot, mid, h * 2.0) : mix(mid, top, pow((h - 0.5) * 2.0, 0.8));
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }`
+  })
+);
+scene.add(sky);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x99abc0, 1.0));
+const sun = new THREE.DirectionalLight(0xfff7e8, 1.85);
+sun.position.set(14, 28, 22);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -28, right: 36, top: 24, bottom: -24, near: 1, far: 90 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+// 实验台桌面（位于 y = -11.5）
+const BENCH_Y = -11.5;
+function makeBenchTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#e6eef5'; ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#cfdce8'; ctx.lineWidth = 2;
+  for (let i = 0; i <= 512; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(12, 12);
+  return t;
+}
+const bench = new THREE.Mesh(
+  new THREE.BoxGeometry(64, 1.0, 26),
+  new THREE.MeshStandardMaterial({ map: makeBenchTex(), roughness: 0.85 })
+);
+bench.position.set(7, BENCH_Y - 0.5, 0); bench.receiveShadow = true;
+scene.add(bench);
+
+// 滑轨（供左加速极板滑动改变间距 d）
+const rail = new THREE.Mesh(new THREE.BoxGeometry(15, 0.45, 2.2), new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.55, roughness: 0.4 }));
+rail.position.set(-8.5, BENCH_Y + 0.22, 0); rail.receiveShadow = true;
+scene.add(rail);
+
+// 极板材质（正红、负蓝、中性银）
+const matPos = new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.3, roughness: 0.35, transparent: true, opacity: 0.82 });
+const matNeg = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.3, roughness: 0.35, transparent: true, opacity: 0.82 });
+const matNeu = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.4, roughness: 0.4, transparent: true, opacity: 0.78 });
+const standMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 });
+
+function makeLabel(html, cls = 'plabel') {
+  const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
+  return new CSS2DObject(el);
+}
+
+/* ---------- 1) 加速极板 + 粒子发射枪 ---------- */
+const accPlateL = new THREE.Group();
+const accPlateR = new THREE.Group();
+scene.add(accPlateL, accPlateR);
+
+const plateLMesh = new THREE.Mesh(new THREE.BoxGeometry(0.45, 11.2, 6.2), matPos.clone());
+plateLMesh.castShadow = true;
+const standL = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 5.9, 12), standMat);
+standL.position.y = -8.55;
+// 发射枪管（跟随 y0 上下移）
+const gunNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 2.2, 16).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.3 }));
+gunNozzle.position.set(-1.1, 0, 0);
+accPlateL.add(plateLMesh, standL, gunNozzle);
+
+// 右加速板做成上下两半，中间开狭缝让粒子飞出（狭缝随 y0 对准！）
+const plateRTop = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1, 6.2), matNeg.clone());
+const plateRBot = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1, 6.2), matNeg.clone());
+plateRTop.castShadow = plateRBot.castShadow = true;
+const standR = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.35, 5.9, 12), standMat);
+standR.position.y = -8.55;
+accPlateR.add(plateRTop, plateRBot, standR);
+accPlateR.position.set(-GAP, 0, 0);
+
+const labAccL = makeLabel('+', 'plabel p-pos'); scene.add(labAccL);
+const labAccR = makeLabel('−', 'plabel p-neg'); scene.add(labAccR);
+const dLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xd97706, dashSize: 0.5, gapSize: 0.35 }));
+scene.add(dLine);
+const labD = makeLabel('d = 6.0 cm · U = 400V', 'plabel p-gold'); scene.add(labD);
+
+/* ---------- 2) 偏转极板（L = 16, D = 10） ---------- */
+const defTop = new THREE.Mesh(new THREE.BoxGeometry(L_DEF, 0.45, 6.4), matNeg.clone());
+defTop.position.set(L_DEF / 2, HALF_D + 0.225, 0); defTop.castShadow = true;
+const defBot = new THREE.Mesh(new THREE.BoxGeometry(L_DEF, 0.45, 6.4), matPos.clone());
+defBot.position.set(L_DEF / 2, -HALF_D - 0.225, 0); defBot.castShadow = true;
+// 偏转板支架
+const defStand1 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 6.2, 12), standMat);
+defStand1.position.set(3, -8.35, 0);
+const defStand2 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 6.2, 12), standMat);
+defStand2.position.set(L_DEF - 3, -8.35, 0);
+scene.add(defTop, defBot, defStand1, defStand2);
+
+const labDefTop = makeLabel('上极板 (−)', 'plabel p-neg'); labDefTop.position.set(L_DEF / 2, HALF_D + 1.3, 0); scene.add(labDefTop);
+const labDefBot = makeLabel('下极板 (+)', 'plabel p-pos'); labDefBot.position.set(L_DEF / 2, -HALF_D - 1.45, 0); scene.add(labDefBot);
+
+// 中心轴线虚线
+const axisLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-14.5, 0, 0), new THREE.Vector3(L_DEF + L_SCR, 0, 0)]),
+  new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 0.5, gapSize: 0.4, transparent: true, opacity: 0.6 })
+);
+axisLine.computeLineDistances();
+scene.add(axisLine);
+
+/* ---------- 3) 荧光屏（带刻度网格纹理） ---------- */
+function makeScreenTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0f2922'; ctx.fillRect(0, 0, 256, 512);
+  ctx.strokeStyle = 'rgba(74,222,128,0.28)'; ctx.lineWidth = 2;
+  for (let y = 0; y <= 512; y += 512 / 22) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(74,222,128,0.65)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, 256); ctx.lineTo(256, 256); ctx.stroke(); // 0 刻度线
+  ctx.beginPath(); ctx.moveTo(128, 0); ctx.lineTo(128, 512); ctx.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const screenGroup = new THREE.Group();
+const scrMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(0.4, 22, 8.6),
+  [
+    new THREE.MeshStandardMaterial({ color: 0x1e293b }),
+    new THREE.MeshStandardMaterial({ map: makeScreenTex(), roughness: 0.3, emissive: 0x0a291e, emissiveIntensity: 0.4 }),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b }),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b }),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b }),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b })
+  ]
+);
+scrMesh.castShadow = true;
+const scrFrame = new THREE.Mesh(new THREE.BoxGeometry(0.55, 22.6, 9.1), new THREE.MeshStandardMaterial({ color: 0x334155, wireframe: false, transparent: true, opacity: 0.25 }));
+screenGroup.add(scrMesh);
+screenGroup.position.set(L_DEF + L_SCR, 0, 0);
+scene.add(screenGroup);
+
+const labScr = makeLabel('荧光屏', 'plabel p-dim'); labScr.position.set(L_DEF + L_SCR, 12.0, 0); scene.add(labScr);
+
+// 荧光屏落点发光绿斑 + 标签
+const spotMesh = new THREE.Mesh(
+  new THREE.CircleGeometry(0.65, 24).rotateY(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0x4ade80, side: THREE.DoubleSide })
+);
+const spotHalo = new THREE.Mesh(
+  new THREE.RingGeometry(0.65, 1.25, 24).rotateY(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0x86efac, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+);
+const labSpot = makeLabel('Y屏 = +9.0 cm', 'plabel p-grn');
+scene.add(spotMesh, spotHalo, labSpot);
+
+// 撞板红色碰撞环
+const hitRing = new THREE.Mesh(
+  new THREE.TorusGeometry(0.7, 0.12, 10, 24).rotateX(Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xff2a55 })
+);
+const labHit = makeLabel('💥 打板！', 'plabel p-pos');
+scene.add(hitRing, labHit);
+
+/* ---------- 均匀电场线箭头组（加速段 + 偏转段） ---------- */
+const fieldGroup = new THREE.Group();
+scene.add(fieldGroup);
+const eLineMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.36 });
+
+function rebuildFieldArrows() {
+  while (fieldGroup.children.length) {
+    const c = fieldGroup.children.pop();
+    c.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  }
+  const addMiniArrow = (x1, y1, z1, x2, y2, z2, col = 0x3b82f6, op = 0.35) => {
+    const dir = new THREE.Vector3(x2 - x1, y2 - y1, z2 - z1);
+    const len = dir.length();
+    if (len < 0.4) return;
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op });
+    const hl = Math.min(0.75, len * 0.32);
+    const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, len - hl, 6), mat);
+    sh.position.y = (len - hl) / 2;
+    const hd = new THREE.Mesh(new THREE.ConeGeometry(0.18, hl, 8), mat);
+    hd.position.y = len - hl / 2;
+    g.add(sh, hd);
+    g.position.set(x1, y1, z1);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    fieldGroup.add(g);
+  };
+
+  // 1) 加速段电场线（正电荷向右 ->，负电荷向左 <-）
+  const x1 = SOL.x1_cm + 0.5, x2 = SOL.x2_cm - 0.5;
+  for (const y of [-3.4, 0, 3.4]) {
+    if (P.sign > 0) addMiniArrow(x1, y, -1.5, x2, y, -1.5, 0xf59e0b, 0.42);
+    else addMiniArrow(x2, y, -1.5, x1, y, -1.5, 0x0284c7, 0.42);
+  }
+
+  // 2) 偏转段电场线（Eb > 0 向上，Eb < 0 向下，透明度随 |Eb| 变化）
+  if (Math.abs(P.Eb) > 0.05) {
+    const op = THREE.MathUtils.clamp(0.18 + Math.abs(P.Eb) * 0.055, 0.2, 0.62);
+    const col = P.Eb > 0 ? 0x2563eb : 0x7c3aed;
+    for (let x = 2; x <= L_DEF - 2; x += 3) {
+      if (P.Eb > 0) addMiniArrow(x, -HALF_D + 0.6, -1.4, x, HALF_D - 0.6, -1.4, col, op);
+      else addMiniArrow(x, HALF_D - 0.6, -1.4, x, -HALF_D + 0.6, -1.4, col, op);
+    }
+  }
+}
+
+/* ---------- 带电粒子 + 实时轨迹 + 对比留影轨迹 + 中点延长线 ---------- */
+const particle = new THREE.Group();
+const pCoreMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xe11d48, emissiveIntensity: 0.6, roughness: 0.25 });
+const pCore = new THREE.Mesh(new THREE.SphereGeometry(0.48, 24, 16), pCoreMat);
+const pHalo = new THREE.Mesh(new THREE.SphereGeometry(0.75, 18, 12), new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.28 }));
+particle.add(pCore, pHalo);
+scene.add(particle);
+
+// 预测全路径浅虚线 & 实际走过的亮实线
+const planLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x16a34a, dashSize: 0.45, gapSize: 0.35, transparent: true, opacity: 0.45 }));
+const trailLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x16a34a, linewidth: 2 }));
+const ghostLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x9333ea, dashSize: 0.5, gapSize: 0.35, transparent: true, opacity: 0.72 }));
+ghostLine.visible = false;
+scene.add(planLine, trailLine, ghostLine);
+let lastTrailPts = null;
+
+// 紫色中点反向延长线 + 中点圆点
+const extLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x9333ea, dashSize: 0.5, gapSize: 0.35 }));
+const midDot = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9333ea }));
+const labMid = makeLabel('中点 L/2', 'plabel p-aux');
+scene.add(extLine, midDot, labMid);
+
+/* ---------- 3D 矢量箭头 ---------- */
+const UP = new THREE.Vector3(0, 1, 0);
+function makeArrow(color, html, r = 0.13, small = false) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, roughness: 0.35 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 12), mat);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 2.8, r * 6.2, 16), mat);
+  g.add(shaft, head);
+  const el = document.createElement('div');
+  el.className = 'vlabel' + (small ? ' small' : '');
+  el.innerHTML = html;
+  el.style.color = '#' + new THREE.Color(color).getHexString();
+  const label = new CSS2DObject(el);
+  g.add(label);
+
+  g.set = (origin, dir, len, textHtml, bias = null) => {
+    const ok = len > 0.25 && g.userData.on !== false;
+    g.visible = label.visible = ok;
+    if (!ok) return;
+    g.position.copy(origin);
+    const hl = Math.min(r * 6.2, len * 0.48);
+    shaft.scale.y = Math.max(len - hl, 0.001);
+    shaft.position.y = (len - hl) / 2;
+    head.scale.setScalar(hl / (r * 6.2));
+    head.position.y = len - hl / 2;
+    g.quaternion.setFromUnitVectors(UP, dir.clone().normalize());
+    if (bias) {
+      const invQ = g.quaternion.clone().invert();
+      label.position.copy(new THREE.Vector3(0, len + 0.85, 0).add(bias.clone().applyQuaternion(invQ)));
+    } else {
+      label.position.set(0, len + 0.85, 0);
+    }
+    if (textHtml) el.innerHTML = textHtml;
+  };
+  scene.add(g);
+  return g;
+}
+
+const arForce = makeArrow(0xff7a1a, 'F<sub>电</sub>', 0.14);
+const arVel   = makeArrow(0x16a34a, 'v', 0.13);
+const arVx    = makeArrow(0x22c55e, 'v<sub>x</sub>=v₀', 0.09, true);
+const arVy    = makeArrow(0x0ea5e9, 'v<sub>y</sub>', 0.09, true);
+arVx.set(new THREE.Vector3(), UP, 0);
+arVy.set(new THREE.Vector3(), UP, 0);
+
+/* =========================================================
+   场景几何更新与粒子动画
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const chkExt = $('chk-ext'), chkGhost = $('chk-ghost'), chkVdec = $('chk-vdec');
+
+function buildFullTrajectoryPts(sol, p) {
+  const pts = [];
+  // 加速段 + 过渡段
+  pts.push(new THREE.Vector3(sol.x1_cm, p.y0, 0), new THREE.Vector3(0, p.y0, 0));
+  // 偏转抛物线
+  const N = 40;
+  for (let i = 1; i <= N; i++) {
+    const dt = (sol.t2 * i) / N;
+    const x = sol.v0 * dt * 100;
+    const y = p.y0 + 0.5 * sol.ay * dt * dt * 100;
+    pts.push(new THREE.Vector3(x, y, 0));
+  }
+  // 漂移直线段
+  if (!sol.hitPlate) {
+    const yScrClamped = THREE.MathUtils.clamp(sol.yScr_cm, -11, 11);
+    const xScrEnd = Math.abs(sol.tanPhi) > 1e-5 && Math.abs(sol.yScr_cm) > 11
+      ? L_DEF + (yScrClamped - sol.yOut_cm) / sol.tanPhi
+      : L_DEF + L_SCR;
+    pts.push(new THREE.Vector3(xScrEnd, yScrClamped, 0));
+  }
+  return pts;
+}
+
+function updateApparatus3D() {
+  // 1) 加速板位置与极性
+  accPlateL.position.set(SOL.x1_cm, 0, 0);
+  gunNozzle.position.set(-1.1, P.y0, 0);
+
+  // 右加速板上下两半随 y0 开出一条 1.4cm 高的粒子出射通道
+  const slitHalf = 0.75;
+  const topBotY = Math.min(5.2, P.y0 + slitHalf);
+  const topH = Math.max(0.4, 5.6 - topBotY);
+  plateRTop.scale.y = topH; plateRTop.position.y = topBotY + topH / 2;
+  const botTopY = Math.max(-5.2, P.y0 - slitHalf);
+  const botH = Math.max(0.4, botTopY - (-5.6));
+  plateRBot.scale.y = botH; plateRBot.position.y = -5.6 + botH / 2;
+
+  const isPos = P.sign > 0;
+  plateLMesh.material = isPos ? matPos : matNeg;
+  plateRTop.material = plateRBot.material = isPos ? matNeg : matPos;
+  labAccL.element.textContent = isPos ? '+ 极' : '− 极';
+  labAccL.element.className = 'plabel ' + (isPos ? 'p-pos' : 'p-neg');
+  labAccL.position.set(SOL.x1_cm, 6.6, 0);
+  labAccR.element.textContent = isPos ? '− 极' : '+ 极';
+  labAccR.element.className = 'plabel ' + (isPos ? 'p-neg' : 'p-pos');
+  labAccR.position.set(SOL.x2_cm, 6.6, 0);
+
+  // 加速间距标尺 d
+  dLine.geometry.setFromPoints([new THREE.Vector3(SOL.x1_cm, -6.7, 2.2), new THREE.Vector3(SOL.x2_cm, -6.7, 2.2)]);
+  dLine.computeLineDistances();
+  labD.position.set((SOL.x1_cm + SOL.x2_cm) / 2, -7.8, 2.2);
+  labD.element.textContent = `d=${fmt(P.d,1)}cm · U=${P.U}V`;
+
+  // 2) 偏转极板极性
+  if (Math.abs(P.Eb) < 0.05) {
+    defTop.material = defBot.material = matNeu;
+    labDefTop.element.textContent = '上极板 (Eb=0)'; labDefTop.element.className = 'plabel p-dim';
+    labDefBot.element.textContent = '下极板 (Eb=0)'; labDefBot.element.className = 'plabel p-dim';
+  } else if (P.Eb > 0) {
+    defTop.material = matNeg; defBot.material = matPos;
+    labDefTop.element.textContent = `上极板 (−) · Eb=+${fmt(P.Eb,2)} kV/m`; labDefTop.element.className = 'plabel p-neg';
+    labDefBot.element.textContent = '下极板 (+) ↑ 电场向上'; labDefBot.element.className = 'plabel p-pos';
+  } else {
+    defTop.material = matPos; defBot.material = matNeg;
+    labDefTop.element.textContent = `上极板 (+) ↓ Eb=${fmt(P.Eb,2)} kV/m`; labDefTop.element.className = 'plabel p-pos';
+    labDefBot.element.textContent = '下极板 (−)'; labDefBot.element.className = 'plabel p-neg';
+  }
+
+  // 3) 粒子颜色
+  pCoreMat.color.setHex(isPos ? 0xe11d48 : 0x0284c7);
+  pCoreMat.emissive.setHex(isPos ? 0xe11d48 : 0x0284c7);
+  pHalo.material.color.setHex(isPos ? 0xfb7185 : 0x38bdf8);
+
+  // 4) 电场线与轨迹虚线
+  rebuildFieldArrows();
+  const fullPts = buildFullTrajectoryPts(SOL, P);
+  planLine.geometry.dispose();
+  planLine.geometry = new THREE.BufferGeometry().setFromPoints(fullPts);
+  planLine.computeLineDistances();
+
+  // 5) 反向延长线（仅安全飞出且勾选时显示）
+  const showExt = chkExt.checked && !SOL.hitPlate && Math.abs(SOL.dy_cm) > 0.15;
+  extLine.visible = midDot.visible = labMid.visible = showExt;
+  if (showExt) {
+    extLine.geometry.dispose();
+    extLine.geometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(L_DEF / 2, P.y0, 0.08),
+      new THREE.Vector3(L_DEF, SOL.yOut_cm, 0.08)
+    ]);
+    extLine.computeLineDistances();
+    midDot.position.set(L_DEF / 2, P.y0, 0.08);
+    labMid.position.set(L_DEF / 2, P.y0 + (SOL.dy_cm >= 0 ? -1.4 : 1.4), 0.1);
+  }
+
+  // 6) 荧光屏落点与撞板红环
+  const onScr = !SOL.hitPlate && Math.abs(SOL.yScr_cm) <= 10.8;
+  spotMesh.visible = spotHalo.visible = labSpot.visible = onScr;
+  if (onScr) {
+    spotMesh.position.set(L_DEF + L_SCR - 0.25, SOL.yScr_cm, 0);
+    spotHalo.position.set(L_DEF + L_SCR - 0.26, SOL.yScr_cm, 0);
+    labSpot.position.set(L_DEF + L_SCR - 0.2, SOL.yScr_cm + 1.5, 0);
+    labSpot.element.textContent = `Y屏 = ${sf(SOL.yScr_cm, 2)} cm`;
+  }
+
+  hitRing.visible = labHit.visible = !!SOL.hitPlate;
+  if (SOL.hitPlate) {
+    hitRing.position.set(SOL.xEnd_cm, SOL.yOut_cm, 0);
+    labHit.position.set(SOL.xEnd_cm, SOL.yOut_cm + (SOL.hitPlate === 'top' ? 1.5 : -1.6), 0);
+    labHit.element.textContent = `💥 x=${fmt(SOL.xEnd_cm,1)}cm 撞板`;
+  }
+}
+
+function updateParticleAt(st) {
+  particle.position.set(st.x, st.y, 0);
+
+  // 已走过的亮轨迹
+  const pts = [];
+  const N = 48;
+  for (let i = 0; i <= N; i++) {
+    const ti = (st.t * i) / N;
+    const s = sampleAt(SOL, ti);
+    if (Math.abs(s.y) > 11.2) break;
+    pts.push(new THREE.Vector3(s.x, s.y, 0.04));
+  }
+  trailLine.geometry.dispose();
+  trailLine.geometry = new THREE.BufferGeometry().setFromPoints(pts.length >= 2 ? pts : [particle.position, particle.position]);
+
+  // 受力与速度矢量
+  const orig = new THREE.Vector3(st.x, st.y, 0.85);
+  // 电场力：加速段向右，偏转段竖直
+  if (st.stage === 'acc') {
+    const fLen = THREE.MathUtils.clamp(2.4 + (SOL.E1 / 12000) * 1.4, 2.0, 4.5);
+    arForce.set(orig, new THREE.Vector3(1, 0, 0), fLen, 'F<sub>电</sub>', new THREE.Vector3(0, -1.1, 0));
+  } else if (st.stage === 'def' && Math.abs(P.Eb) > 0.05 && !st.done) {
+    const fLen = THREE.MathUtils.clamp(1.6 + Math.abs(P.Eb) * 0.42, 1.5, 4.4);
+    arForce.set(orig, new THREE.Vector3(0, st.fy, 0), fLen, 'F<sub>电</sub>=qE<sub>b</sub>', new THREE.Vector3(-1.3, 0, 0));
+  } else {
+    arForce.set(orig, UP, 0);
+  }
+
+  // 速度矢量（到达荧光屏或撞板停下后隐藏箭头，避免探出右侧屏幕边缘）
+  const vScale = 4.2 / Math.max(SOL.v0, 1e5);
+  const vLen = st.done ? 0 : THREE.MathUtils.clamp(st.v * vScale, 0, 7.2);
+  if (vLen > 0.3) {
+    arVel.set(orig, new THREE.Vector3(st.vx, st.vy, 0), vLen, `v=${fmt(st.v / 1e5, 2)}`, new THREE.Vector3(0.5, 0.9, 0));
+  } else {
+    arVel.set(orig, UP, 0);
+  }
+  const showDec = chkVdec.checked && !st.done && st.stage !== 'acc' && Math.abs(st.vy) > 1e3;
+  arVx.userData.on = arVy.userData.on = showDec;
+  if (showDec) {
+    arVx.set(orig, new THREE.Vector3(1, 0, 0), st.vx * vScale, 'v<sub>x</sub>=v₀', new THREE.Vector3(0, -0.9, 0));
+    arVy.set(orig, new THREE.Vector3(0, Math.sign(st.vy), 0), Math.abs(st.vy) * vScale, 'v<sub>y</sub>', new THREE.Vector3(1.1, 0, 0));
+  } else {
+    arVx.set(orig, UP, 0);
+    arVy.set(orig, UP, 0);
+  }
+}
+
+/* =========================================================
+   实时 HUD、笔记本动态代入 & 便利贴更新
+   ========================================================= */
+function updateReadouts(st) {
+  const qb = $('r-qbadge');
+  qb.textContent = `${P.sign > 0 ? '+' : '−'}${fmt(P.qe, 1)}e`;
+  qb.className = 'badge ' + (P.sign > 0 ? 'pos' : 'neg');
+  $('r-stage').textContent = st.stageName;
+  $('r-t').textContent = fmt(st.t * 1e6, 2);
+  $('r-T').textContent = fmt(SOL.totalT * 1e6, 2);
+  $('r-x').textContent = fmt(st.x, 1);
+  $('r-y').textContent = sf(st.y, 1);
+  $('r-v').textContent = fmt(st.v / 1e5, 2);
+  $('r-vx').textContent = fmt(st.vx / 1e5, 2);
+  $('r-vy').textContent = sf(st.vy / 1e5, 2);
+  $('r-dy').textContent = sf(SOL.dy_cm, 2);
+  $('r-phi').textContent = sf(SOL.phiDeg, 1) + '°';
+
+  $('s-time').value = SOL.totalT > 1e-12 ? st.t / SOL.totalT : 0;
+  $('o-time').textContent = `${fmt(st.t * 1e6, 2)}μs`;
+}
+
+function updateNotebookData() {
+  const qStr = `${P.sign > 0 ? '+' : '−'}${fmt(P.qe, 1)}e`;
+  $('n-qm').textContent = `${qStr} / ${fmt(P.mu, 1)}u`;
+  $('n-Ud').textContent = `${P.U}V / ${fmt(P.d, 1)}cm`;
+  $('n-E1').textContent = `${fmt(SOL.E1 / 1000, 2)} kV/m`;
+  $('n-Eb').textContent = `${sf(P.Eb, 2)} (${fmt(Math.abs(P.Eb) * D_DEF * 10, 0)}V)`;
+  $('n-y0').textContent = `${sf(P.y0, 2)} cm`;
+  $('n-v0').textContent = `${fmt(SOL.v0 / 1e5, 2)}×10⁵ m/s`;
+  $('n-tt').textContent = `${fmt(SOL.t1 * 1e6, 2)} / ${fmt(SOL.t2 * 1e6, 2)} μs`;
+  $('n-dy').textContent = `${sf(SOL.dy_cm, 2)} cm`;
+  $('n-yphi').textContent = `${sf(SOL.yOut_cm, 1)}cm / ${sf(SOL.phiDeg, 1)}°`;
+  $('n-vout').textContent = `${fmt(SOL.vOut / 1e5, 2)}×10⁵ m/s`;
+  $('n-ys').textContent = SOL.hitPlate ? '未到屏 (已撞板)' : `${sf(SOL.yScr_cm, 2)} cm`;
+
+  // 正文第 2、3 节动态代入
+  $('live-acc').innerHTML =
+    `👉 当前加速段代入：E₁ = ${P.U} ÷ ${fmt(P.d,1)}cm = <b>${fmt(SOL.E1/1000,2)} kV/m</b>，` +
+    `出射速度 <b class="red">v₀ = ${fmt(SOL.v0/1e5,2)}×10⁵ m/s</b>（改 d 不变！），加速时间 t₁ = <b>${fmt(SOL.t1*1e6,2)} μs</b>`;
+
+  $('live-def').innerHTML = SOL.hitPlate
+    ? `👉 当前偏转段代入：<b class="red">💥 在 x = ${fmt(SOL.xEnd_cm,2)} cm 处撞击${SOL.hitPlate === 'top' ? '上' : '下'}极板！</b>（用时 ${fmt(SOL.t2*1e6,2)} μs，偏转角 ${sf(SOL.phiDeg,1)}°）`
+    : `👉 当前偏转段代入：Δy = <b class="red">${sf(SOL.dy_cm,2)} cm</b>，y<sub>出</sub> = ${sf(SOL.yOut_cm,2)} cm（在 ±5 cm 内安全飞出 ✓），tan φ = <b>${sf(SOL.tanPhi,3)}</b>`;
+
+  // 状态栏
+  const st = $('n-status');
+  if (SOL.hitPlate) st.innerHTML = `💥 撞击${SOL.hitPlate === 'top' ? '上' : '下'}极板（x = ${fmt(SOL.xEnd_cm,1)} cm）`;
+  else if (Math.abs(SOL.dy_cm) < 0.05) st.innerHTML = '➡️ Eb = 0：匀速直线穿过打中屏心';
+  else st.innerHTML = `✅ 安全飞出！击中屏 ${sf(SOL.yScr_cm, 2)} cm`;
+
+  // 绿色动能与几何便利贴
+  $('e-k1').textContent = `${fmt(SOL.Ek1_eV, 0)} eV`;
+  $('e-w2').textContent = `+${fmt(SOL.W2_eV, 0)} eV`;
+  $('e-kf').textContent = `${fmt(SOL.EkEnd_eV, 0)} eV`;
+  $('e-tphi').textContent = sf(SOL.tanPhi, 3);
+  $('e-talf').textContent = sf(SOL.tanAlpha, 3);
+  $('e-crit').textContent = `+${fmt(SOL.EbCritUp, 2)} / -${fmt(SOL.EbCritDn, 2)}`;
+
+  drawLiveProfile();
+}
+
+/* =========================================================
+   交互控制、预设与时间轴
+   ========================================================= */
+const sliders = { qe: $('s-q'), mu: $('s-m'), U: $('s-U'), d: $('s-d'), Eb: $('s-Eb'), y0: $('s-y0') };
+const outs = { qe: $('o-q'), mu: $('o-m'), U: $('o-U'), d: $('o-d'), Eb: $('o-Eb'), y0: $('o-y0') };
+
+function syncSliders() {
+  sliders.qe.value = P.qe; outs.qe.textContent = `${fmt(P.qe,1)} e`;
+  sliders.mu.value = P.mu; outs.mu.textContent = `${fmt(P.mu,1)} u`;
+  sliders.U.value = P.U; outs.U.textContent = `${P.U} V`;
+  sliders.d.value = P.d; outs.d.textContent = `${fmt(P.d,1)} cm`;
+  sliders.Eb.value = P.Eb; outs.Eb.textContent = `${sf(P.Eb,1)}kV/m`;
+  sliders.y0.value = P.y0; outs.y0.textContent = `${sf(P.y0,1)} cm`;
+  $('btn-pos').className = 'q-btn' + (P.sign > 0 ? ' active-pos' : '');
+  $('btn-neg').className = 'q-btn' + (P.sign < 0 ? ' active-neg' : '');
+}
+
+let playing = false, simT = 0, playSpeed = 1.0;
+const BASE_TIME_SCALE = 3.6e-7; // 每秒现实播放 0.36 μs（保留不同粒子真实速度差异！）
+
+function saveGhostIfNeeded() {
+  if (!chkGhost.checked) return;
+  const pts = buildFullTrajectoryPts(SOL, P);
+  lastTrailPts = pts;
+  ghostLine.geometry.dispose();
+  ghostLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  ghostLine.computeLineDistances();
+  ghostLine.visible = true;
+}
+
+function rebuildAll(saveGhost = false, autoLaunch = false) {
+  if (saveGhost) saveGhostIfNeeded();
+  SOL = solvePhysics(P);
+  updateApparatus3D();
+  updateNotebookData();
+  simT = 0;
+  const st = sampleAt(SOL, 0);
+  updateParticleAt(st);
+  updateReadouts(st);
+  if (autoLaunch) startPlay();
+}
+
+for (const key in sliders) {
+  sliders[key].addEventListener('input', () => {
+    P[key] = parseFloat(sliders[key].value);
+    document.querySelectorAll('.pbtn').forEach(b => b.classList.remove('active'));
+    syncSliders();
+    rebuildAll(false, false);
+    // 拖动时立刻展示轨迹末端静态效果更直观
+    simT = SOL.totalT;
+    const st = sampleAt(SOL, simT);
+    updateParticleAt(st); updateReadouts(st);
+  });
+}
+
+$('btn-pos').addEventListener('click', () => { if (P.sign !== 1) { saveGhostIfNeeded(); P.sign = 1; syncSliders(); rebuildAll(false, true); } });
+$('btn-neg').addEventListener('click', () => { if (P.sign !== -1) { saveGhostIfNeeded(); P.sign = -1; syncSliders(); rebuildAll(false, true); } });
+
+const playBtn = $('b-play');
+function startPlay() {
+  if (simT >= SOL.totalT - 1e-12) simT = 0;
+  playing = true; playBtn.textContent = '⏸ 暂停';
+}
+function pausePlay() { playing = false; playBtn.textContent = '▶ 发射'; }
+playBtn.addEventListener('click', () => playing ? pausePlay() : startPlay());
+$('b-reset').addEventListener('click', () => { pausePlay(); simT = 0; const st = sampleAt(SOL, 0); updateParticleAt(st); updateReadouts(st); });
+$('b-clear-ghost').addEventListener('click', () => { ghostLine.visible = false; lastTrailPts = null; });
+
+const speeds = [0.5, 1.0, 1.5, 2.0];
+let spdIdx = 1;
+$('b-spd').addEventListener('click', () => {
+  spdIdx = (spdIdx + 1) % speeds.length;
+  playSpeed = speeds[spdIdx];
+  $('b-spd').textContent = `${playSpeed.toFixed(1)}×`;
+});
+
+$('s-time').addEventListener('input', e => {
+  pausePlay();
+  simT = parseFloat(e.target.value) * SOL.totalT;
+  const st = sampleAt(SOL, simT);
+  updateParticleAt(st); updateReadouts(st);
+});
+
+chkExt.addEventListener('change', () => updateApparatus3D());
+chkGhost.addEventListener('change', () => { if (!chkGhost.checked) ghostLine.visible = false; else if (lastTrailPts) ghostLine.visible = true; });
+chkVdec.addEventListener('change', () => updateParticleAt(sampleAt(SOL, simT)));
+
+const toastEl = $('toast');
+let toastTimer = null;
+function showToast(title, sub = '') {
+  toastEl.innerHTML = title + (sub ? `<small>${sub}</small>` : '');
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3000);
+}
+
+function loadPreset(id, autoPlay = true) {
+  const cfg = PRESETS[id];
+  if (!cfg) return;
+  saveGhostIfNeeded();
+  Object.assign(P, { sign: cfg.sign, qe: cfg.qe, mu: cfg.mu, U: cfg.U, d: cfg.d, Eb: cfg.Eb, y0: cfg.y0 });
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === id));
+  syncSliders();
+  rebuildAll(false, autoPlay);
+  setView(currentView);
+  if (id === 'alpha') showToast('⚛️ α 粒子发射！对比紫色上条质子轨迹', '轨迹 100% 重合，但比荷减半 ⇒ 飞得更慢、用时变为 √2 倍！');
+  else if (id === 'wide_d') showToast('📏 加速板距 d 拉大到 12 cm！', '加速时间 t₁ 翻倍，但出射速度 v₀ 与偏转轨道纹丝不动！');
+  else if (id === 'hit_top') showToast('💥 偏转场强增至 +5.5 kV/m', '粒子将在偏转板内部撞击上极板！');
+  else if (id === 'negion') showToast('🔵 切换负电荷（−1e）', '加速电源自动反接加速，偏转电场反向偏转！');
+  stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 500);
+  if (innerWidth <= 960) stage.scrollIntoView({ behavior: 'smooth' });
+}
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset, true)));
+
+/* ---------- 相机自适应半屏框选 ---------- */
+let camTween = null, currentView = 'persp';
+function setView(v) {
+  currentView = v;
+  const aspect = Math.max(0.55, camera.aspect || 0.88);
+  const tanV = Math.tan((camera.fov * Math.PI / 180) / 2);
+  const tanH = tanV * aspect;
+  const xMin = -(GAP + P.d + 2.5), xMax = L_DEF + L_SCR + 2.5;
+  const spanX = xMax - xMin;
+  const spanY = 23.0;
+  const dist = Math.max((spanX / 2) / tanH * 1.12, (spanY / 2) / tanV * 1.48, 36);
+  const cx = (xMin + xMax) / 2;
+  const tgt = new THREE.Vector3(cx, -1.2, 0);
+  const pos = v === 'persp'
+    ? new THREE.Vector3(cx - dist * 0.16, 4.2, dist * 1.02)
+    : new THREE.Vector3(cx, -0.6, dist * 1.05);
+  camTween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: tgt };
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+}
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+const clock = new THREE.Clock();
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const tNow = clock.elapsedTime;
+
+  if (playing) {
+    simT += dt * BASE_TIME_SCALE * playSpeed;
+    if (simT >= SOL.totalT) {
+      simT = SOL.totalT;
+      playing = false;
+      playBtn.textContent = '↻ 再发射';
+    }
+    const st = sampleAt(SOL, simT);
+    updateParticleAt(st);
+    updateReadouts(st);
+  }
+
+  // 光斑与撞板脉冲微呼吸
+  if (spotHalo.visible) spotHalo.scale.setScalar(1 + 0.14 * Math.sin(tNow * 5));
+  if (hitRing.visible) hitRing.scale.setScalar(1 + 0.15 * Math.sin(tNow * 6));
+
+  if (camTween) {
+    camTween.t = Math.min(camTween.t + dt / 0.75, 1);
+    const e = 1 - Math.pow(1 - camTween.t, 3);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, e);
+    controls.target.lerpVectors(camTween.t0, camTween.t1, e);
+    if (camTween.t >= 1) camTween = null;
+  }
+  controls.update();
+  sky.position.copy(camera.position);
+
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+/* =========================================================
+   笔记本手绘插图（rough.js）+ 便利贴实时剖面图
+   ========================================================= */
+let roughLib = null;
+const INK = '#1f3a6e', C_F = '#ff7a1a', C_E = '#2563eb', C_P = '#e11d48', C_V = '#16a34a', C_A = '#9333ea';
+const NS = 'http://www.w3.org/2000/svg';
+
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 0.95, bowing: 0.65, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || INK, w = o.w || 1.7;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, roughness: o.r ?? 0.95, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || INK, fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.5 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || INK, fill: o.fill || 'none', 'stroke-width': o.w || 1.5 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || INK, h = o.h || 8.5, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.4 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    path(d, o = {}) { return plain('path', { d, fill: 'none', stroke: o.c || INK, 'stroke-width': o.w || 2.2, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) }); },
+    text(x, y, html, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || INK, 'font-size': o.s || 13, 'font-family': 'LXGW WenKai,Kaiti SC,STKaiti,KaiTi,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.innerHTML = html; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+// 图1：两级电场全景
+function drawFigOverview() {
+  const p = pen($('fig-overview'), 5); p.clear();
+  // 加速极板
+  p.line(42, 46, 42, 166, { c: C_P, w: 3 });
+  p.line(106, 46, 106, 98, { c: C_E, w: 3 });
+  p.line(106, 114, 106, 166, { c: C_E, w: 3 });
+  p.text(30, 44, '+', { c: C_P, b: true, s: 15 });
+  p.text(112, 44, '−', { c: C_E, b: true, s: 15 });
+  p.arrow(54, 70, 94, 70, { c: '#d97706', w: 1.5, h: 6 });
+  p.arrow(54, 142, 94, 142, { c: '#d97706', w: 1.5, h: 6 });
+  p.text(74, 184, '加速段 U, d', { a: 'middle', c: '#b45309', b: true });
+
+  // 偏转极板
+  p.line(142, 54, 304, 54, { c: C_E, w: 3 });
+  p.line(142, 158, 304, 158, { c: C_P, w: 3 });
+  p.text(224, 44, '偏转电场 Eb（板长 L, 距 D）', { a: 'middle', c: C_E, b: true });
+  for (let x = 166; x <= 284; x += 38) p.arrow(x, 148, x, 64, { c: '#93c5fd', w: 1.3, h: 6 });
+
+  // 荧光屏
+  p.line(402, 26, 402, 188, { c: '#15803d', w: 3.5 });
+  p.text(410, 184, '屏', { c: '#15803d', b: true });
+  p.text(354, 184, 'L屏', { a: 'middle', c: '#64748b', b: true });
+
+  // 中心虚线
+  p.line(36, 106, 402, 106, { c: '#94a3b8', w: 1.2, dash: true });
+  // 轨迹：直线加速 -> 抛物线 -> 切线打屏
+  p.line(44, 106, 142, 106, { c: C_V, w: 2.5 });
+  p.path('M142,106 Q223,106 304,68', { c: C_V, w: 2.6 });
+  p.line(304, 68, 402, 22, { c: C_V, w: 2.5 });
+  p.circle(44, 106, 4.5, { c: C_P, fill: C_P });
+  p.circle(402, 22, 4.5, { c: '#16a34a', fill: '#4ade80' });
+
+  p.arrow(114, 106, 138, 106, { c: C_V, w: 2.2, h: 7 });
+  p.text(124, 96, 'v₀', { a: 'middle', c: C_V, b: true });
+  p.text(320, 90, 'Δy', { c: C_P, b: true });
+  p.line(304, 68, 304, 106, { c: C_P, w: 1.3, dash: true });
+  p.text(412, 26, 'Y屏', { c: '#15803d', b: true });
+}
+
+// 图2：中点反向延长线几何证明图
+function drawFigMid() {
+  const p = pen($('fig-mid'), 13); p.clear();
+  const x0 = 56, x1 = 276, yMid = 148, yOut = 72, xScr = 392;
+  const xHalf = (x0 + x1) / 2; // 166
+  // 偏转板与屏
+  p.line(x0, 52, x1, 52, { c: '#475569', w: 2.5 });
+  p.line(x0, 178, x1, 178, { c: '#475569', w: 2.5 });
+  p.line(xScr, 20, xScr, 190, { c: '#15803d', w: 3 });
+  p.line(x0 - 16, yMid, xScr, yMid, { c: '#94a3b8', w: 1.3, dash: true });
+
+  // 抛物线 + 出射切线 + 反向延长至中点
+  p.path(`M${x0},${yMid} Q${xHalf},${yMid} ${x1},${yOut}`, { c: C_V, w: 2.7 });
+  const slope = (yMid - yOut) / (x1 - xHalf);
+  const yScr = yOut - slope * (xScr - x1);
+  p.line(x1, yOut, xScr, Math.max(24, yScr), { c: C_V, w: 2.5 });
+  // 紫色反向延长线直指中点！
+  p.line(xHalf, yMid, x1, yOut, { c: C_A, w: 2.2, dash: true });
+  // 位移偏角连线
+  p.line(x0, yMid, x1, yOut, { c: '#f59e0b', w: 1.5, dash: true });
+
+  // 标注
+  p.line(x1, yOut, x1, yMid, { c: C_P, w: 1.3, dash: true });
+  p.circle(xHalf, yMid, 4.5, { c: C_A, fill: C_A });
+  p.circle(x1, yOut, 4, { c: C_V, fill: C_V });
+  p.text(xHalf, yMid + 18, '中点 O′ (L/2)', { a: 'middle', c: C_A, b: true });
+  p.text(x0 + 38, yMid - 7, 'α', { c: '#d97706', b: true });
+  p.text(xHalf + 26, yMid - 7, 'φ', { c: C_A, b: true });
+  p.text(x1 + 6, (yOut + yMid) / 2 + 4, 'Δy', { c: C_P, b: true });
+  p.text(x0 + 52, 200, 'L/2', { a: 'middle', c: '#475569' });
+  p.text(xHalf + 52, 200, 'L/2', { a: 'middle', c: '#475569' });
+  p.text(334, 200, 'L屏', { a: 'middle', c: '#475569' });
+  p.text(88, 38, '出射切线反向延长必过中点！', { c: C_A, b: true });
+  p.text(398, Math.max(28, yScr) + 4, 'Y屏', { c: '#15803d', b: true });
+}
+
+// 黄色便利贴：实时动态剖面小图
+function drawLiveProfile() {
+  const svg = $('fig-live');
+  const p = pen(svg, 8); p.clear();
+  const W = 250, H = 135;
+  // 映射：x in [-15, 27] -> [12, 238]，y in [-11, +11] -> [124, 10]
+  const mx = x => 12 + ((x + 15) / 42) * 226;
+  const my = y => 67 - (y / 11) * 56;
+
+  // 加速极板
+  const x1 = mx(SOL.x1_cm), x2 = mx(SOL.x2_cm);
+  p.line(x1, my(5.5), x1, my(-5.5), { c: P.sign > 0 ? C_P : C_E, w: 2.2 });
+  p.line(x2, my(5.5), x2, my(-5.5), { c: P.sign > 0 ? C_E : C_P, w: 2.2 });
+  // 偏转板
+  const xd0 = mx(0), xd1 = mx(L_DEF), yt = my(HALF_D), yb = my(-HALF_D);
+  p.line(xd0, yt, xd1, yt, { c: P.Eb > 0 ? C_E : P.Eb < 0 ? C_P : '#64748b', w: 2.4 });
+  p.line(xd0, yb, xd1, yb, { c: P.Eb > 0 ? C_P : P.Eb < 0 ? C_E : '#64748b', w: 2.4 });
+  // 荧光屏
+  const xs = mx(L_DEF + L_SCR);
+  p.line(xs, 12, xs, 122, { c: '#15803d', w: 2.5 });
+  // 轴线
+  p.line(12, my(0), xs, my(0), { c: '#94a3b8', w: 1, dash: true });
+
+  // 轨迹折线
+  const pts = buildFullTrajectoryPts(SOL, P);
+  let d = '';
+  for (let i = 0; i < pts.length; i++) {
+    const px = mx(pts[i].x), py = THREE.MathUtils.clamp(my(pts[i].y), 8, 127);
+    d += (i === 0 ? 'M' : 'L') + `${px.toFixed(1)},${py.toFixed(1)} `;
+  }
+  p.path(d, { c: C_V, w: 2.2 });
+
+  // 中点延长线
+  if (!SOL.hitPlate && Math.abs(SOL.dy_cm) > 0.2) {
+    p.line(mx(L_DEF / 2), my(P.y0), xd1, my(SOL.yOut_cm), { c: C_A, w: 1.3, dash: true });
+    p.circle(mx(L_DEF / 2), my(P.y0), 2.8, { c: C_A, fill: C_A });
+  }
+  if (SOL.hitPlate) {
+    p.circle(mx(SOL.xEnd_cm), my(SOL.yOut_cm), 4, { c: C_P, fill: C_P });
+  } else if (Math.abs(SOL.yScr_cm) <= 10.8) {
+    p.circle(xs, my(SOL.yScr_cm), 3.6, { c: '#15803d', fill: '#4ade80' });
+  }
+}
+
+function drawStaticFigs() {
+  drawFigOverview();
+  drawFigMid();
+}
+
+// 中间金属装订线圈
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+/* ---------- 启动 ---------- */
+resize();
+buildRings();
+syncSliders();
+rebuildAll(false, false);
+setView('persp');
+if (camTween) { camera.position.copy(camTween.p1); controls.target.copy(camTween.t1); camTween = null; }
+drawStaticFigs();
+tick();
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStaticFigs(); drawLiveProfile(); })
+  .catch(() => {});
+
+setTimeout(() => startPlay(), 650);
+</script>
+</body>
+</html>

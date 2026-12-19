@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小船过河 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --boat:#ff7a1a; --water:#1e88e5; --res:#16a34a;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cfe8f7;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 15px var(--hand);padding:1px 8px;border-radius:10px;background:rgba(255,255,255,.92);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.vlabel sub{font-size:11px}
+.vlabel.small{font-size:13px;opacity:.9}
+.plabel{font:700 14px var(--hand);color:#fff;background:rgba(20,30,50,.72);padding:2px 8px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.pred{background:rgba(214,51,108,.92)}
+.plabel.dim{background:rgba(255,255,255,.85);color:#334}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.70);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:22px;font-weight:700;letter-spacing:2px;line-height:1.25}
+.hud-title small{font-size:12.5px;opacity:.82;margin-left:6px;letter-spacing:.5px;font-weight:400}
+.legend{margin-top:4px;font-size:12px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);
+  font-size:13px;line-height:1.6;min-width:236px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.78;font-size:11.5px}
+.tr{top:14px;right:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.chip{font:600 14px var(--hand);border:none;border-radius:999px;padding:6px 14px;cursor:pointer;
+  background:rgba(255,255,255,.85);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:5px;user-select:none}
+
+.panel{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;background:rgba(12,24,42,.72);backdrop-filter:blur(10px);
+  border-radius:16px;padding:12px 16px 12px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+.sl{display:grid;grid-template-columns:86px 1fr 44px 30px;align-items:center;gap:8px;font-size:14px}
+.sl .nm b{font-size:15px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a}
+.sl .u{font-size:12px;opacity:.7}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.btn{font:700 14px var(--hand);border:none;border-radius:10px;padding:7px 14px;cursor:pointer;color:#fff;background:rgba(255,255,255,.14);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.26)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btns label{font-size:14px;display:flex;align-items:center;gap:5px;cursor:pointer;margin-left:auto}
+.toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.9);z-index:6;opacity:0;pointer-events:none;
+  background:rgba(255,255,255,.95);color:#123;border-radius:14px;padding:12px 20px;font-size:18px;font-weight:700;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);transition:.35s;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:14px;font-weight:400;color:#456;margin-top:2px}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local;box-shadow:inset 14px 0 18px -14px rgba(0,0,0,.35)}
+.paper{position:relative;padding:30px 26px 90px 62px;font-size:17px;line-height:1.75}
+.paper::before{content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:18px}
+.head h1{font-size:34px;letter-spacing:3px;color:#1a2233}
+.head h1 span{font-size:16px;letter-spacing:1px;color:#667;margin-left:10px;font-weight:400}
+.head .date{font-size:15px;color:#556;text-align:right;line-height:1.4}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px}
+.main section{margin-bottom:30px;position:relative}
+h2{font-size:22px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:28px;height:28px;border:2px solid #1a2233;border-radius:50%;
+  font-size:15px;margin-right:8px;vertical-align:2px;background:#fff}
+p{margin:4px 0}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:22px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:15px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-1.2deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.vb{color:var(--boat);font-weight:700;font-style:italic}
+.vw{color:var(--water);font-weight:700;font-style:italic}
+.vr{color:var(--res);font-weight:700;font-style:italic}
+.vb sub,.vw sub,.vr sub,.m sub{font-style:normal;font-size:12px}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.sqrt{border-top:1.6px solid currentColor;padding:0 2px;margin-left:1px}
+.formula{margin:10px 0 10px 6px;padding:8px 16px;display:inline-block;background:rgba(255,255,255,.55);font-size:19px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.2)}
+.formula .row{margin:2px 0}
+.note-aside{margin:6px 0 10px;padding:4px 10px;font-size:15px;line-height:1.55;color:var(--red);display:inline-block;
+  border-left:3px solid var(--red);background:rgba(255,240,245,.6);transform:rotate(-0.6deg)}
+.frac{white-space:nowrap}
+.tip{margin:8px 0;padding:6px 12px;border:2px dashed #7a8aa6;border-radius:8px;background:rgba(255,255,255,.5);font-size:16px}
+svg.fig{display:block;width:100%;max-width:440px;height:auto;margin:6px 0 4px}
+.cap{font-size:13px;color:#778;margin:-2px 0 6px}
+.demo{font:700 15px var(--hand);color:var(--ink);background:rgba(255,255,255,.75);cursor:pointer;margin:6px 8px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 12px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:28px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:19px}
+.check li em{color:#2b8a3e;font-style:normal}
+.toc{font-size:15px;color:#556;margin:-6px 0 14px}
+.toc a{color:#24518f;text-decoration:none;border-bottom:1px dashed #9fb3d1;margin-right:10px}
+.toc a:hover{background:#ffe680}
+
+/* 便利贴 */
+.live{position:sticky;top:16px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:22px 14px 12px;transform:rotate(1.2deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.08);font-size:15px;line-height:1.55}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:96px;height:24px;transform:translateX(-50%) rotate(-3deg);
+  background:rgba(180,210,240,.75);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.sticky h3{font-size:18px;margin-bottom:4px;color:#1a2233}
+.sticky h3 small{font-size:12px;color:#887;font-weight:400}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:0 8px}
+.kv span:nth-child(odd){color:#556}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:14px;font-weight:600;color:#1a2233;text-align:right}
+.status{margin-top:8px;padding:4px 8px;border-radius:6px;font-weight:700;font-size:14px;background:rgba(255,255,255,.6);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:22px;background:#d8f5e1;transform:rotate(-1.5deg)}
+.sticky2::before{background:rgba(255,190,200,.7)}
+
+@media (max-width: 1180px){ .layout{grid-template-columns:1fr} .live{position:relative;top:0} .sticky{max-width:340px} }
+@media (max-width: 900px){
+  html,body{overflow:auto}
+  #app{flex-direction:column;height:auto}
+  #stage{flex:none;height:78vh}
+  #notebook{flex:none;overflow:visible}
+  .binding{display:none}
+  .sliders{grid-template-columns:1fr}
+  .tl{max-width:60%}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== 左：3D ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">小船过河<small>3D 演示 · 拖动旋转 / 滚轮缩放</small></div>
+        <div class="legend">
+          <span><i style="background:var(--boat)"></i>v船 船头指向（相对水）</span>
+          <span><i style="background:var(--water)"></i>v水 水流</span>
+          <span><i style="background:var(--res)"></i>v合 实际运动</span>
+        </div>
+        <div class="readout">
+          时间 t = <b id="r-t">0.0</b> / <b id="r-T">0.0</b> s<br>
+          沿岸 x = <b id="r-x">0.0</b> m　过河 y = <b id="r-y">0.0</b> m<br>
+          合速度 v合 = <b id="r-v">0.00</b> m/s<br>
+          <span class="muted">回放加速 ×<span id="r-rate">1</span>（真实时间按物理计算）</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="top">🛰 俯视</button>
+      <button class="chip" data-view="bank">🌿 岸边</button>
+      <label class="chip"><input type="checkbox" id="follow" checked> 跟随小船</label>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="sliders">
+        <label class="sl"><span class="nm">船速 <b style="color:var(--boat)">v<sub>船</sub></b></span>
+          <input type="range" id="s-v1" min="0.5" max="8" step="0.1" style="--c:var(--boat)"><output id="o-v1"></output><span class="u">m/s</span></label>
+        <label class="sl"><span class="nm">水速 <b style="color:var(--water)">v<sub>水</sub></b></span>
+          <input type="range" id="s-v2" min="0" max="8" step="0.1" style="--c:var(--water)"><output id="o-v2"></output><span class="u">m/s</span></label>
+        <label class="sl"><span class="nm">船头角 <b>θ</b></span>
+          <input type="range" id="s-th" min="10" max="170" step="0.1" style="--c:#ffd54a"><output id="o-th"></output><span class="u">°</span></label>
+        <label class="sl"><span class="nm">河宽 <b>d</b></span>
+          <input type="range" id="s-d" min="40" max="300" step="5" style="--c:#c9d6e8"><output id="o-d"></output><span class="u">m</span></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="b-play">▶ 开船</button>
+        <button class="btn" id="b-reset">↺ 回到起点</button>
+        <button class="btn" data-preset="mintime">⏱ 最短时间</button>
+        <button class="btn" data-preset="mindisp">📏 最短位移</button>
+        <label><input type="checkbox" id="decomp"> 显示正交分解 v⊥ / v∥</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <!-- ===================== 右：方格笔记 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>小船过河<span>运动的合成与分解 · 典型模型</span></h1>
+        <div class="date">No. 01<br>2026.12.19 周六</div>
+      </div>
+      <div class="toc">目录：<a href="#s1">①模型</a><a href="#s2">②分解</a><a href="#s3">③最短时间</a><a href="#s4">④最短位移(快船)</a><a href="#s5">⑤最短位移(慢船)</a><a href="#s6">⑥例题</a><a href="#s7">⑦易错</a></div>
+
+      <div class="layout">
+        <div class="main">
+
+          <section id="s1">
+            <h2><span class="no">1</span>模型是什么？</h2>
+            <p>小船在<span class="hl">流动的河水</span>里，同时参与两个分运动：</p>
+            <ul class="pen">
+              <li>① 船相对水的运动：沿<b>船头指向</b>，速度 <span class="vb">v<sub>船</sub></span>（静水速度）</li>
+              <li>② 随水漂流：沿河岸向下游，速度 <span class="vw">v<sub>水</sub></span></li>
+              <li>实际运动 = 合运动：<span class="vr">v<sub>合</sub></span> = <span class="vb">v<sub>船</sub></span> + <span class="vw">v<sub>水</sub></span>（<b>矢量和</b>，平行四边形定则）</li>
+            </ul>
+            <svg class="fig" id="fig-model" viewBox="0 0 440 220"></svg>
+            <p class="cap">图1　θ：船头与上游河岸的夹角；A′：正对岸；B：实际落点</p>
+            <p><span class="redpen">⚠ 船头指向 ≠ 实际运动方向！</span>　左边 3D 里<span class="vb">橙色箭头</span>是船头，<span class="vr">绿色</span>才是船真正走的方向。</p>
+            <button class="demo" data-preset="model">▶ 在左边演示一般情况</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>正交分解（核心套路）</h2>
+            <div class="note-aside">等时性：分运动与合运动<b>同时开始、同时结束</b>。<br>独立性：两个方向互不干扰。</div>
+            <p>沿「垂直河岸」和「平行河岸」两个方向分解：</p>
+            <div class="formula">
+              <div class="row">垂直河岸：<span class="m">v</span><sub>⊥</sub> = <span class="vb">v<sub>船</sub></span> sin θ</div>
+              <div class="row">沿着河岸：<span class="m">v</span><sub>∥</sub> = <span class="vw">v<sub>水</sub></span> − <span class="vb">v<sub>船</sub></span> cos θ</div>
+            </div>
+            <br>
+            <div class="formula key">
+              <div class="row">过河时间 <span class="m">t</span> = <span class="frac"><span>d</span><span>v<sub>⊥</sub></span></span> = <span class="frac"><span>d</span><span><span class="vb">v<sub>船</sub></span> sin θ</span></span></div>
+              <div class="row">沿岸位移 <span class="m">x</span> = <span class="m">v</span><sub>∥</sub> · <span class="m">t</span></div>
+            </div>
+            <p><span class="redpen">★ 过河时间只由垂直河岸的分速度决定，与水速无关！</span></p>
+            <div class="tip" id="live-sub">👉 左边现在代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>类型一：最短时间</h2>
+            <p><span class="m">t</span> = d / (<span class="vb">v<sub>船</sub></span> sin θ)，要 <span class="m">t</span> 最小 ⇒ sin θ 最大 = 1 ⇒ <span class="circ">θ = 90°</span>，<b>船头垂直河岸</b>。</p>
+            <div class="formula key">
+              <div class="row"><span class="m">t</span><sub>min</sub> = <span class="frac"><span>d</span><span><span class="vb">v<sub>船</sub></span></span></span></div>
+              <div class="row">被冲向下游 <span class="m">x</span> = <span class="vw">v<sub>水</sub></span> <span class="m">t</span><sub>min</sub> = <span class="frac"><span><span class="vw">v<sub>水</sub></span> d</span><span><span class="vb">v<sub>船</sub></span></span></span></div>
+            </div>
+            <svg class="fig" id="fig-mintime" viewBox="0 0 440 220"></svg>
+            <p class="cap">图2　船头正对对岸，但船被水“带”到了下游 B 点</p>
+            <p>合位移 <span class="m">s</span> = √(d² + x²) &gt; d。<span class="redpen">最短时间 ≠ 最短位移！</span></p>
+            <button class="demo" data-preset="mintime">▶ 演示：最短时间</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>类型二：最短位移（<span class="vb">v<sub>船</sub></span> &gt; <span class="vw">v<sub>水</sub></span>）</h2>
+            <p>能到正对岸！让 <span class="vr">v<sub>合</sub></span> <b>垂直河岸</b> ⇒ <span class="m">v</span><sub>∥</sub> = 0：</p>
+            <div class="formula key">
+              <div class="row"><span class="vb">v<sub>船</sub></span> cos θ = <span class="vw">v<sub>水</sub></span>　⇒　cos θ = <span class="frac"><span><span class="vw">v<sub>水</sub></span></span><span><span class="vb">v<sub>船</sub></span></span></span></div>
+              <div class="row" style="font-size:15px" >（船头<b>偏向上游</b>）</div>
+              <div class="row"><span class="m">s</span><sub>min</sub> = d</div>
+              <div class="row"><span class="m">t</span> = <span class="frac"><span>d</span><span><span class="vr">v<sub>合</sub></span></span></span> = <span class="frac"><span>d</span><span>√<span class="sqrt"><span class="vb">v<sub>船</sub></span>² − <span class="vw">v<sub>水</sub></span>²</span></span></span></div>
+            </div>
+            <svg class="fig" id="fig-mindisp" viewBox="0 0 440 220"></svg>
+            <p class="cap">图3　船头斜向上游，“顶着”水流，正好抵消</p>
+            <button class="demo" data-preset="case2">▶ 演示：快船到达正对岸</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>类型三：最短位移（<span class="vb">v<sub>船</sub></span> &lt; <span class="vw">v<sub>水</sub></span>）</h2>
+            <p>船“抵不过”水，<span class="hl">怎么都到不了正对岸</span>。用<b>圆规法</b>找最短：</p>
+            <ul class="pen">
+              <li>先画 <span class="vw">v<sub>水</sub></span>（O→C）</li>
+              <li>以 C 为圆心、<span class="vb">v<sub>船</sub></span> 大小为半径画圆（船头可以朝任意方向）</li>
+              <li>从 O 作圆的<b>切线</b>：<span class="vr">v<sub>合</sub></span> 沿切线时与河岸夹角最大 ⇒ 位移最短</li>
+              <li>此时 <span class="vb">v<sub>船</sub></span> ⊥ <span class="vr">v<sub>合</sub></span></li>
+            </ul>
+            <svg class="fig" id="fig-circle" viewBox="0 0 440 230"></svg>
+            <p class="cap">图4　圆规法：切线方向就是最“陡”的合速度方向</p>
+            <div class="formula key">
+              cos θ = <span class="frac"><span><span class="vb">v<sub>船</sub></span></span><span><span class="vw">v<sub>水</sub></span></span></span>，　
+              <span class="m">s</span><sub>min</sub> = <span class="frac"><span><span class="vw">v<sub>水</sub></span></span><span><span class="vb">v<sub>船</sub></span></span></span> d
+            </div>
+            <p class="red">（注意分子分母和类型二是<b>反过来</b>的！）</p>
+            <button class="demo" data-preset="case3">▶ 演示：慢船的最短位移</button>
+          </section>
+
+          <section id="s6">
+            <h2><span class="no">6</span>例题</h2>
+            <div class="ex">
+              <p class="q">例1　河宽 d = 100 m，<span class="vb">v<sub>船</sub></span> = 5 m/s，<span class="vw">v<sub>水</sub></span> = 3 m/s。</p>
+              <p>(1) 最短过河时间？到达对岸何处？</p>
+              <p class="ans">解：船头垂直河岸，<span class="m">t</span> = 100/5 = <span class="hlg">20 s</span>；<span class="m">x</span> = 3×20 = <span class="hlg">60 m</span>（下游）</p>
+              <button class="demo" data-preset="ex1a">▶ 代入左边</button>
+              <p>(2) 要以最短位移过河，船头怎么朝？用时多少？</p>
+              <p class="ans">解：cos θ = 3/5 ⇒ θ = 53°（偏上游）；<span class="vr">v<sub>合</sub></span> = √(5²−3²) = 4 m/s，<span class="m">t</span> = <span class="hlg">25 s</span>，<span class="m">s</span> = <span class="hlg">100 m</span></p>
+              <button class="demo" data-preset="ex1b">▶ 代入左边</button>
+            </div>
+            <div class="ex">
+              <p class="q">例2（变式）　若 <span class="vb">v<sub>船</sub></span> = 3 m/s，<span class="vw">v<sub>水</sub></span> = 5 m/s，d 不变？</p>
+              <p class="ans">解：<span class="m">t</span><sub>min</sub> = 100/3 ≈ <span class="hlg">33.3 s</span>（与水速无关！）</p>
+              <button class="demo" data-preset="ex2a">▶ 最短时间</button>
+              <p class="ans">最短位移：cos θ = 3/5，θ = 53°；<span class="m">s</span><sub>min</sub> = 100×5/3 ≈ <span class="hlg">166.7 m</span></p>
+              <button class="demo" data-preset="ex2b">▶ 最短位移</button>
+            </div>
+          </section>
+
+          <section id="s7">
+            <h2><span class="no">7</span>易错清单</h2>
+            <ul class="check">
+              <li>把船头方向当成船的运动方向　<em>→ 实际方向是 v合</em></li>
+              <li>水速越大，过河时间越长　<em>→ θ 不变时 t 与 v水 无关</em></li>
+              <li>最短时间过河时，也到了正对岸　<em>→ 被冲到下游 x = v水·d/v船</em></li>
+              <li>v船 &lt; v水 时硬套 cos θ = v水/v船　<em>→ cos θ &gt; 1 无解！要用圆规法</em></li>
+              <li>v船 = v水 时能到正对岸　<em>→ 只能无限接近，到不了</em></li>
+            </ul>
+            <p style="margin-top:14px" class="redpen">✔ 口诀：时间看垂直，位移看合速；快船顶上游，慢船画切线。</p>
+          </section>
+        </div>
+
+        <!-- 便利贴：实时数据 -->
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 左边实时数据 <small>拖滑块会变</small></h3>
+            <div class="kv">
+              <span>v船 / v水 (m/s)</span><b id="n-v">5.0 / 3.0 m/s</b>
+              <span>船头角 θ</span><b id="n-th">90.0°</b>
+              <span>河宽 d</span><b id="n-d">100 m</b>
+              <span>v⊥ = v船 sinθ</span><b id="n-vp">5.00</b>
+              <span>v∥ = v水 − v船 cosθ</span><b id="n-vl">3.00</b>
+              <span>v合</span><b id="n-vr">5.83 m/s</b>
+              <span>过河时间 t</span><b id="n-t">20.0 s</b>
+              <span>沿岸位移 x</span><b id="n-x">60.0 m</b>
+              <span>合位移 s</span><b id="n-s">116.6 m</b>
+            </div>
+            <div class="status" id="n-status">—</div>
+            <svg id="fig-live" viewBox="0 0 260 200"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>🧭 本组参数的「标准答案」</h3>
+            <div class="kv">
+              <span>t<sub>min</sub></span><b id="a-tmin">—</b>
+              <span>此时下游</span><b id="a-xmin">—</b>
+              <span>最短位移 θ</span><b id="a-th">—</b>
+              <span>s<sub>min</sub></span><b id="a-smin">—</b>
+              <span>对应用时</span><b id="a-ts">—</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* =========================================================
+   物理状态
+   坐标：x 沿河岸向下游为正，y 垂直河岸指向对岸为正
+   θ：船头与“上游河岸”的夹角
+   ========================================================= */
+const P = { v1: 5, v2: 3, theta: 90, d: 100 };
+const DEG = Math.PI / 180;
+const CROSS_SECONDS = 7;          // 每次过河回放约 7 秒
+const W = 40, Wc = 36;            // 场景里河宽 / 可航行宽度
+const AS = 2.0;                   // 箭头：每 1 m/s 对应的场景长度
+let D, k;
+
+function derive(p = P) {
+  const th = p.theta * DEG;
+  const vy = p.v1 * Math.sin(th);
+  const vx = p.v2 - p.v1 * Math.cos(th);
+  const t = p.d / vy;
+  const x = vx * t;
+  return { th, vx, vy, t, x, s: Math.hypot(p.d, x), v: Math.hypot(vx, vy) };
+}
+const fmt = (n, dp = 1) => { const s = (Math.abs(n) < Math.pow(10, -dp) / 2 ? 0 : n).toFixed(dp); return s; };
+
+/* =========================================================
+   Three.js 场景
+   ========================================================= */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xdcecf7, 160, 700);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 4000);
+camera.position.set(-28, 30, 58);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(8, 0, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI / 2 - 0.04;
+controls.minDistance = 8;
+controls.maxDistance = 1600;
+
+// 天空
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color(0x4ea4e0) }, bottom: { value: new THREE.Color(0xe4f2fb) } },
+  vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 top; uniform vec3 bottom; varying vec3 vP;
+    void main(){ float h = max(vP.y,0.0); gl_FragColor = vec4(mix(bottom, top, pow(h,0.55)),1.0);
+    #include <colorspace_fragment>
+    }`
+}));
+scene.add(sky);
+
+// 灯光
+scene.add(new THREE.HemisphereLight(0xffffff, 0x5a7a4a, 0.9));
+const sun = new THREE.DirectionalLight(0xfff3dd, 2.0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 1, far: 300 });
+sun.shadow.bias = -0.0005;
+scene.add(sun, sun.target);
+
+// 河水（自定义着色器：随水速流动的波纹）
+const RL = 2600, RX0 = 400;
+const waterMat = new THREE.ShaderMaterial({
+  fog: true,
+  uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uOffset: { value: 0 }, uHalf: { value: W / 2 } }]),
+  vertexShader: `
+    #include <fog_pars_vertex>
+    uniform float uTime; uniform float uOffset; varying vec3 vW;
+    void main(){
+      vec4 w = modelMatrix * vec4(position,1.0);
+      float X = w.x - uOffset;
+      w.y += sin(X*0.35 + w.z*0.25 + uTime*1.3)*0.10 + sin(X*0.9 - w.z*0.6 + uTime*2.1)*0.05;
+      vW = w.xyz;
+      vec4 mvPosition = viewMatrix * w;
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader: `
+    #include <fog_pars_fragment>
+    uniform float uTime; uniform float uOffset; uniform float uHalf; varying vec3 vW;
+    float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+    float noise(vec2 p){ vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x), mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x), f.y); }
+    void main(){
+      vec2 q = vec2(vW.x - uOffset, vW.z);
+      float e = clamp(abs(vW.z)/uHalf, 0.0, 1.0);
+      vec3 col = mix(vec3(0.015,0.13,0.27), vec3(0.07,0.36,0.42), smoothstep(0.35,1.0,e));
+      float n = noise(q*vec2(0.06,0.5))*0.55 + noise(q*vec2(0.18,1.3) + vec2(0.0,uTime*0.15))*0.45;
+      col += smoothstep(0.64,0.78,n)*vec3(0.16,0.24,0.27);
+      float s = noise(q*vec2(0.5,2.2) + vec2(uTime*0.25, 0.0));
+      col += smoothstep(0.88,0.97,s)*0.32;
+      col = mix(col, vec3(0.72,0.78,0.76), smoothstep(0.93,1.0,e)*0.6);
+      gl_FragColor = vec4(col,1.0);
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`
+});
+const waterGeo = new THREE.PlaneGeometry(RL, W + 1, 650, 14).rotateX(-Math.PI / 2);
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.position.x = RX0;
+scene.add(water);
+// 河床（防止从低角度看到缝）
+const bed = new THREE.Mesh(new THREE.PlaneGeometry(RL, W + 6).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x24404a }));
+bed.position.set(RX0, -1.2, 0); scene.add(bed);
+
+// 河岸
+const sandMat = new THREE.MeshStandardMaterial({ color: 0xd8c28c, roughness: 1 });
+const grassMat = new THREE.MeshStandardMaterial({ color: 0x74b04f, roughness: 1 });
+for (const side of [1, -1]) {
+  const sand = new THREE.Mesh(new THREE.BoxGeometry(RL, 1.6, 6), sandMat);
+  sand.position.set(RX0, -0.1, side * (W / 2 + 2.2)); sand.receiveShadow = true; scene.add(sand);
+  const grass = new THREE.Mesh(new THREE.BoxGeometry(RL, 2.4, 160), grassMat);
+  grass.position.set(RX0, 0.3, side * (W / 2 + 5 + 80)); grass.receiveShadow = true; scene.add(grass);
+}
+
+// 树（实例化）
+(function trees() {
+  const N = 900;
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 1.8, 6), new THREE.MeshStandardMaterial({ color: 0x7a5232, flatShading: true }), N);
+  const crownA = new THREE.InstancedMesh(new THREE.ConeGeometry(1.6, 4.2, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true }), N);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
+  const greens = [0x2f7d3a, 0x3e9a44, 0x4f8f2f, 0x2b6e4f, 0x5aa04a];
+  let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < N; i++) {
+    const side = rnd() < 0.55 ? -1 : 1;
+    const minZ = side > 0 ? W / 2 + 16 : W / 2 + 7;
+    const z = side * (minZ + Math.pow(rnd(), 1.3) * 110);
+    const x = RX0 + (rnd() - 0.5) * RL;
+    const sc = 0.7 + rnd() * 0.9;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
+    s.set(sc, sc, sc);
+    p.set(x, 1.5 + 0.9 * sc, z); m.compose(p, q, s); trunk.setMatrixAt(i, m);
+    p.set(x, 1.5 + 1.8 * sc + 2.0 * sc, z); m.compose(p, q, s); crownA.setMatrixAt(i, m);
+    c.setHex(greens[Math.floor(rnd() * greens.length)]); crownA.setColorAt(i, c);
+  }
+  trunk.castShadow = crownA.castShadow = true;
+  scene.add(trunk, crownA);
+  // 远山
+  const mt = new THREE.MeshStandardMaterial({ color: 0x7f9fae, flatShading: true });
+  for (let i = 0; i < 26; i++) {
+    const h = 40 + rnd() * 70;
+    const mesh = new THREE.Mesh(new THREE.ConeGeometry(60 + rnd() * 60, h, 6), mt);
+    mesh.position.set(RX0 + (rnd() - 0.5) * RL, h / 2 - 2, -(260 + rnd() * 120));
+    scene.add(mesh);
+  }
+})();
+
+// 码头 & 标记
+const wood = new THREE.MeshStandardMaterial({ color: 0x9b6b3f, roughness: .9 });
+const dock = new THREE.Mesh(new THREE.BoxGeometry(5, 0.35, 7), wood);
+dock.position.set(0, 0.85, Wc / 2 + 4.5); dock.castShadow = dock.receiveShadow = true; scene.add(dock);
+for (const dx of [-2.2, 2.2]) for (const dz of [1.3, 7.5]) {
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.6), wood);
+  post.position.set(dx, 0.2, Wc / 2 + dz - 0.5); scene.add(post);
+}
+function makeLabel(html, cls = 'plabel') { const el = document.createElement('div'); el.className = cls; el.innerHTML = html; return new CSS2DObject(el); }
+const labA = makeLabel('A 出发点', 'plabel dim'); labA.position.set(0, 3.2, Wc / 2 + 4); scene.add(labA);
+
+function makeFlag(color) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 5), new THREE.MeshStandardMaterial({ color: 0xeeeeee }));
+  pole.position.y = 2.5;
+  const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.lineTo(2.2, -0.7); shape.lineTo(0, -1.4);
+  const flag = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide }));
+  flag.position.set(0.05, 4.9, 0);
+  pole.castShadow = flag.castShadow = true;
+  g.add(pole, flag); g.userData.flag = flag;
+  return g;
+}
+const flagA2 = makeFlag(0xffffff); flagA2.position.set(0, 0.7, -Wc / 2 - 3); scene.add(flagA2);
+const labA2 = makeLabel('A′ 正对岸', 'plabel dim'); labA2.position.set(0, 6.6, -Wc / 2 - 3); scene.add(labA2);
+const flagB = makeFlag(0xe5354f); scene.add(flagB);
+const labB = makeLabel('', 'plabel pred'); scene.add(labB);
+const ringB = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.2, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: .8 }));
+scene.add(ringB);
+
+// 河宽标注
+const dimMat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 1.2, gapSize: 0.8 });
+const dimLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-14, 0.6, Wc / 2), new THREE.Vector3(-14, 0.6, -Wc / 2)]), dimMat);
+dimLine.computeLineDistances(); scene.add(dimLine);
+const labD = makeLabel('', 'plabel'); labD.position.set(-14, 1.6, 0); scene.add(labD);
+// 沿岸位移标注
+const driftLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffd54a, dashSize: 1.5, gapSize: 0.8 }));
+scene.add(driftLine);
+const labX = makeLabel('', 'plabel'); scene.add(labX);
+// 预测路径
+const planLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 1, gapSize: 1, transparent: true, opacity: .7 }));
+scene.add(planLine);
+// 水流方向提示
+const labFlow = makeLabel('水流方向 ➜', 'plabel dim'); labFlow.position.set(-30, 1, 0); scene.add(labFlow);
+
+// 轨迹
+const TRAIL_MAX = 6000;
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_MAX * 3), 3));
+trailGeo.setDrawRange(0, 0);
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x3dff8a }));
+trail.frustumCulled = false;
+scene.add(trail);
+let trailN = 0;
+
+/* ---------- 小船模型 ---------- */
+function makeBoat() {
+  const g = new THREE.Group();
+  const body = new THREE.Group(); g.add(body);
+  const s = new THREE.Shape();
+  s.moveTo(-2.4, -1.05); s.lineTo(1.1, -1.05); s.quadraticCurveTo(2.5, -0.95, 3.1, 0);
+  s.quadraticCurveTo(2.5, 0.95, 1.1, 1.05); s.lineTo(-2.4, 1.05); s.quadraticCurveTo(-2.65, 0, -2.4, -1.05);
+  const hullGeo = new THREE.ExtrudeGeometry(s, { depth: 1.1, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.12, bevelSegments: 3, curveSegments: 16 });
+  hullGeo.rotateX(-Math.PI / 2);
+  const pos = hullGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const t = THREE.MathUtils.clamp((pos.getY(i) + 0.15) / 1.4, 0, 1);
+    pos.setZ(i, pos.getZ(i) * (0.5 + 0.5 * t));
+    pos.setX(i, pos.getX(i) * (0.86 + 0.14 * t));
+  }
+  hullGeo.computeVertexNormals();
+  const hull = new THREE.Mesh(hullGeo, new THREE.MeshStandardMaterial({ color: 0xd63a2f, roughness: .55 }));
+  hull.position.y = -0.55;
+  const deckGeo = new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2);
+  const deck = new THREE.Mesh(deckGeo, new THREE.MeshStandardMaterial({ color: 0xc8955a, roughness: .8 }));
+  deck.scale.set(0.9, 1, 0.82); deck.position.y = 0.72;
+  const stripe = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 40), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+  stripe.rotation.x = Math.PI / 2; stripe.scale.set(2.75, 1.08, 1); stripe.position.set(0.3, 0.55, 0);
+  // 人
+  const skin = new THREE.MeshStandardMaterial({ color: 0xf2c9a0 });
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 1.1, 10), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+  torso.position.set(-0.9, 1.3, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.33, 16, 12), skin); head.position.set(-0.9, 2.1, 0);
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.35, 16), new THREE.MeshStandardMaterial({ color: 0xe8c66a })); hat.position.set(-0.9, 2.42, 0);
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 1.7), new THREE.MeshStandardMaterial({ color: 0x8a5a33 })); bench.position.set(-0.9, 0.85, 0);
+  // 船外机
+  const motor = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: .4 }));
+  motor.position.set(-2.75, 0.95, 0);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.2), motor.material); shaft.position.set(-2.8, 0.1, 0);
+  const prop = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.14), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: .6 }));
+  prop.position.set(-2.95, -0.45, 0);
+  // 船头小旗
+  const fp = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.6), new THREE.MeshStandardMaterial({ color: 0xdddddd })); fp.position.set(2.2, 1.5, 0);
+  const fs = new THREE.Shape(); fs.moveTo(0, 0); fs.lineTo(-0.9, -0.3); fs.lineTo(0, -0.6);
+  const fl = new THREE.Mesh(new THREE.ShapeGeometry(fs), new THREE.MeshStandardMaterial({ color: 0xffb020, side: THREE.DoubleSide })); fl.position.set(2.2, 2.28, 0);
+  body.add(hull, deck, stripe, torso, head, hat, bench, motor, shaft, prop, fp, fl);
+  body.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.userData = { body, prop };
+  return g;
+}
+const boat = makeBoat();
+scene.add(boat);
+
+/* ---------- 3D 箭头 ---------- */
+const UP = new THREE.Vector3(0, 1, 0);
+function makeArrow(color, html, r = 0.2, small = false) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, roughness: .4 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 12), mat);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 3, r * 7, 18), mat);
+  shaft.castShadow = head.castShadow = true;
+  g.add(shaft, head);
+  const el = document.createElement('div'); el.className = 'vlabel' + (small ? ' small' : ''); el.innerHTML = html;
+  el.style.color = '#' + new THREE.Color(color).getHexString();
+  const label = new CSS2DObject(el); g.add(label);
+  g.set = (dir, len) => {
+    const ok = len > 0.05;
+    g.visible = label.visible = ok && g.userData.on !== false;
+    if (!ok) return;
+    const hl = Math.min(r * 7, len * 0.5);
+    shaft.scale.y = Math.max(len - hl, 0.001); shaft.position.y = (len - hl) / 2;
+    head.scale.setScalar(hl / (r * 7)); head.position.y = len - hl / 2;
+    g.quaternion.setFromUnitVectors(UP, dir.clone().normalize());
+    label.position.set(0, len + 1.3, 0);
+  };
+  scene.add(g);
+  return g;
+}
+const arBoat = makeArrow(0xff7a1a, 'v<sub>船</sub>');
+const arWater = makeArrow(0x1e88e5, 'v<sub>水</sub>');
+const arRes = makeArrow(0x16c35a, 'v<sub>合</sub>', 0.24);
+const arPerp = makeArrow(0xffc0e0, 'v<sub>⊥</sub>', 0.11, true);
+const arPara = makeArrow(0x9fe3ff, 'v<sub>∥</sub>', 0.11, true);
+arPerp.userData.on = arPara.userData.on = false;
+const paraMat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.6, gapSize: 0.45, transparent: true, opacity: .85 });
+const para1 = new THREE.Line(new THREE.BufferGeometry(), paraMat), para2 = new THREE.Line(new THREE.BufferGeometry(), paraMat);
+para1.frustumCulled = para2.frustumCulled = false;
+scene.add(para1, para2);
+
+/* ---------- 尾迹 ---------- */
+const wakes = [];
+const wakeGeo = new THREE.RingGeometry(0.5, 0.75, 24).rotateX(-Math.PI / 2);
+for (let i = 0; i < 70; i++) {
+  const m = new THREE.Mesh(wakeGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+  m.visible = false; m.userData.life = 0; scene.add(m); wakes.push(m);
+}
+let wakeIdx = 0, wakeTimer = 0;
+
+/* =========================================================
+   仿真
+   ========================================================= */
+let playing = false, simT = 0, finished = false;
+const toScene = (xm, ym, y = 0) => new THREE.Vector3(xm * k, y, Wc / 2 - ym * k);
+
+function recompute() {
+  D = derive(); k = Wc / P.d;
+  const B = toScene(D.x, P.d);
+  flagB.position.set(B.x, 0.7, -Wc / 2 - 3);
+  ringB.position.set(B.x, 0.12, B.z);
+  labB.position.set(B.x, 6.6, -Wc / 2 - 3);
+  labB.element.innerHTML = `B 落点<br>${D.x >= 0 ? '下游' : '上游'} ${fmt(Math.abs(D.x))} m`;
+  const showDrift = Math.abs(D.x) > 0.05;
+  driftLine.visible = labX.visible = showDrift;
+  driftLine.geometry.setFromPoints([new THREE.Vector3(0, 1.0, -Wc / 2 - 1.2), new THREE.Vector3(B.x, 1.0, -Wc / 2 - 1.2)]);
+  driftLine.computeLineDistances();
+  labX.position.set(B.x / 2, 1.8, -Wc / 2 - 1.2);
+  labX.element.textContent = `x = ${fmt(D.x)} m`;
+  planLine.geometry.setFromPoints([toScene(0, 0, 0.3), toScene(D.x, P.d, 0.3)]);
+  planLine.computeLineDistances();
+  labD.element.textContent = `d = ${P.d} m`;
+  updateNotes();
+}
+function resetSim() {
+  playing = false; simT = 0; finished = false; trailN = 0; trailGeo.setDrawRange(0, 0);
+  playBtn.textContent = '▶ 开船';
+  hideToast();
+}
+function play() {
+  if (finished) resetSim();
+  playing = true; playBtn.textContent = '⏸ 暂停';
+}
+function pause() { playing = false; playBtn.textContent = '▶ 继续'; }
+
+function pushTrail(p) {
+  if (trailN >= TRAIL_MAX) return;
+  const a = trailGeo.attributes.position.array;
+  if (trailN > 0) {
+    const i = (trailN - 1) * 3;
+    if ((a[i] - p.x) ** 2 + (a[i + 2] - p.z) ** 2 < 0.04) return;
+  }
+  a[trailN * 3] = p.x; a[trailN * 3 + 1] = 0.35; a[trailN * 3 + 2] = p.z;
+  trailN++; trailGeo.setDrawRange(0, trailN); trailGeo.attributes.position.needsUpdate = true;
+}
+
+const toastEl = document.getElementById('toast');
+function showToast(html) { toastEl.innerHTML = html; toastEl.classList.add('show'); }
+function hideToast() { toastEl.classList.remove('show'); }
+
+/* ---------- 相机 ---------- */
+let camTween = null;
+const lastBoatPos = new THREE.Vector3();
+const followBox = document.getElementById('follow');
+function setView(v) {
+  const b = boat.position.clone();
+  let pos, tgt;
+  if (v === 'persp') { tgt = new THREE.Vector3(b.x + 8, 0, 0); pos = new THREE.Vector3(b.x - 28, 30, 58); }
+  if (v === 'bank') { tgt = new THREE.Vector3(b.x + 10, 0, -10); pos = new THREE.Vector3(b.x - 8, 7, Wc / 2 + 22); }
+  if (v === 'top') {
+    const Bx = D.x * k; const cx = Bx / 2;
+    const ext = Math.max(Wc + 26, Math.abs(Bx) + 34);
+    tgt = new THREE.Vector3(cx, 0, 0); pos = new THREE.Vector3(cx, ext * 1.15, 0.01);
+    followBox.checked = false;
+  }
+  camTween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: tgt };
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+}
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+/* ---------- 控件 ---------- */
+const $ = id => document.getElementById(id);
+const sliders = { v1: $('s-v1'), v2: $('s-v2'), theta: $('s-th'), d: $('s-d') };
+const outs = { v1: $('o-v1'), v2: $('o-v2'), theta: $('o-th'), d: $('o-d') };
+function syncSliders() {
+  for (const key in sliders) {
+    sliders[key].value = P[key];
+    outs[key].textContent = key === 'd' ? P[key] : fmt(P[key], 1);
+  }
+}
+for (const key in sliders) {
+  sliders[key].addEventListener('input', () => {
+    P[key] = parseFloat(sliders[key].value);
+    outs[key].textContent = key === 'd' ? P[key] : fmt(P[key], 1);
+    recompute(); resetSim();
+  });
+}
+const playBtn = $('b-play');
+playBtn.addEventListener('click', () => playing ? pause() : play());
+$('b-reset').addEventListener('click', resetSim);
+$('decomp').addEventListener('change', e => { arPerp.userData.on = arPara.userData.on = e.target.checked; });
+
+function minDispTheta(p) {
+  if (p.v2 === 0) return 90;
+  if (p.v1 > p.v2) return Math.acos(p.v2 / p.v1) / DEG;
+  return Math.max(Math.acos(p.v1 / p.v2) / DEG, 10);
+}
+const acos35 = Math.acos(0.6) / DEG;
+function preset(name) {
+  switch (name) {
+    case 'mintime': P.theta = 90; break;
+    case 'mindisp': P.theta = minDispTheta(P); break;
+    case 'model': Object.assign(P, { d: 100, v1: 4, v2: 3, theta: 70 }); break;
+    case 'case2': case 'ex1b': Object.assign(P, { d: 100, v1: 5, v2: 3, theta: acos35 }); break;
+    case 'case3': case 'ex2b': Object.assign(P, { d: 100, v1: 3, v2: 5, theta: acos35 }); break;
+    case 'ex1a': Object.assign(P, { d: 100, v1: 5, v2: 3, theta: 90 }); break;
+    case 'ex2a': Object.assign(P, { d: 100, v1: 3, v2: 5, theta: 90 }); break;
+  }
+  syncSliders(); recompute(); resetSim(); play();
+  stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 600);
+  if (innerWidth <= 900) stage.scrollIntoView({ behavior: 'smooth' });
+}
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => preset(b.dataset.preset)));
+
+/* ---------- 尺寸 ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+/* ---------- 主循环 ---------- */
+const clock = new THREE.Clock();
+const tmpV = new THREE.Vector3();
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const time = clock.elapsedTime;
+  const rate = D.t / CROSS_SECONDS;     // 仿真秒 / 真实秒
+
+  if (playing) {
+    simT += dt * rate;
+    if (simT >= D.t) {
+      simT = D.t; playing = false; finished = true; playBtn.textContent = '↻ 再来一次';
+      showToast(`🎉 到达对岸！<small>用时 ${fmt(D.t)} s，${D.x >= 0 ? '下游' : '上游'} ${fmt(Math.abs(D.x))} m，合位移 ${fmt(D.s)} m</small>`);
+    }
+  }
+  const xm = D.vx * simT, ym = D.vy * simT;
+  const bp = toScene(xm, ym);
+  boat.position.set(bp.x, 0.05 * Math.sin(time * 2.2), bp.z);
+  boat.rotation.y = Math.PI - D.th;                     // 船头沿 v船 方向
+  boat.userData.body.rotation.x = 0.04 * Math.sin(time * 1.7);
+  boat.userData.body.rotation.z = 0.025 * Math.sin(time * 1.3);
+  if (playing) { boat.userData.prop.rotation.x += dt * 40; pushTrail(bp); }
+
+  // 水流
+  waterMat.uniforms.uTime.value = time;
+  waterMat.uniforms.uOffset.value += P.v2 * k * rate * dt;
+
+  // 箭头
+  const base = new THREE.Vector3(bp.x, 3.4, bp.z);
+  const dB = new THREE.Vector3(-Math.cos(D.th), 0, -Math.sin(D.th));
+  const dW = new THREE.Vector3(1, 0, 0);
+  const dR = new THREE.Vector3(D.vx, 0, -D.vy).normalize();
+  for (const a of [arBoat, arWater, arRes, arPerp, arPara]) a.position.copy(base);
+  arBoat.set(dB, P.v1 * AS); arWater.set(dW, P.v2 * AS); arRes.set(dR, D.v * AS);
+  arPerp.set(new THREE.Vector3(0, 0, -1), D.vy * AS);
+  arPara.set(new THREE.Vector3(Math.sign(D.vx) || 1, 0, 0), Math.abs(D.vx) * AS);
+  const tipB = base.clone().addScaledVector(dB, P.v1 * AS), tipW = base.clone().addScaledVector(dW, P.v2 * AS),
+        tipR = base.clone().addScaledVector(dR, D.v * AS);
+  para1.geometry.setFromPoints([tipB, tipR]); para1.computeLineDistances();
+  para2.geometry.setFromPoints([tipW, tipR]); para2.computeLineDistances();
+  para1.visible = para2.visible = P.v2 > 0.05;
+
+  // 尾迹
+  wakeTimer += dt;
+  if (playing && wakeTimer > 0.07) {
+    wakeTimer = 0;
+    const w = wakes[wakeIdx++ % wakes.length];
+    w.position.set(bp.x - dB.x * 2.8, 0.25, bp.z - dB.z * 2.8);
+    w.userData.life = 1; w.visible = true; w.scale.setScalar(0.6);
+  }
+  for (const w of wakes) {
+    if (!w.visible) continue;
+    w.userData.life -= dt / 2.2;
+    if (w.userData.life <= 0) { w.visible = false; continue; }
+    w.position.x += P.v2 * k * rate * dt;
+    w.scale.setScalar(0.6 + (1 - w.userData.life) * 3.2);
+    w.material.opacity = 0.55 * w.userData.life;
+  }
+  ringB.scale.setScalar(1 + 0.12 * Math.sin(time * 4));
+  flagB.userData.flag.rotation.y = 0.25 * Math.sin(time * 3);
+  flagA2.userData.flag.rotation.y = 0.25 * Math.sin(time * 3 + 1);
+
+  // 相机
+  if (camTween) {
+    camTween.t = Math.min(camTween.t + dt / 0.9, 1);
+    const e = 1 - Math.pow(1 - camTween.t, 3);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, e);
+    controls.target.lerpVectors(camTween.t0, camTween.t1, e);
+    if (camTween.t >= 1) camTween = null;
+  } else if (followBox.checked) {
+    tmpV.subVectors(boat.position, lastBoatPos); tmpV.y = 0;
+    camera.position.add(tmpV); controls.target.add(tmpV);
+  }
+  lastBoatPos.copy(boat.position);
+  controls.update();
+  sky.position.copy(camera.position);
+  const dist = camera.position.distanceTo(controls.target);
+  scene.fog.near = dist + 90; scene.fog.far = dist * 2.2 + 520;
+  sun.position.set(bp.x + 40, 90, bp.z + 35); sun.target.position.set(bp.x, 0, bp.z);
+
+  // HUD
+  $('r-t').textContent = fmt(simT); $('r-T').textContent = fmt(D.t);
+  $('r-x').textContent = fmt(xm); $('r-y').textContent = fmt(ym);
+  $('r-v').textContent = fmt(D.v, 2); $('r-rate').textContent = fmt(rate, 1);
+
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+/* =========================================================
+   笔记本：手绘插图（rough.js）+ 实时数据
+   ========================================================= */
+let roughLib = null;
+const INK = '#1f3a6e', C_B = '#ff7a1a', C_W = '#1e88e5', C_R = '#16a34a', C_RED = '#d6336c';
+const NS = 'http://www.w3.org/2000/svg';
+const sub = (v, s) => `${v}<tspan font-size="0.68em" dy="0.32em">${s}</tspan>`;
+
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 1.1, bowing: 0.8, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || INK, w = o.w || 1.8;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, roughness: o.r ?? base.roughness, ...(o.dash ? { strokeLineDash: [6, 5] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', ...(o.dash ? { 'stroke-dasharray': '6 5' } : {}) });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || INK, h = o.h || 11, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 2) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.5 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    circle(cx, cy, r, o = {}) {
+      const c = o.c || INK;
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: c, strokeWidth: o.w || 1.5, roughness: 0.8, ...(o.dash ? { strokeLineDash: [5, 5] } : {}) }));
+      return plain('circle', { cx, cy, r, fill: 'none', stroke: c, 'stroke-width': o.w || 1.5, ...(o.dash ? { 'stroke-dasharray': '5 5' } : {}) });
+    },
+    arc(cx, cy, r, a0, a1, o = {}) {
+      const c = o.c || INK;
+      if (a1 < a0) [a0, a1] = [a1, a0];
+      if (rc) return add(rc.arc(cx, cy, r * 2, r * 2, a0, a1, false, { ...base, stroke: c, strokeWidth: 1.4, roughness: 0.6 }));
+      const p = (a) => `${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`;
+      return plain('path', { d: `M${p(a0)} A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${p(a1)}`, fill: 'none', stroke: c, 'stroke-width': 1.4 });
+    },
+    dot(x, y, o = {}) { return plain('circle', { cx: x, cy: y, r: o.r || 3.2, fill: o.c || INK }); },
+    text(x, y, html, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || INK, 'font-size': o.s || 16, 'font-family': 'LXGW WenKai, Kaiti SC, STKaiti, KaiTi, serif',
+        'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.innerHTML = html; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+// 通用：画一张“河 + 速度矢量”示意图
+function drawCrossing(svg, o) {
+  const p = pen(svg, o.seed || 7); p.clear();
+  const [, , VW, VH] = svg.getAttribute('viewBox').split(' ').map(Number);
+  const fs = o.fs || 15;
+  const yN = VH - 28, yF = 30, H = yN - yF;
+  // 河岸 + 斜线阴影
+  p.line(8, yN, VW - 8, yN, { c: '#4f6d8a', w: 2 }); p.line(8, yF, VW - 8, yF, { c: '#4f6d8a', w: 2 });
+  for (let x = 16; x < VW - 10; x += 15) { p.line(x, yN + 3, x - 7, yN + 11, { w: 1, c: '#9bb0c6', r: 0.5 }); p.line(x, yF - 3, x + 7, yF - 11, { w: 1, c: '#9bb0c6', r: 0.5 }); }
+  // 水流提示
+  if (o.v2 > 0) { p.arrow(VW - 70, yF + 16, VW - 22, yF + 16, { c: '#8fbde6', w: 1.3, h: 7 }); p.text(VW - 70, yF + 12, '水流', { c: '#6a9ccc', s: 12 }); }
+
+  const th = o.theta * DEG;
+  const vb = [-o.v1 * Math.cos(th), o.v1 * Math.sin(th)], vw = [o.v2, 0], vr = [vb[0] + vw[0], vb[1]];
+  const xs = [0, vb[0], vw[0], vr[0]], minX = Math.min(...xs), maxX = Math.max(...xs);
+  const Ax = o.Ax ?? (vr[0] >= 0 ? VW * 0.3 : VW * 0.66), Ay = yN - 3;
+  let s = Math.min((H - 34) / vb[1], (VW - Ax - 34) / Math.max(maxX, 0.01), (Ax - 26) / Math.max(-minX, 0.01), o.maxS || 40);
+  const T = v => [Ax + v[0] * s, Ay - v[1] * s];
+
+  // 路径 A→B
+  const drift = vr[0] / vr[1] * (yN - yF);
+  let Bx = Ax + drift, clipped = false;
+  if (Bx > VW - 14) { Bx = VW - 14; clipped = true; } if (Bx < 14) { Bx = 14; clipped = true; }
+  const By = clipped ? yN - (Bx - Ax) / drift * (yN - yF) : yF;
+  p.line(Ax, yF, Ax, yN, { c: '#9aa6b5', w: 1.2, dash: true });
+  p.line(Ax, yN, Bx, By, { c: C_R, w: 1.4, r: 0.7, dash: true });
+  // 平行四边形
+  if (o.v2 > 0.01) {
+    const tb = T(vb), tw = T(vw), tr = T(vr);
+    p.line(tb[0], tb[1], tr[0], tr[1], { c: '#8a94a3', w: 1.1, dash: true });
+    p.line(tw[0], tw[1], tr[0], tr[1], { c: '#8a94a3', w: 1.1, dash: true });
+  }
+  // 矢量
+  const tb = T(vb), tw = T(vw), tr = T(vr);
+  p.arrow(Ax, Ay, ...tw, { c: C_W, w: 2.4 });
+  p.arrow(Ax, Ay, ...tb, { c: C_B, w: 2.4 });
+  p.arrow(Ax, Ay, ...tr, { c: C_R, w: 2.6 });
+  const lab = (pt, dx, dy, html, c) => p.text(pt[0] + dx, pt[1] + dy, html, { c, s: fs, b: true });
+  if (o.v2 > 0.01) lab(tw, 2, 16, sub('v', '水'), C_W);
+  lab(tb, vb[0] < 0 ? -30 : 4, -2, sub('v', '船'), C_B);
+  lab(tr, 5, -2, sub('v', '合'), C_R);
+  // θ 角
+  if (o.arc !== false && Math.abs(o.theta - 90) > 0.5 || o.arc90) {
+    const a1 = Math.atan2(-vb[1], vb[0]);  // svg 中 v船 方向
+    p.arc(Ax, Ay, 20, Math.PI, a1 < 0 ? a1 + 2 * Math.PI : a1, { c: INK });
+    p.text(Ax - 34, Ay - 10, 'θ', { s: fs });
+  } else if (Math.abs(o.theta - 90) <= 0.5) {
+    p.line(Ax - 9, Ay, Ax - 9, Ay - 9, { w: 1.2, r: 0.3 }); p.line(Ax - 9, Ay - 9, Ax, Ay - 9, { w: 1.2, r: 0.3 });
+  }
+  // 点
+  p.dot(Ax, yN); p.text(Ax - 6, yN + 20, 'A', { s: fs, b: true });
+  p.dot(Ax, yF); p.text(Ax - 8, yF - 8, 'A′', { s: fs, b: true });
+  if (!clipped) { if (Math.abs(Bx - Ax) > 8) { p.dot(Bx, yF, { c: C_RED }); p.text(Bx - 5, yF - 8, 'B', { s: fs, b: true, c: C_RED }); } }
+  else p.text(Bx + (drift > 0 ? -38 : 4), By + (drift > 0 ? 4 : 4), drift > 0 ? 'B→很远' : '←B', { s: 12, c: C_RED });
+  if (o.d !== false) p.text(Ax + 5, yF + 17, 'd', { s: fs, c: '#6b7a8c' });
+  if (o.caption) p.text(VW - 12, VH - 6, o.caption, { s: 13, a: 'end', c: C_RED });
+}
+
+function drawCircleFig(svg) {
+  const p = pen(svg, 11); p.clear();
+  const yN = 196, yF = 34;
+  p.line(8, yN, 432, yN, { c: '#4f6d8a', w: 2 }); p.line(8, yF, 432, yF, { c: '#4f6d8a', w: 2 });
+  for (let x = 16; x < 430; x += 15) { p.line(x, yN + 3, x - 7, yN + 11, { w: 1, c: '#9bb0c6', r: 0.5 }); p.line(x, yF - 3, x + 7, yF - 11, { w: 1, c: '#9bb0c6', r: 0.5 }); }
+  const O = [50, yN - 3], v2 = 5, v1 = 3, sc = 30;
+  const C = [O[0] + v2 * sc, O[1]], r = v1 * sc;
+  const alpha = Math.asin(v1 / v2), L = Math.sqrt(v2 * v2 - v1 * v1) * sc;
+  const Pt = [O[0] + L * Math.cos(alpha), O[1] - L * Math.sin(alpha)];
+  p.circle(C[0], C[1], r, { c: '#b07cc6', dash: true });
+  // 切线延长到对岸
+  const ext = (O[1] - yF) / Math.sin(alpha);
+  const B = [O[0] + ext * Math.cos(alpha), yF];
+  p.line(Pt[0], Pt[1], B[0], B[1], { c: C_R, w: 1.3, dash: true });
+  // 其他非切线方向（对比）
+  const other = [C[0] + r * Math.cos(-2.6), C[1] + r * Math.sin(-2.6)];
+  p.arrow(O[0], O[1], other[0], other[1], { c: '#b9c3cf', w: 1.2, h: 8 });
+  p.text(other[0] - 6, other[1] - 6, '不是最陡', { s: 11, c: '#98a3b0' });
+  p.arrow(...O, ...C, { c: C_W, w: 2.4 });
+  p.arrow(...C, ...Pt, { c: C_B, w: 2.4 });
+  p.arrow(...O, ...Pt, { c: C_R, w: 2.6 });
+  // 直角符号
+  const u1 = [(O[0] - Pt[0]) / L, (O[1] - Pt[1]) / L], u2 = [(C[0] - Pt[0]) / r, (C[1] - Pt[1]) / r], q = 9;
+  p.line(Pt[0] + u1[0] * q, Pt[1] + u1[1] * q, Pt[0] + (u1[0] + u2[0]) * q, Pt[1] + (u1[1] + u2[1]) * q, { w: 1.2, r: 0.2 });
+  p.line(Pt[0] + u2[0] * q, Pt[1] + u2[1] * q, Pt[0] + (u1[0] + u2[0]) * q, Pt[1] + (u1[1] + u2[1]) * q, { w: 1.2, r: 0.2 });
+  // θ 角（v船 与上游方向）
+  const aB = Math.atan2(Pt[1] - C[1], Pt[0] - C[0]);
+  p.arc(C[0], C[1], 18, Math.PI, aB + 2 * Math.PI, {}); p.text(C[0] - 30, C[1] - 18, 'θ', { s: 15 });
+  p.dot(...O); p.text(O[0] - 18, O[1] + 18, 'O(A)', { s: 14, b: true });
+  p.dot(...C); p.text(C[0] - 4, C[1] + 18, 'C', { s: 14, b: true });
+  p.dot(B[0], B[1], { c: C_RED }); p.text(B[0] - 4, B[1] - 8, 'B', { s: 14, b: true, c: C_RED });
+  p.dot(O[0], yF); p.text(O[0] - 8, yF - 8, 'A′', { s: 14, b: true });
+  p.text(O[0] + 75, O[1] + 18, sub('v', '水'), { s: 15, b: true, c: C_W });
+  p.text(Pt[0] + 34, Pt[1] + 18, sub('v', '船'), { s: 15, b: true, c: C_B });
+  p.text(Pt[0] - 66, Pt[1] + 26, sub('v', '合'), { s: 15, b: true, c: C_R });
+  p.text(C[0] + r + 6, C[1] - 40, '半径 = ' + sub('v', '船'), { s: 13, c: '#9a62b3' });
+  p.text(B[0] + 10, (yF + yN) / 2 - 20, '切线 ⇒ 最陡', { s: 13, c: C_R });
+}
+
+function drawStatic() {
+  drawCrossing(document.getElementById('fig-model'), { v1: 4, v2: 3, theta: 70, seed: 3 });
+  drawCrossing(document.getElementById('fig-mintime'), { v1: 4, v2: 3, theta: 90, seed: 5, caption: 't = d / v船 最小' });
+  drawCrossing(document.getElementById('fig-mindisp'), { v1: 5, v2: 3, theta: acos35, seed: 9, Ax: 210, caption: 'v合 ⊥ 河岸，B 与 A′ 重合' });
+  drawCircleFig(document.getElementById('fig-circle'));
+}
+function drawLive() {
+  drawCrossing(document.getElementById('fig-live'), { ...P, seed: 4, fs: 13, maxS: 26 });
+}
+
+function updateNotes() {
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set('n-v', `${fmt(P.v1)} / ${fmt(P.v2)}`);
+  set('n-th', `${fmt(P.theta)}°`);
+  set('n-d', `${P.d} m`);
+  set('n-vp', `${fmt(D.vy, 2)} m/s`);
+  set('n-vl', `${fmt(D.vx, 2)} m/s`);
+  set('n-vr', `${fmt(D.v, 2)} m/s`);
+  set('n-t', `${fmt(D.t)} s`);
+  set('n-x', `${fmt(D.x)} m`);
+  set('n-s', `${fmt(D.s)} m`);
+  document.getElementById('live-sub').innerHTML =
+    `👉 左边现在代入：<span class="m">t</span> = ${P.d} ÷ (${fmt(P.v1)} × sin ${fmt(P.theta)}°) = <b class="red">${fmt(D.t)} s</b>，` +
+    `<span class="m">x</span> = (${fmt(P.v2)} − ${fmt(P.v1)}×cos ${fmt(P.theta)}°) × ${fmt(D.t)} = <b class="red">${fmt(D.x)} m</b>`;
+
+  // 状态判定
+  const st = document.getElementById('n-status');
+  const md = minDispTheta(P);
+  if (Math.abs(P.theta - 90) < 0.05) st.innerHTML = '⏱ 这是「最短时间」方案 ✓';
+  else if (P.v2 > 0 && Math.abs(P.theta - md) < 0.3) st.innerHTML = P.v1 > P.v2 ? '📏 最短位移：恰好到正对岸 ✓' : '📏 最短位移（圆规法切线）✓';
+  else st.innerHTML = D.x > 0.05 ? '↘ 一般情况：被冲向下游' : D.x < -0.05 ? '↖ 船头太偏上游：落到了上游' : '🎯 正好到正对岸';
+
+  // 标准答案
+  const tmin = P.d / P.v1;
+  set('a-tmin', `${fmt(tmin)} s`);
+  set('a-xmin', `${fmt(P.v2 * tmin)} m`);
+  const Dm = derive({ ...P, theta: md });
+  if (P.v2 === 0) { set('a-th', '90.0°'); set('a-smin', `${P.d} m`); set('a-ts', `${fmt(tmin)} s`); }
+  else if (P.v1 > P.v2) { set('a-th', `${fmt(md)}°（偏上游）`); set('a-smin', `${P.d} m（正对岸）`); set('a-ts', `${fmt(Dm.t)} s`); }
+  else if (P.v1 === P.v2) { set('a-th', '→0°（极限）'); set('a-smin', '无限接近 d'); set('a-ts', '→∞'); }
+  else { set('a-th', `${fmt(md)}°（cosθ=v船/v水）`); set('a-smin', `${fmt(P.d * P.v2 / P.v1)} m`); set('a-ts', `${fmt(Dm.t)} s`); }
+
+  drawLive();
+}
+
+// 装订线圈
+function buildRings() {
+  const b = document.getElementById('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+/* ---------- 启动 ---------- */
+syncSliders();
+recompute();
+resize();
+buildRings();
+drawStatic();
+setView('persp');
+tick();
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); drawLive(); })
+  .catch(() => {});
+setTimeout(() => preset('model'), 900);
+</script>
+</body>
+</html>

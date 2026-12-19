@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>飞机投弹 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --vx:#ff7a1a; --plane:#1e88e5; --vy:#9333ea; --vel:#16a34a; --red:#d6336c;
+  --ink:#1f3a6e; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 晴空投弹靶场 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#bfe3f9;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+#stage.rot-mode canvas{cursor:move}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 13.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+.vlabel.small{font-size:12px;opacity:.92}
+.plabel{font:700 12.5px var(--hand);color:#fff;background:rgba(20,30,50,.78);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-blue{background:rgba(30,136,229,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.9);color:#234}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 178px)}
+.hud-card{background:rgba(12,26,46,.72);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:22px;font-weight:700;letter-spacing:2px;line-height:1.25}
+.hud-title small{font-size:12px;opacity:.82;margin-left:6px;letter-spacing:.5px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.8px;line-height:1.58;min-width:260px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.badge{display:inline-block;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:700;margin-right:4px;vertical-align:1px}
+.badge.const{background:#16a34a;color:#fff}
+.badge.acc{background:#ea580c;color:#fff}
+.badge.dec{background:#7c3aed;color:#fff}
+.readout .muted{opacity:.8;font-size:11.5px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.8px var(--hand);border:none;border-radius:999px;padding:5px 12px;cursor:pointer;
+  background:rgba(255,255,255,.88);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:10px 18px;
+  font-size:15.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:80%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12.8px;font-weight:400;color:#475569;margin-top:3px;line-height:1.45}
+
+/* 底部控制台 */
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.82);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;align-items:center}
+.panbar{display:flex;align-items:center;gap:8px;margin-bottom:7px;padding:4px 9px;border-radius:10px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14)}
+.panbar .pan-lbl{font-size:12px;color:#cbd5e1;white-space:nowrap}
+.pan-track{position:relative;flex:1;display:flex;align-items:center;height:20px}
+.pan-track input[type=range]{position:relative;z-index:2;background:rgba(255,255,255,.25)}
+.pan-marks{position:absolute;inset:0;pointer-events:none;z-index:1}
+.pan-dot{position:absolute;top:50%;width:6px;height:6px;border-radius:50%;background:#f59e0b;transform:translate(-50%,-50%);box-shadow:0 0 0 1.5px rgba(0,0,0,.5)}
+.pan-dot.plane{width:8px;height:8px;background:#38bdf8;border:1.5px solid #fff}
+.panbar output{font-family:ui-monospace,Menlo,monospace;font-size:11.8px;color:#7dd3fc;min-width:56px;text-align:right;white-space:nowrap}
+.pan-back{font:700 11.8px var(--hand);border:none;border-radius:7px;padding:3px 8px;cursor:pointer;background:rgba(56,189,248,.24);color:#e0f2fe;white-space:nowrap;transition:.15s}
+.pan-back:hover{background:rgba(56,189,248,.45)}
+.pbtn{font:700 12.2px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 18px}
+.sl{display:grid;grid-template-columns:82px 1fr 64px;align-items:center;gap:6px;font-size:13px}
+.sl .nm{white-space:nowrap}
+.sl .nm b{font-size:13.5px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:12.2px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.btn{font:700 13px var(--hand);border:none;border-radius:9px;padding:5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.drop{background:linear-gradient(135deg,#e11d48,#be123c)}
+.btn.drop:hover{filter:brightness(1.1)}
+.btns label{font-size:12.5px;display:flex;align-items:center;gap:4px;cursor:pointer;margin-left:auto;white-space:nowrap}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local;box-shadow:inset 14px 0 18px -14px rgba(0,0,0,.35)}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16.5px;line-height:1.72}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:32px;letter-spacing:3px;color:#1a2233}
+.head h1 span{font-size:15px;letter-spacing:1px;color:#667;margin-left:10px;font-weight:400}
+.head .date{font-size:14px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.toc{font-size:14.5px;color:#556;margin:-4px 0 14px;line-height:1.75}
+.toc a{color:#24518f;text-decoration:none;border-bottom:1px dashed #9fb3d1;margin-right:9px;white-space:nowrap}
+.toc a:hover{background:#ffe680}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:28px;position:relative}
+h2{font-size:21px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:26px;height:26px;border:2px solid #1a2233;border-radius:50%;
+  font-size:14px;margin-right:7px;vertical-align:2px;background:#fff}
+p{margin:4px 0}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.8deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.hlp{background:linear-gradient(transparent 55%,rgba(216,180,254,.6) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.cx{color:var(--vx);font-weight:700;font-style:italic}
+.cp{color:var(--plane);font-weight:700;font-style:italic}
+.cy{color:var(--vy);font-weight:700;font-style:italic}
+.cv{color:var(--vel);font-weight:700;font-style:italic}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.sqrt{border-top:1.6px solid currentColor;padding:0 2px;margin-left:1px}
+.formula{margin:9px 0 9px 4px;padding:7px 14px;display:inline-block;background:rgba(255,255,255,.64);font-size:17.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula.aux{border-color:var(--vy);box-shadow:3px 3px 0 rgba(147,51,234,.18)}
+.formula .row{margin:3px 0}
+.note-aside{margin:6px 0 10px;padding:5px 10px;font-size:14.5px;line-height:1.55;color:var(--red);display:inline-block;
+  border-left:3px solid var(--red);background:rgba(255,240,245,.65);transform:rotate(-0.5deg)}
+.tip{margin:8px 0;padding:7px 12px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.65);font-size:15px;line-height:1.6}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:6px 0 4px}
+.cap{font-size:12.5px;color:#6b7280;margin:-2px 0 6px}
+.demo{font:700 14px var(--hand);color:var(--ink);background:rgba(255,255,255,.82);cursor:pointer;margin:5px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 11px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:26px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:18px}
+.check li em{color:#2b8a3e;font-style:normal}
+
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.8px;background:rgba(255,255,255,.65)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left;vertical-align:middle}
+table.cmp th{background:rgba(255,235,160,.48);color:#1a2233}
+
+/* 便利贴 */
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:20px 13px 11px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14.5px;line-height:1.5}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:22px;transform:translateX(-50%) rotate(-3deg);
+  background:rgba(180,210,240,.75);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.sticky h3{font-size:16.5px;margin-bottom:4px;color:#1a2233}
+.sticky h3 small{font-size:11.5px;color:#776;font-weight:400}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:13.2px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.6px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:7px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.8px;background:rgba(255,255,255,.7);border:1.5px dashed #a08c2a;line-height:1.42}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:18px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+
+@media (max-width: 1220px){ .layout{grid-template-columns:1fr} .live{position:relative;top:0} .sticky{max-width:360px} }
+@media (max-width: 960px){
+  html,body{overflow:auto}
+  #app{flex-direction:column;height:auto}
+  #stage{flex:none;height:82vh}
+  #notebook{flex:none;overflow:visible}
+  .binding{display:none}
+  .sliders{grid-template-columns:1fr}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== 左：3D 晴空投弹靶场 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">飞机投弹<small>平抛轨迹与惯性演示 · 左键左右拖拽平移 / 右键旋转 / 滚轮缩放</small></div>
+        <div class="legend">
+          <span><i style="background:var(--plane)"></i>v机 飞机速度</span>
+          <span><i style="background:var(--vx)"></i>v<sub>x</sub> 炸弹水平速</span>
+          <span><i style="background:var(--vy)"></i>v<sub>y</sub> 竖增速/机弹连线</span>
+          <span><i style="background:var(--vel)"></i>v合 轨迹切线</span>
+        </div>
+        <div class="readout">
+          <span class="badge const" id="r-badge">匀速 a=0</span><span id="r-desc">炸弹永远在飞机正下方！</span><br>
+          时间 t=<b id="r-t">0.00</b> s　飞机 v机=<b id="r-vp">40.0</b> m/s（x=<b id="r-xp">0</b> m）<br>
+          观测弹 v<sub>x</sub>=<b id="r-vx">40.0</b> m/s　v<sub>y</sub>=<b id="r-vy">0.0</b> m/s　v合=<b id="r-vh">40.0</b> m/s<br>
+          <span class="muted">落地时间 T = √(2H/g) = <span id="r-T">5.00</span> s · 提前量 = <span id="r-lead">200.0</span> m（g = 10 m/s²）</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" id="btn-dragmode">✋ 左键平移</button>
+      <button class="chip" data-view="ground">🎥 地面视角</button>
+      <button class="chip" data-view="plane">✈️ 跟随飞机</button>
+      <button class="chip" data-view="side">📐 正侧面</button>
+      <label class="chip"><input type="checkbox" id="chk-follow" checked> 自动跟拍</label>
+      <label class="chip"><input type="checkbox" id="chk-line" checked> 机-弹连线</label>
+      <label class="chip"><input type="checkbox" id="chk-vec" checked> 速度矢量</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="panbar">
+        <span class="pan-lbl">↔ 长镜头平移</span>
+        <div class="pan-track">
+          <div class="pan-marks" id="pan-marks"></div>
+          <input type="range" id="s-pan" min="-60" max="520" step="1" value="-28" style="--c:#38bdf8">
+        </div>
+        <output id="o-pan">x = 0 m</output>
+        <button class="pan-back" id="b-center">✈️ 回飞机</button>
+      </div>
+      <div class="presets">
+        <button class="pbtn active" data-preset="const_seq">① 匀速连投 (a=0)</button>
+        <button class="pbtn" data-preset="target_hit">② 定点提前轰炸</button>
+        <button class="pbtn" data-preset="acc_seq">③ 加速连投 (a=+5)</button>
+        <button class="pbtn" data-preset="dec_seq">④ 减速连投 (a=−5)</button>
+      </div>
+
+      <div class="sliders">
+        <label class="sl"><span class="nm">初速 <b style="color:var(--plane)">v₀</b></span>
+          <input type="range" id="s-v0" min="15" max="80" step="1" style="--c:#38bdf8"><output id="o-v0"></output></label>
+        <label class="sl"><span class="nm">加速度 <b style="color:var(--vy)">a机</b></span>
+          <input type="range" id="s-a" min="-8" max="8" step="0.5" style="--c:#c084fc"><output id="o-a"></output></label>
+        <label class="sl"><span class="nm">高度 <b>H</b></span>
+          <input type="range" id="s-H" min="20" max="220" step="5" style="--c:#fde047"><output id="o-H"></output></label>
+        <label class="sl"><span class="nm">连投间隔 <b>Δt</b></span>
+          <input type="range" id="s-dt" min="0.5" max="2.0" step="0.1" style="--c:#fb923c"><output id="o-dt"></output></label>
+      </div>
+
+      <div class="btns">
+        <button class="btn primary" id="b-play">▶ 播放</button>
+        <button class="btn drop" id="b-drop">💣 手动投 1 弹</button>
+        <button class="btn" id="b-reset">↺ 重新开始</button>
+        <button class="btn" id="b-spd">1.0×</button>
+        <label><input type="checkbox" id="chk-auto" checked> 自动等时连投 (5枚)</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>飞机投弹<span>平抛运动 · 惯性与参考系经典</span></h1>
+        <div class="date">No. 05<br>2026.12.19 周六</div>
+      </div>
+      <div class="toc">目录：<a href="#s1">①为何同速</a><a href="#s2">②提前投弹公式</a><a href="#s3">③匀速连投(1:3:5)</a><a href="#s4">④变速投弹(a≠0)</a><a href="#s5">⑤例题</a><a href="#s6">⑥易错</a></div>
+
+      <div class="layout">
+        <div class="main">
+
+          <!-- 1 -->
+          <section id="s1">
+            <h2><span class="no">1</span>核心：为什么炸弹水平速度与飞机相同？</h2>
+            <p>很多同学直觉以为「炸弹一松手就会被甩在后面」，其实大错特错（忽略空气阻力）：</p>
+            <ul class="pen">
+              <li><b>惯性定律</b>：炸弹原本随飞机以 <span class="cp">v₀</span> 水平飞行；脱离弹舱瞬间没有受到水平向后的力，因惯性<b>保持原水平速度 <span class="cx">v<sub>x</sub> = v₀</span></b>！</li>
+              <li><b>运动的独立性</b>：水平不受力做<b>匀速直线运动</b>；竖直初速为 0 只受重力做<b>自由落体运动</b>，合成一条<b>平抛抛物线</b>！</li>
+              <li><b>两个参考系对比</b>：
+                <br>👀 <b>地面人看</b>：炸弹沿抛物线向前下方飞落；
+                <br>✈️ <b>飞行员看</b>：因水平速度永远相等，炸弹在自己正下方做<span class="hlg">自由落体</span>直直下坠！</li>
+            </ul>
+            <svg class="fig" id="fig-inertia" viewBox="0 0 450 210"></svg>
+            <p class="cap">图1　匀速飞行时 vₓ 恒等于 v机，所以任意时刻炸弹都在飞机正下方，切到「✈️ 跟随飞机」最直观！</p>
+            <button class="demo" data-preset="const_seq">▶ 演示：匀速连投（看正下方铅垂线）</button>
+            <button class="demo" data-view-jump="plane">✈️ 切到「跟随飞机视角」看自由落体</button>
+          </section>
+
+          <!-- 2 -->
+          <section id="s2">
+            <h2><span class="no">2</span>飞行时间与「提前投弹」距离</h2>
+            <div class="note-aside">要炸中地面目标，必须<b>提前</b>在目标上方偏前位置投弹，绝不能飞到正上方才投！</div>
+            <div class="formula key">
+              <div class="row">竖直自由落体：<span class="m">H</span> = ½ <span class="m">gT²</span>　⇒　落地时间 <span class="m">T</span> = √<span class="sqrt"><span class="frac"><span>2H</span><span>g</span></span></span>　<span class="circ">只看高度 H！</span></div>
+              <div class="row">水平匀速前进：提前距离 <span class="m">x</span> = <span class="cp">v₀</span> <span class="m">T</span> = <span class="cp">v₀</span> √<span class="sqrt"><span class="frac"><span>2H</span><span>g</span></span></span></div>
+              <div class="row">任一时刻速度：<span class="cx">v<sub>x</sub></span> = <span class="cp">v₀</span> ，　<span class="cy">v<sub>y</sub></span> = <span class="m">gt</span> ，　<span class="cv">v<sub>合</sub></span> = √<span class="sqrt">v₀² + (gt)²</span></div>
+            </div>
+            <div class="tip" id="live-sub">👉 左边现在代入：…</div>
+            <button class="demo" data-preset="target_hit">▶ 演示：定点提前轰炸红心靶</button>
+          </section>
+
+          <!-- 3 -->
+          <section id="s3">
+            <h2><span class="no">3</span>匀速每隔 Δt 连投多弹（高考必考！）</h2>
+            <p>飞机以恒定速度 <span class="cp">v₀</span> 每隔相等时间 <span class="m">Δt</span> 释放一枚炸弹，空中与地面各呈现什么规律？</p>
+            <ul class="pen">
+              <li><b>空中排列</b>：每枚弹的 <span class="cx">v<sub>x</sub></span> 都等于 <span class="cp">v₀</span> ⇒ 全部排成一条<span class="hl">竖直直线</span>（飞机正下方）！</li>
+              <li><b>空中竖直间距</b>：第 1、2、3、4 弹之间依次满足自由落体连续相等时间位移比：<span class="circ">1 : 3 : 5 : 7 …</span>（越往下间距越大！）</li>
+              <li><b>地面弹坑间距</b>：每枚下落时间 <span class="m">T</span> 相同，先后落地时间差也是 <span class="m">Δt</span> ⇒ 弹坑<span class="hlg">等距分布</span>：<span class="m">ΔX = v₀Δt</span>！</li>
+            </ul>
+            <svg class="fig" id="fig-seq" viewBox="0 0 450 220"></svg>
+            <p class="cap">图2　匀速等时连投：空中竖直上密下疏（1:3:5:7），地面落点等距 ΔX = v₀Δt</p>
+          </section>
+
+          <!-- 4 -->
+          <section id="s4">
+            <h2><span class="no">4</span>进阶拓展：飞机匀变速飞行投弹（a ≠ 0）</h2>
+            <p>如果飞机以水平加速度 <span class="cy">a</span> 匀加速（或匀减速）飞行，每隔 <span class="m">Δt</span> 投一弹，情况发生巨变！</p>
+            <div class="note-aside">关键提醒：第 k 弹脱钩瞬间只继承<b>当时</b>的速度 v<sub>x,k</sub> = v₀ + akΔt，<b>离机后不再随飞机加速！</b></div>
+            <p>以飞机为参考系，脱钩经过时间 <span class="m">τ</span> 后，炸弹相对飞机的位移为：</p>
+            <div class="formula aux">
+              <div class="row">水平落后：<span class="m">Δx<sub>相</sub></span> = −½ <span class="cy">a</span> <span class="m">τ²</span></div>
+              <div class="row">竖直下落：<span class="m">Δy<sub>相</sub></span> = −½ <span class="m">g</span> <span class="m">τ²</span></div>
+              <div class="row">消去 <span class="m">τ²</span> ⇒ <span class="frac"><span>|Δx<sub>相</sub>|</span><span>|Δy<sub>相</sub>|</span></span> = <span class="frac"><span>|a|</span><span>g</span></span> ⇒ <b>空中排成斜直线！</b></div>
+              <div class="row">倾角 <span class="cy">tan β = |a| / g</span>　；　弹坑差 <span class="m">ΔX<sub>n+1</sub> − ΔX<sub>n</sub> = a(Δt)²</span></div>
+            </div>
+            <svg class="fig" id="fig-acc" viewBox="0 0 450 232"></svg>
+            <p class="cap">图3　匀加速(a&gt;0)时飞机冲到前头，空中炸弹排成向后倾斜的直线，地面弹坑越落越疏</p>
+            <table class="cmp">
+              <tr><th>飞机运动</th><th>空中炸弹队列形状</th><th>相对飞机位置</th><th>地面弹坑间距 ΔX</th></tr>
+              <tr><td><b>匀速 (a = 0)</b></td><td>竖直直线（β = 0°）</td><td>正下方</td><td><b>相等</b>（v₀Δt）</td></tr>
+              <tr><td><b>加速 (a &gt; 0)</b></td><td>向后倾斜直线（tanβ = a/g）</td><td>后下方</td><td><b>等差递增</b>（公差 aΔt²）</td></tr>
+              <tr><td><b>减速 (a &lt; 0)</b></td><td>向前倾斜直线（tanβ = |a|/g）</td><td>前下方</td><td><b>等差递减</b></td></tr>
+            </table>
+            <button class="demo" data-preset="acc_seq">▶ 演示：加速连投 (a = +5 m/s²)</button>
+            <button class="demo" data-preset="dec_seq">▶ 演示：减速连投 (a = −5 m/s²)</button>
+          </section>
+
+          <!-- 5 -->
+          <section id="s5">
+            <h2><span class="no">5</span>经典例题</h2>
+            <div class="ex">
+              <p class="q">例1　飞机在 H = 125 m 高空以 v₀ = 40 m/s 水平匀速飞行，每隔 Δt = 1.0 s 投出一枚炸弹（g = 10 m/s²）。</p>
+              <p>(1) 第一枚炸弹落地时间？飞机需提前多远投弹才能命中靶心？</p>
+              <p class="ans">解：T = √(2×125/10) = <span class="hlg">5.0 s</span>；提前距离 x = 40 × 5 = <span class="hlg">200 m</span>。</p>
+              <p>(2) 第 1 弹即将落地瞬间，空中（刚投出第 6 弹前）第 5→4→3→2→1 弹之间的竖直距离？落地点水平间距？</p>
+              <p class="ans">解：竖直间距为 5 m、15 m、25 m、35 m、45 m（严格 <b>1:3:5:7:9</b>）；地面落点间距 ΔX = 40×1 = <span class="hlg">40 m</span>。</p>
+              <button class="demo" data-preset="const_seq">▶ 代入左边验算例 1</button>
+            </div>
+            <div class="ex">
+              <p class="q">例2（加速进阶）　若上题飞机改以 a = +5 m/s² 匀加速飞行（v₀ = 25 m/s, H = 125 m, Δt = 1 s），空中连线与竖直夹角 β 为多少？相邻弹坑间距差多少？</p>
+              <p class="ans">解：tan β = a/g = 5/10 = 0.5 ⇒ β ≈ <span class="hlg">26.6°（向后倾）</span>；间距差 ΔX<sub>n+1</sub>−ΔX<sub>n</sub> = aΔt² = <span class="hlg">5.0 m</span>。</p>
+              <button class="demo" data-preset="acc_seq">▶ 代入左边验算例 2</button>
+            </div>
+          </section>
+
+          <!-- 6 -->
+          <section id="s6">
+            <h2><span class="no">6</span>易错清单</h2>
+            <ul class="check">
+              <li>炸弹脱钩后失去动力，所以会落在飞机后面　<em>→ 匀速无阻力时因惯性 vₓ = v机，永远在飞机正下方！</em></li>
+              <li>飞机飞得越快，炸弹在空中飞行时间越长　<em>→ 下落时间 T = √(2H/g) 只看高度 H，与 v₀、a 无关</em></li>
+              <li>飞机匀加速投弹时，空中炸弹排成一条抛物线　<em>→ 排成<b>一条倾斜直线</b>（tanβ = a/g）！轨迹才是抛物线</em></li>
+              <li>匀加速投弹时，第 2 弹脱离后也会跟着飞机一起加速　<em>→ 脱钩瞬间只带走当时速度，离机后水平做匀速！</em></li>
+            </ul>
+            <p style="margin-top:12px" class="redpen">✔ 口诀：惯性同速正下方，落地时间只看高；匀速连投一三五，地面等距看 vΔt；变速连线仍成直，偏角正切 a 比 g。</p>
+          </section>
+        </div>
+
+        <!-- 右侧双便利贴：实时飞行数据与动态剖面 + 连投间距速查 -->
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时飞行数据 <small>随仿真同步</small></h3>
+            <div class="kv">
+              <span>飞行高度 H</span><b id="n-H">125 m</b>
+              <span>落地时间 T</span><b id="n-T">5.00 s</b>
+              <span>飞机速度 v机</span><b id="n-vp">40.0 m/s</b>
+              <span>飞机加速度 a</span><b id="n-a">0.0 m/s²</b>
+              <span>主弹水平 v<sub>x</sub></span><b id="n-vx">40.0 m/s</b>
+              <span>主弹竖直 v<sub>y</sub></span><b id="n-vy">0.0 m/s</b>
+              <span>主弹合速 v合</span><b id="n-vh">40.0 m/s</b>
+              <span>提前量 x提前</span><b id="n-lead">200.0 m</b>
+              <span>连线倾角 β</span><b id="n-beta">0.0° (铅垂)</b>
+            </div>
+            <div class="status" id="n-status">—</div>
+            <svg id="fig-live" viewBox="0 0 250 138"></svg>
+          </div>
+
+          <div class="sticky sticky2">
+            <h3>🎯 连投间距速查 <small>间隔 Δt = <span id="g-dt">1.0</span>s</small></h3>
+            <div class="kv">
+              <span>空中竖直比</span><b>1 : 3 : 5 : 7</b>
+              <span>第1~4竖距</span><b id="g-dy">5/15/25/35m</b>
+              <span>弹坑 ΔX₁</span><b id="g-dx1">40.0 m</b>
+              <span>弹坑 ΔX₂</span><b id="g-dx2">40.0 m</b>
+              <span>弹坑 ΔX₃</span><b id="g-dx3">40.0 m</b>
+              <span>相邻差 aΔt²</span><b id="g-diff">0.0 m</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* =========================================================
+   物理状态（1 场景单位 = 1 m，g = 10 m/s^2）
+   ========================================================= */
+const G = 10;
+const DEG = Math.PI / 180;
+const V_MIN_SAFE = 6; // 减速时最小安全平飞速度
+
+const P = {
+  v0: 40,
+  a: 0,
+  H: 125,
+  dt: 1.0,
+  autoDrop: true,
+  targetMode: false, // 定点提前轰炸模式
+  targetX: 240
+};
+
+const PRESETS = {
+  const_seq:  { v0: 40, a:  0.0, H: 125, dt: 1.0, autoDrop: true,  targetMode: false },
+  target_hit: { v0: 40, a:  0.0, H: 125, dt: 1.0, autoDrop: false, targetMode: true  },
+  acc_seq:    { v0: 25, a: +5.0, H: 125, dt: 1.0, autoDrop: true,  targetMode: false },
+  dec_seq:    { v0: 65, a: -5.0, H: 125, dt: 1.0, autoDrop: true,  targetMode: false }
+};
+
+const fmt = (n, dp = 1) => (Math.abs(n) < Math.pow(10, -dp) / 2 ? 0 : n).toFixed(dp);
+const sf = (n, dp = 1) => {
+  const v = Math.abs(n) < Math.pow(10, -dp) / 2 ? 0 : n;
+  return (v > 0 ? '+' : '') + v.toFixed(dp);
+};
+
+// 物理衍生量
+function derived(p = P) {
+  const T = Math.sqrt((2 * p.H) / G);
+  const lead = p.v0 * T;
+  const betaRad = Math.atan(Math.abs(p.a) / G);
+  const betaDeg = betaRad / DEG;
+  const dyUnit = 0.5 * G * p.dt * p.dt; // 1:3:5:7 基准单位
+  const dx1 = p.v0 * p.dt + p.a * T * p.dt + 0.5 * p.a * p.dt * p.dt;
+  const diff = p.a * p.dt * p.dt;
+  return { T, lead, betaRad, betaDeg, dyUnit, dx1, dx2: dx1 + diff, dx3: dx1 + 2 * diff, diff };
+}
+
+/* =========================================================
+   Three.js 3D 晴空高空投弹靶场
+   ========================================================= */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xd8eefc, 420, 1550);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 1, 3500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enablePan = true;
+controls.screenSpacePanning = true;
+controls.panSpeed = 1.3;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.minDistance = 60;
+controls.maxDistance = 1400;
+// 长镜头默认：左键直接左右/上下拖拽平移，右键 3D 旋转，滚轮缩放（右上角可一键切换）
+let panMode = true;
+function applyDragMode() {
+  controls.mouseButtons = panMode
+    ? { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE }
+    : { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+  controls.touches = panMode
+    ? { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }
+    : { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  const btn = document.getElementById('btn-dragmode');
+  if (btn) {
+    btn.textContent = panMode ? '✋ 左键平移' : '🔄 左键旋转';
+    btn.classList.toggle('on', panMode);
+  }
+  stage.classList.toggle('rot-mode', !panMode);
+}
+applyDragMode();
+
+// 晴朗蓝天渐层天空球
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(2200, 32, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(0x3a92dc) }, mid: { value: new THREE.Color(0xa6d8f8) }, bot: { value: new THREE.Color(0xeef6fc) } },
+    vertexShader: `varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `uniform vec3 top,mid,bot; varying vec3 vP;
+      void main(){
+        float h = clamp(vP.y, 0.0, 1.0);
+        vec3 col = h < 0.22 ? mix(bot, mid, h/0.22) : mix(mid, top, pow((h-0.22)/0.78, 0.65));
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }`
+  })
+);
+scene.add(sky);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6b9454, 0.95));
+const sun = new THREE.DirectionalLight(0xfff6e5, 1.9);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -240, right: 240, top: 240, bottom: -240, near: 20, far: 900 });
+sun.shadow.bias = -0.0005;
+scene.add(sun, sun.target);
+
+// 大地草坪 + 靶场跑道中轴线 + 50m 刻度线（随飞机 50m 步进无限延展，飞再远也不会飞出地图！）
+const FIELD_LEN = 3600;
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(FIELD_LEN, 1600).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: 0x7cb95c, roughness: 1 })
+);
+ground.position.set(0, 0, 0); ground.receiveShadow = true;
+scene.add(ground);
+
+// 靶场浅灰中轴带 + 50m 白色测距标线
+function makeRangeTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#5c7c4e'; ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(0, 61, 512, 6);
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fillRect(0, 8, 8, 112); // 每 50m 一道主白线
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fillRect(256, 36, 4, 56); // 25m 副标线
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(FIELD_LEN / 50, 1);
+  return t;
+}
+const strip = new THREE.Mesh(
+  new THREE.PlaneGeometry(FIELD_LEN, 34).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({ map: makeRangeTex(), roughness: 0.95 })
+);
+strip.position.set(0, 0.15, 0); strip.receiveShadow = true;
+scene.add(strip);
+
+// 漂浮云朵 + 远山 + 地面低多边形树（强视觉运动参照物！）
+(function buildScenery() {
+  let s = 17; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  // 云朵
+  const cMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
+  for (let i = 0; i < 34; i++) {
+    const g = new THREE.Group();
+    const sc = 8 + rnd() * 14;
+    [[0, 0, 0, 1.3], [1.2, -0.2, 0.2, 1.0], [-1.1, -0.15, -0.1, 1.05], [0.4, 0.45, -0.2, 0.9]].forEach(([dx, dy, dz, r]) => {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), cMat);
+      m.position.set(dx, dy, dz); g.add(m);
+    });
+    g.scale.setScalar(sc);
+    g.position.set(-250 + rnd() * 2000, 150 + rnd() * 150, -(95 + rnd() * 260));
+    scene.add(g);
+  }
+  // 远山
+  const mMat = new THREE.MeshStandardMaterial({ color: 0x7ba1b0, flatShading: true });
+  for (let i = 0; i < 24; i++) {
+    const h = 70 + rnd() * 120;
+    const mt = new THREE.Mesh(new THREE.ConeGeometry(90 + rnd() * 110, h, 6), mMat);
+    mt.position.set(-300 + rnd() * 2200, h / 2 - 4, -(380 + rnd() * 220));
+    scene.add(mt);
+  }
+  // 实例化树木
+  const N = 320;
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.8, 1.2, 6, 6), new THREE.MeshStandardMaterial({ color: 0x7c5334, flatShading: true }), N);
+  const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(5.5, 15, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true }), N);
+  const mat4 = new THREE.Matrix4(), q = new THREE.Quaternion(), scv = new THREE.Vector3(), pos = new THREE.Vector3(), col = new THREE.Color();
+  const greens = [0x2f7d3a, 0x3e9a44, 0x4f8f2f, 0x2b6e4f];
+  for (let i = 0; i < N; i++) {
+    const side = rnd() < 0.7 ? -1 : 1;
+    const z = side * (34 + Math.pow(rnd(), 1.2) * 260);
+    const x = -250 + rnd() * 2100;
+    const k = 0.7 + rnd() * 0.9;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28);
+    scv.set(k, k, k);
+    pos.set(x, 3 * k, z); mat4.compose(pos, q, scv); trunk.setMatrixAt(i, mat4);
+    pos.set(x, 6 * k + 7 * k, z); mat4.compose(pos, q, scv); crown.setMatrixAt(i, mat4);
+    col.setHex(greens[Math.floor(rnd() * greens.length)]); crown.setColorAt(i, col);
+  }
+  scene.add(trunk, crown);
+})();
+
+function makeLabel(html, cls = 'plabel') {
+  const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
+  return new CSS2DObject(el);
+}
+
+/* ---------- 地面红白同心靶心（定点提前轰炸目标） ---------- */
+const targetGroup = new THREE.Group();
+{
+  const rings = [[16, 0xe11d48], [11.5, 0xffffff], [7.2, 0xe11d48], [3.2, 0xffffff]];
+  rings.forEach(([r, c], idx) => {
+    const m = new THREE.Mesh(
+      new THREE.CircleGeometry(r, 36).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: c })
+    );
+    m.position.y = 0.28 + idx * 0.04;
+    targetGroup.add(m);
+  });
+}
+scene.add(targetGroup);
+const labTarget = makeLabel('🎯 地面目标靶心', 'plabel p-red');
+scene.add(labTarget);
+
+// 提前量标尺（定点轰炸时显示）
+const leadLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffd54a, dashSize: 4, gapSize: 2.5 }));
+const labLead = makeLabel('提前量 x = 200 m', 'plabel p-gold');
+scene.add(leadLine, labLead);
+
+/* ---------- 3D 精致螺旋桨飞机模型 ---------- */
+function makePlane() {
+  const g = new THREE.Group();
+  const white = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.15 });
+  const yellow = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 });
+  const red = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.45 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.6 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+
+  // 机身（沿 +x 朝前）
+  const fuse = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 1.35, 19, 16).rotateZ(-Math.PI / 2), white);
+  fuse.castShadow = true;
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(2.0, 16, 12), yellow);
+  nose.scale.set(1.5, 1, 1); nose.position.x = 9.5;
+  const tailCone = new THREE.Mesh(new THREE.ConeGeometry(1.35, 5.5, 14).rotateZ(Math.PI / 2), white);
+  tailCone.position.x = -12.2;
+  // 装饰腰线
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.7, 4.05), yellow);
+  stripe.position.set(0.2, 0.1, 0);
+  // 驾驶舱
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(1.85, 16, 12), glass);
+  canopy.scale.set(2.3, 0.95, 0.88); canopy.position.set(3.2, 1.65, 0);
+  // 主翼 + 红翼尖
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.5, 25), white);
+  wing.position.set(1.4, 0.35, 0); wing.castShadow = true;
+  for (const s of [-1, 1]) {
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(4.62, 0.52, 2.8), red);
+    tip.position.set(1.4, 0.35, s * 11.2);
+    g.add(tip);
+  }
+  // 尾翼
+  const hTail = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 9.2), white);
+  hTail.position.set(-11.2, 0.5, 0); hTail.castShadow = true;
+  const vTail = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.8, 0.4), red);
+  vTail.position.set(-11.2, 2.7, 0); vTail.castShadow = true;
+  // 螺旋桨
+  const prop = new THREE.Group();
+  prop.position.set(12.5, 0, 0);
+  const hub = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.4, 12).rotateZ(-Math.PI / 2), dark);
+  const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 6.2, 0.55), dark);
+  const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.55, 6.2), dark);
+  prop.add(hub, b1, b2);
+  // 机腹挂架
+  const rack = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 1.4), dark);
+  rack.position.set(0, -2.0, 0);
+
+  g.add(fuse, nose, tailCone, stripe, canopy, wing, hTail, vTail, prop, rack);
+  g.userData.prop = prop;
+  return g;
+}
+const plane = makePlane();
+scene.add(plane);
+
+/* ---------- 3D 航弹工厂 ---------- */
+const bombBodyMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.45, roughness: 0.4 });
+const bombNoseMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.4 });
+const bombFinMat  = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 });
+
+function makeBombMesh() {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.85, 4.6, 12).rotateZ(-Math.PI / 2), bombBodyMat);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 10), bombNoseMat);
+  nose.scale.set(1.35, 1, 1); nose.position.x = 2.3;
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.8, 10).rotateZ(Math.PI / 2), bombBodyMat);
+  tail.position.x = -3.1;
+  const fin1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.5, 0.18), bombFinMat);
+  fin1.position.x = -3.1;
+  const fin2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 2.5), bombFinMat);
+  fin2.position.x = -3.1;
+  g.add(body, nose, tail, fin1, fin2);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+/* ---------- 3D 矢量箭头 ---------- */
+const UP = new THREE.Vector3(0, 1, 0);
+function makeArrow(color, html, r = 0.65, small = false) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.32, roughness: 0.35 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), mat);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 2.7, r * 6.0, 14), mat);
+  g.add(shaft, head);
+  const el = document.createElement('div');
+  el.className = 'vlabel' + (small ? ' small' : '');
+  el.innerHTML = html;
+  el.style.color = '#' + new THREE.Color(color).getHexString();
+  const label = new CSS2DObject(el);
+  g.add(label);
+
+  g.set = (origin, dir, len, textHtml, bias = null) => {
+    const ok = len > 1.2 && g.userData.on !== false;
+    g.visible = label.visible = ok;
+    if (!ok) return;
+    g.position.copy(origin);
+    const hl = Math.min(r * 6.0, len * 0.45);
+    shaft.scale.y = Math.max(len - hl, 0.01);
+    shaft.position.y = (len - hl) / 2;
+    head.scale.setScalar(hl / (r * 6.0));
+    head.position.y = len - hl / 2;
+    g.quaternion.setFromUnitVectors(UP, dir.clone().normalize());
+    if (bias) {
+      const invQ = g.quaternion.clone().invert();
+      label.position.copy(new THREE.Vector3(0, len + 3.2, 0).add(bias.clone().applyQuaternion(invQ)));
+    } else {
+      label.position.set(0, len + 3.2, 0);
+    }
+    if (textHtml) el.innerHTML = textHtml;
+  };
+  scene.add(g);
+  return g;
+}
+
+const arPlane = makeArrow(0x1e88e5, 'v<sub>机</sub>', 0.72);
+const arVx    = makeArrow(0xff7a1a, 'v<sub>x</sub>', 0.62);
+const arVy    = makeArrow(0x9333ea, 'v<sub>y</sub>', 0.62);
+const arVtot  = makeArrow(0x16a34a, 'v<sub>合</sub>', 0.68);
+const decMat = new THREE.LineDashedMaterial({ color: 0x16a34a, dashSize: 2.2, gapSize: 1.6 });
+const dec1 = new THREE.Line(new THREE.BufferGeometry(), decMat);
+const dec2 = new THREE.Line(new THREE.BufferGeometry(), decMat);
+scene.add(dec1, dec2);
+
+// 机-弹连线（紫色虚线！匀速严格竖直，加速/减速严格倾斜 β = arctan(|a|/g)）
+const alignLine = new THREE.Line(
+  new THREE.BufferGeometry(),
+  new THREE.LineDashedMaterial({ color: 0x9333ea, dashSize: 4.5, gapSize: 3.0 })
+);
+const labAlign = makeLabel('始终在飞机正下方 (β=0°)', 'plabel p-aux');
+scene.add(alignLine, labAlign);
+
+// 地面落弹间距标注组
+const groundMarksGroup = new THREE.Group();
+scene.add(groundMarksGroup);
+let groundLabels = [];
+
+/* =========================================================
+   动态炸弹队列仿真状态
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const chkLine = $('chk-line'), chkVec = $('chk-vec'), chkAuto = $('chk-auto'), chkFollow = $('chk-follow');
+const panSlider = $('s-pan'), panOut = $('o-pan'), panMarks = $('pan-marks');
+let isUserDraggingCanvas = false, isScrubbingPan = false, lastPanMarksHtml = '';
+
+$('btn-dragmode').addEventListener('click', () => {
+  panMode = !panMode;
+  applyDragMode();
+  showToast(panMode ? '✋ 已切到「左键左右平移」' : '🔄 已切到「左键 3D 旋转」',
+    panMode ? '左键拖动画布可自由横移长镜头，右键可 3D 旋转' : '左键可旋转视角，右键或底部全景条可左右平移');
+});
+
+// 用户在画布拖拽时自动打断缓动；若处于平移模式则暂停自动跟拍，绝不与用户抢镜头！
+controls.addEventListener('start', () => {
+  isUserDraggingCanvas = true;
+  camTween = null;
+  if (panMode && chkFollow.checked) chkFollow.checked = false;
+});
+controls.addEventListener('end', () => { isUserDraggingCanvas = false; });
+
+function syncPanBar() {
+  const minX = -60;
+  const maxLand = bombs.length ? Math.max(...bombs.map(b => b.landed ? b.landX : b.mesh.position.x)) : 0;
+  const maxX = Math.max(460, Math.ceil((Math.max(planeX, maxLand, P.targetMode ? P.targetX : 0) + 120) / 50) * 50);
+  if (panSlider.max != maxX) { panSlider.min = minX; panSlider.max = maxX; }
+  if (!isScrubbingPan) {
+    const curX = THREE.MathUtils.clamp(controls.target.x, minX, maxX);
+    panSlider.value = Math.round(curX);
+  }
+  panOut.textContent = `x = ${Math.round(controls.target.x)} m`;
+
+  // 仅当标记位置变动时更新 DOM，保持 60fps 丝滑
+  let html = '';
+  const pct = x => THREE.MathUtils.clamp(((x - minX) / (maxX - minX)) * 100, 0, 100).toFixed(1);
+  for (const b of bombs) {
+    if (b.landed) html += `<span class="pan-dot" style="left:${pct(b.landX)}%" title="弹坑 #${b.id}"></span>`;
+  }
+  html += `<span class="pan-dot plane" style="left:${pct(planeX)}%" title="飞机位置"></span>`;
+  if (html !== lastPanMarksHtml) { panMarks.innerHTML = html; lastPanMarksHtml = html; }
+}
+
+function panCameraToX(targetX) {
+  const dx = targetX - controls.target.x;
+  camera.position.x += dx;
+  controls.target.x = targetX;
+  camTween = null;
+}
+
+panSlider.addEventListener('pointerdown', () => { isScrubbingPan = true; });
+addEventListener('pointerup', () => { isScrubbingPan = false; });
+panSlider.addEventListener('input', () => {
+  chkFollow.checked = false;
+  panCameraToX(parseFloat(panSlider.value));
+  panOut.textContent = `x = ${Math.round(controls.target.x)} m`;
+});
+
+$('b-center').addEventListener('click', () => {
+  chkFollow.checked = true;
+  setView(currentView, false);
+});
+
+// 支持键盘 ← / → 左右漫游长镜头
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault();
+    chkFollow.checked = false;
+    panCameraToX(controls.target.x + (e.key === 'ArrowRight' ? 35 : -35));
+  }
+});
+
+let simT = 0, playing = false, playSpeed = 1.0;
+let planeX = 0, planeV = P.v0, prevCamX = 0;
+let bombs = []; // { id, tDrop, xDrop, vx, mesh, trailLine, trailPts, landed, landX, landT, dustMesh, dustLife }
+let autoDroppedCount = 0;
+let nextAutoDropT = 0.15;
+let targetDropped = false;
+let toastHitShown = false;
+
+const BOMB_COLORS = [0x16a34a, 0x0ea5e9, 0xf59e0b, 0xec4899, 0x8b5cf6, 0x14b8a6];
+
+function clearBombs() {
+  for (const b of bombs) {
+    scene.remove(b.mesh, b.trailLine);
+    b.trailLine.geometry.dispose();
+    if (b.dustMesh) { scene.remove(b.dustMesh); b.dustMesh.geometry.dispose(); }
+  }
+  bombs = [];
+  while (groundMarksGroup.children.length) {
+    const ch = groundMarksGroup.children.pop();
+    if (ch.geometry) ch.geometry.dispose();
+  }
+  for (const l of groundLabels) scene.remove(l);
+  groundLabels = [];
+}
+
+function dropOneBomb(exactT = null) {
+  const id = bombs.length + 1;
+  const col = BOMB_COLORS[(id - 1) % BOMB_COLORS.length];
+  let tD = simT, xD = planeX, vxD = planeV;
+  if (exactT !== null) {
+    // 解析精确投弹时刻与位置，杜绝帧步长抖动，保证地面等距/等差 100% 精准！
+    tD = exactT;
+    const tClamp = (P.a < 0) ? Math.min(tD, (P.v0 - V_MIN_SAFE) / (-P.a)) : tD;
+    xD = P.v0 * tClamp + 0.5 * P.a * tClamp * tClamp + V_MIN_SAFE * Math.max(0, tD - tClamp);
+    vxD = Math.max(V_MIN_SAFE, P.v0 + P.a * tD);
+  }
+  const mesh = makeBombMesh();
+  mesh.position.set(xD, P.H - 2.2, 0);
+  scene.add(mesh);
+
+  const trailLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xD, P.H, 0), new THREE.Vector3(xD, P.H, 0)]),
+    new THREE.LineBasicMaterial({ color: col })
+  );
+  trailLine.frustumCulled = false;
+  scene.add(trailLine);
+
+  bombs.push({
+    id, tDrop: tD, xDrop: xD, vx: vxD,
+    mesh, trailLine, trailPts: [new THREE.Vector3(xD, P.H, 0)],
+    landed: false, landX: 0, landT: 0, dustMesh: null, dustLife: 0
+  });
+}
+
+function addCraterMarker(bomb) {
+  // 地面红/橙小弹坑环 + 编号牌
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(2.2, 3.8, 24).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+  );
+  ring.position.set(bomb.landX, 0.35, 0);
+  groundMarksGroup.add(ring);
+
+  const lab = makeLabel(`#${bomb.id}`, 'plabel p-gold');
+  lab.position.set(bomb.landX, 5.5, 10);
+  scene.add(lab);
+  groundLabels.push(lab);
+
+  // 如果已有前一枚落弹，画出地面相邻间距 ΔX 标尺！
+  const prevLanded = bombs.filter(b => b.landed && b.id === bomb.id - 1)[0];
+  if (prevLanded) {
+    const dx = bomb.landX - prevLanded.landX;
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(prevLanded.landX, 0.7, 14),
+        new THREE.Vector3(bomb.landX, 0.7, 14)
+      ]),
+      new THREE.LineDashedMaterial({ color: 0xffe08a, dashSize: 3, gapSize: 2 })
+    );
+    line.computeLineDistances();
+    groundMarksGroup.add(line);
+    const ldx = makeLabel(`ΔX=${fmt(dx, 0)}m`, 'plabel p-dim');
+    ldx.position.set((prevLanded.landX + bomb.landX) / 2, 3.2, 16);
+    scene.add(ldx);
+    groundLabels.push(ldx);
+  }
+
+  // 柔和落地烟尘波
+  const dust = new THREE.Mesh(
+    new THREE.RingGeometry(1.5, 4.5, 28).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xfffbeb, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+  );
+  dust.position.set(bomb.landX, 0.5, 0);
+  scene.add(dust);
+  bomb.dustMesh = dust;
+  bomb.dustLife = 1.0;
+}
+
+const toastEl = $('toast');
+let toastTimer = null;
+function showToast(title, sub = '') {
+  toastEl.innerHTML = title + (sub ? `<small>${sub}</small>` : '');
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+}
+
+function resetSim(autoLaunch = false) {
+  clearBombs();
+  simT = 0;
+  planeX = 0;
+  prevCamX = 0; // 关键修复：同步重置相机基准 X，避免重播/切预设时镜头被误拉飞！
+  planeV = P.v0;
+  autoDroppedCount = 0;
+  nextAutoDropT = 0.2;
+  targetDropped = false;
+  toastHitShown = false;
+  playing = false;
+  $('b-play').textContent = '▶ 播放';
+
+  const D = derived();
+  // 定点轰炸模式：飞机在 x=50 处投弹，靶心放在 50 + lead 处
+  const showTarget = P.targetMode;
+  targetGroup.visible = labTarget.visible = leadLine.visible = labLead.visible = showTarget;
+  if (showTarget) {
+    const dropX = 50;
+    P.targetX = dropX + D.lead;
+    targetGroup.position.set(P.targetX, 0, 0);
+    labTarget.position.set(P.targetX, 12, -14);
+    leadLine.geometry.setFromPoints([new THREE.Vector3(dropX, 1.0, 20), new THREE.Vector3(P.targetX, 1.0, 20)]);
+    leadLine.computeLineDistances();
+    labLead.position.set((dropX + P.targetX) / 2, 5.5, 22);
+    labLead.element.textContent = `提前投弹距离 x = ${fmt(D.lead, 0)} m`;
+  }
+
+  updateVisuals(0);
+  updateNotebookStatic();
+  chkFollow.checked = true;
+  setView(currentView, true);
+  syncPanBar();
+  if (autoLaunch) startPlay();
+}
+
+/* =========================================================
+   物理步进与 3D 渲染更新
+   ========================================================= */
+function stepPhysics(dt) {
+  simT += dt;
+  // 飞机运动（考虑安全下限，不倒飞）
+  let effA = P.a;
+  if (P.a < 0 && planeV <= V_MIN_SAFE) { effA = 0; planeV = V_MIN_SAFE; }
+  const nextV = Math.max(V_MIN_SAFE, planeV + effA * dt);
+  planeX += 0.5 * (planeV + nextV) * dt;
+  planeV = nextV;
+
+  // 自动等时连投（5 枚，严格使用精确解析时刻！）
+  while (P.autoDrop && autoDroppedCount < 5 && simT >= nextAutoDropT) {
+    dropOneBomb(nextAutoDropT);
+    autoDroppedCount++;
+    nextAutoDropT += P.dt;
+  }
+  // 定点提前轰炸：飞到 x = 50 时自动释放 1 弹正中红心！
+  if (P.targetMode && !targetDropped && planeX >= 50) {
+    targetDropped = true;
+    const tExactDrop = (P.a === 0) ? 50 / P.v0 : simT;
+    dropOneBomb(tExactDrop);
+    showToast('💣 到达提前投弹点！', `提前量 x = v₀√(2H/g) = ${fmt(derived().lead, 1)} m，水平速 vx = v机`);
+  }
+
+  // 更新每枚炸弹的精确解析平抛位置
+  for (const b of bombs) {
+    if (!b.landed) {
+      const tau = simT - b.tDrop;
+      const bx = b.xDrop + b.vx * tau;
+      const by = P.H - 0.5 * G * tau * tau;
+      const vy = G * tau;
+      if (by <= 0.8) {
+        const Tfall = Math.sqrt((2 * P.H) / G);
+        b.landed = true;
+        b.landT = b.tDrop + Tfall;
+        b.landX = b.xDrop + b.vx * Tfall;
+        b.mesh.position.set(b.landX, 0.8, 0);
+        b.mesh.rotation.z = -Math.atan2(G * Tfall, b.vx);
+        b.trailPts.push(new THREE.Vector3(b.landX, 0.4, 0));
+        b.trailLine.geometry.dispose();
+        b.trailLine.geometry = new THREE.BufferGeometry().setFromPoints(b.trailPts);
+        addCraterMarker(b);
+        if (P.targetMode && !toastHitShown) {
+          toastHitShown = true;
+          showToast('🎯 正中红心靶标！', `用时 ${fmt(Tfall, 2)} s，水平飞出 ${fmt(b.vx * Tfall, 1)} m`);
+        }
+      } else {
+        b.mesh.position.set(bx, by, 0);
+        b.mesh.rotation.z = -Math.atan2(vy, b.vx); // 航弹沿合速度切线自然低头！
+        const last = b.trailPts[b.trailPts.length - 1];
+        if (!last || (bx - last.x) ** 2 + (by - last.y) ** 2 > 9) {
+          b.trailPts.push(new THREE.Vector3(bx, by, 0));
+          b.trailLine.geometry.dispose();
+          b.trailLine.geometry = new THREE.BufferGeometry().setFromPoints(b.trailPts);
+        }
+      }
+    } else if (b.dustMesh && b.dustLife > 0) {
+      b.dustLife = Math.max(0, b.dustLife - dt * 1.1);
+      b.dustMesh.scale.setScalar(1 + (1 - b.dustLife) * 3.8);
+      b.dustMesh.material.opacity = b.dustLife * 0.8;
+      if (b.dustLife <= 0) b.dustMesh.visible = false;
+    }
+  }
+
+  // 所有连投炸弹全落地后再多飞 0.8 秒自动暂停，方便仔细观察地面弹坑间距！
+  if ((P.autoDrop && autoDroppedCount >= 5) || (P.targetMode && targetDropped)) {
+    if (bombs.length > 0 && bombs.every(b => b.landed)) {
+      const lastLandT = Math.max(...bombs.map(b => b.landT));
+      if (simT >= lastLandT + 0.8) {
+        playing = false;
+        $('b-play').textContent = '↻ 重播';
+      }
+    }
+  }
+}
+
+function updateVisuals(tNow) {
+  plane.position.set(planeX, P.H + Math.sin(tNow * 2.5) * 0.4, 0);
+  if (playing) plane.userData.prop.rotation.x += 0.55;
+
+  // 找主观测弹（优先选空中下落最久的那枚，直观展示 vx/vy/v合！）
+  const airborne = bombs.filter(b => !b.landed);
+  const obs = airborne.length > 0 ? airborne[0] : (bombs[bombs.length - 1] || null);
+
+  // 速度矢量
+  const showV = chkVec.checked;
+  const vScale = 0.72; // 40 m/s -> 28.8 单位长
+  arPlane.userData.on = showV;
+  arPlane.set(new THREE.Vector3(planeX, P.H + 6.5, 4), new THREE.Vector3(1, 0, 0), planeV * vScale, `v<sub>机</sub>=${fmt(planeV,1)}`, new THREE.Vector3(-4, 3.2, 0));
+
+  let obsVx = planeV, obsVy = 0, obsVh = planeV;
+  if (obs && !obs.landed && showV) {
+    const tau = simT - obs.tDrop;
+    obsVx = obs.vx; obsVy = G * tau; obsVh = Math.hypot(obsVx, obsVy);
+    const o = new THREE.Vector3(obs.mesh.position.x, obs.mesh.position.y, 4.5);
+    arVx.userData.on = arVy.userData.on = arVtot.userData.on = true;
+    arVx.set(o, new THREE.Vector3(1, 0, 0), obsVx * vScale, `v<sub>x</sub>=${fmt(obsVx,1)}`, new THREE.Vector3(0, 2.8, 0));
+    arVy.set(o, new THREE.Vector3(0, -1, 0), obsVy * vScale, `v<sub>y</sub>=${fmt(obsVy,1)}`, new THREE.Vector3(-4.5, 0, 0));
+    arVtot.set(o, new THREE.Vector3(obsVx, -obsVy, 0), obsVh * vScale, `v<sub>合</sub>=${fmt(obsVh,1)}`, new THREE.Vector3(3.5, -2.5, 0));
+
+    const showRect = obsVy * vScale > 2.0;
+    dec1.visible = dec2.visible = showRect;
+    if (showRect) {
+      const tipX = o.clone().add(new THREE.Vector3(obsVx * vScale, 0, 0));
+      const tipY = o.clone().add(new THREE.Vector3(0, -obsVy * vScale, 0));
+      const tipR = o.clone().add(new THREE.Vector3(obsVx * vScale, -obsVy * vScale, 0));
+      dec1.geometry.setFromPoints([tipX, tipR]); dec1.computeLineDistances();
+      dec2.geometry.setFromPoints([tipY, tipR]); dec2.computeLineDistances();
+    }
+  } else {
+    arVx.set(new THREE.Vector3(), UP, 0);
+    arVy.set(new THREE.Vector3(), UP, 0);
+    arVtot.set(new THREE.Vector3(), UP, 0);
+    dec1.visible = dec2.visible = false;
+  }
+
+  // 机-弹连线（紫色虚线）
+  const showAlign = chkLine.checked && airborne.length > 0;
+  alignLine.visible = labAlign.visible = showAlign;
+  if (showAlign) {
+    const lowest = airborne[0]; // 最先投出的在最下面
+    const pTop = new THREE.Vector3(planeX, P.H - 2, 0);
+    const pBot = new THREE.Vector3(lowest.mesh.position.x, lowest.mesh.position.y, 0);
+    alignLine.geometry.setFromPoints([pTop, pBot]);
+    alignLine.computeLineDistances();
+    const mid = pTop.clone().lerp(pBot, 0.5);
+    labAlign.position.set(mid.x - 16, mid.y, 2);
+    const D = derived();
+    labAlign.element.textContent = Math.abs(P.a) < 0.05
+      ? '铅垂线：正下方 (β=0°)'
+      : P.a > 0 ? `向后斜线 β=${fmt(D.betaDeg,1)}°` : `向前斜线 β=${fmt(D.betaDeg,1)}°`;
+  }
+
+  // 地面、跑道与太阳阴影跟随当前相机观测中心（支持向左/向右无限长镜头拖拽！）
+  const focusX = controls.target.x;
+  const snapX = Math.floor(focusX / 50) * 50;
+  ground.position.x = snapX;
+  strip.position.x = snapX;
+  sun.position.set(focusX + 80, 260, 140);
+  sun.target.position.set(focusX, 0, 0);
+
+  // 更新 HUD & 黄色便利贴实时值
+  const D = derived();
+  const bdg = $('r-badge');
+  if (Math.abs(P.a) < 0.05) { bdg.className = 'badge const'; bdg.textContent = '匀速 a=0'; $('r-desc').textContent = '炸弹水平速 = 飞机速，永远在正下方！'; }
+  else if (P.a > 0) { bdg.className = 'badge acc'; bdg.textContent = `加速 a=${sf(P.a)}`; $('r-desc').textContent = `空中排成向后倾斜 ${fmt(D.betaDeg,1)}° 直线！`; }
+  else { bdg.className = 'badge dec'; bdg.textContent = `减速 a=${sf(P.a)}`; $('r-desc').textContent = `炸弹冲到前下方，前倾 ${fmt(D.betaDeg,1)}° 直线！`; }
+
+  $('r-t').textContent = fmt(simT, 2);
+  $('r-vp').textContent = fmt(planeV, 1);
+  $('r-xp').textContent = fmt(planeX, 0);
+  $('r-vx').textContent = fmt(obsVx, 1);
+  $('r-vy').textContent = fmt(obsVy, 1);
+  $('r-vh').textContent = fmt(obsVh, 1);
+  $('r-T').textContent = fmt(D.T, 2);
+  $('r-lead').textContent = fmt(D.lead, 1);
+
+  $('n-vp').textContent = `${fmt(planeV, 1)} m/s`;
+  $('n-vx').textContent = `${fmt(obsVx, 1)} m/s`;
+  $('n-vy').textContent = `${fmt(obsVy, 1)} m/s`;
+  $('n-vh').textContent = `${fmt(obsVh, 1)} m/s`;
+
+  drawLiveMini();
+}
+
+function updateNotebookStatic() {
+  const D = derived();
+  $('n-H').textContent = `${P.H} m`;
+  $('n-T').textContent = `${fmt(D.T, 2)} s`;
+  $('n-a').textContent = `${sf(P.a, 1)} m/s²`;
+  $('n-lead').textContent = `${fmt(D.lead, 1)} m`;
+  $('n-beta').textContent = Math.abs(P.a) < 0.05 ? '0.0° (铅垂)' : `${fmt(D.betaDeg,1)}° (${P.a>0?'后倾':'前倾'})`;
+
+  const st = $('n-status');
+  if (Math.abs(P.a) < 0.05) st.innerHTML = `✅ 匀速平飞：vₓ 恒等于 ${fmt(P.v0,0)} m/s，炸弹排成竖直线！`;
+  else if (P.a > 0) st.innerHTML = `🚀 匀加速：空中后倾 ${fmt(D.betaDeg,1)}°，弹坑每次多 ${fmt(D.diff,1)} m`;
+  else st.innerHTML = `🛑 匀减速：空中前倾 ${fmt(D.betaDeg,1)}°，弹坑逐渐变密`;
+
+  $('live-sub').innerHTML =
+    `👉 左边现在代入：T = √(2×${P.H}÷10) = <b class="red">${fmt(D.T, 2)} s</b>，` +
+    `初速提前距离 x = ${P.v0} × ${fmt(D.T, 2)} = <b class="red">${fmt(D.lead, 1)} m</b>`;
+
+  // 绿色连投间距速查便利贴
+  $('g-dt').textContent = fmt(P.dt, 1);
+  $('g-dy').textContent = `${fmt(D.dyUnit,0)}/${fmt(D.dyUnit*3,0)}/${fmt(D.dyUnit*5,0)}/${fmt(D.dyUnit*7,0)}m`;
+  $('g-dx1').textContent = `${fmt(D.dx1, 1)} m`;
+  $('g-dx2').textContent = `${fmt(D.dx2, 1)} m`;
+  $('g-dx3').textContent = `${fmt(D.dx3, 1)} m`;
+  $('g-diff').textContent = `${sf(D.diff, 1)} m`;
+}
+
+/* =========================================================
+   相机视角（地面全景跟踪 / 跟随飞机参考系 / 正交侧面）
+   ========================================================= */
+let currentView = 'ground';
+let camTween = null;
+
+function getDesiredCamera(v) {
+  const D = derived();
+  const aspect = Math.max(0.55, camera.aspect || 0.88);
+  const tanV = Math.tan((camera.fov * DEG) / 2);
+  const tanH = tanV * aspect;
+
+  // 严格按竖直高度 H（含顶部 HUD 与底部面板留白）与水平跨度算相机距离，任何高度/窗口比例下飞机永不出画框！
+  const spanY = Math.max(135, P.H + 68);
+  const spanX = Math.max(210, Math.min(340, D.lead * 1.15));
+  const distY = (spanY / 2) / tanV * 1.44;
+  const distX = (spanX / 2) / tanH * 1.12;
+  const dist = Math.max(distY, distX, 260);
+
+  if (v === 'plane') {
+    return {
+      tgt: new THREE.Vector3(planeX, P.H * 0.50, 0),
+      pos: new THREE.Vector3(planeX - dist * 0.06, P.H * 0.56, dist * 0.86)
+    };
+  }
+  if (v === 'side') {
+    const cx = planeX - 32;
+    return {
+      tgt: new THREE.Vector3(cx, P.H * 0.44 - 8, 0),
+      pos: new THREE.Vector3(cx, P.H * 0.44 - 4, dist * 1.05)
+    };
+  }
+  // 地面斜视全景：飞机稳居画面中央偏右一点，远离左上角 HUD 与右上角视角按钮！
+  const cx = planeX - 28;
+  return {
+    tgt: new THREE.Vector3(cx, P.H * 0.42 - 8, 0),
+    pos: new THREE.Vector3(cx - dist * 0.12, P.H * 0.42 + dist * 0.14, dist * 1.0)
+  };
+}
+
+function setView(v, instant = false) {
+  currentView = v;
+  const des = getDesiredCamera(v);
+  if (instant) {
+    // 瞬间切位并清除 OrbitControls 残余阻尼惯性
+    const oldDamp = controls.enableDamping;
+    controls.enableDamping = false;
+    camera.position.copy(des.pos);
+    controls.target.copy(des.tgt);
+    controls.update();
+    controls.enableDamping = oldDamp;
+    camTween = null;
+    prevCamX = planeX;
+  } else {
+    camTween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: des.pos, t1: des.tgt };
+  }
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+}
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+document.querySelectorAll('[data-view-jump]').forEach(b => b.addEventListener('click', () => {
+  setView(b.dataset.viewJump);
+  showToast('✈️ 已切换「跟随飞机视角」', '以飞机为参考系：匀速时看见炸弹直直向下做自由落体！');
+}));
+
+/* =========================================================
+   交互控件与预设
+   ========================================================= */
+const sliders = { v0: $('s-v0'), a: $('s-a'), H: $('s-H'), dt: $('s-dt') };
+const outs = { v0: $('o-v0'), a: $('o-a'), H: $('o-H'), dt: $('o-dt') };
+
+function syncSliders() {
+  sliders.v0.value = P.v0; outs.v0.textContent = `${P.v0} m/s`;
+  sliders.a.value = P.a; outs.a.textContent = `${sf(P.a,1)} m/s²`;
+  sliders.H.value = P.H; outs.H.textContent = `${P.H} m`;
+  sliders.dt.value = P.dt; outs.dt.textContent = `${fmt(P.dt,1)} s`;
+  chkAuto.checked = P.autoDrop;
+}
+
+for (const key in sliders) {
+  sliders[key].addEventListener('input', () => {
+    P[key] = parseFloat(sliders[key].value);
+    document.querySelectorAll('.pbtn').forEach(b => b.classList.remove('active'));
+    syncSliders();
+    resetSim(false);
+  });
+}
+chkAuto.addEventListener('change', () => { P.autoDrop = chkAuto.checked; if (P.autoDrop) P.targetMode = false; resetSim(false); });
+chkLine.addEventListener('change', () => updateVisuals(0));
+chkVec.addEventListener('change', () => updateVisuals(0));
+
+const playBtn = $('b-play');
+function startPlay() {
+  if (bombs.length > 0 && bombs.every(b => b.landed)) resetSim(false);
+  playing = true; playBtn.textContent = '⏸ 暂停';
+}
+function pausePlay() { playing = false; playBtn.textContent = '▶ 播放'; }
+playBtn.addEventListener('click', () => playing ? pausePlay() : startPlay());
+$('b-reset').addEventListener('click', () => resetSim(true));
+$('b-drop').addEventListener('click', () => { if (!playing) startPlay(); dropOneBomb(); });
+
+const speeds = [0.5, 1.0, 1.5, 2.0];
+let spdIdx = 1;
+$('b-spd').addEventListener('click', () => {
+  spdIdx = (spdIdx + 1) % speeds.length;
+  playSpeed = speeds[spdIdx];
+  $('b-spd').textContent = `${playSpeed.toFixed(1)}×`;
+});
+
+function loadPreset(id, autoPlay = true) {
+  const cfg = PRESETS[id];
+  if (!cfg) return;
+  Object.assign(P, cfg);
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === id));
+  syncSliders();
+  resetSim(autoPlay);
+  if (id === 'acc_seq') showToast('🚀 飞机匀加速投弹 (a = +5 m/s²)', '空中炸弹排成向后倾斜 26.6° 直线，地面弹坑越来越疏！');
+  else if (id === 'dec_seq') showToast('🛑 飞机匀减速投弹 (a = −5 m/s²)', '炸弹惯性速度大于减速后的飞机，冲到前下方排成前倾直线！');
+  else if (id === 'const_seq') showToast('✈️ 飞机匀速等时连投 (a = 0)', '炸弹永远在正下方，空中呈 1:3:5:7，地面等距 ΔX = 40 m！');
+  stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 500);
+  if (innerWidth <= 960) stage.scrollIntoView({ behavior: 'smooth' });
+}
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset, true)));
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+  if (simT === 0 && !playing) setView(currentView, true);
+}
+new ResizeObserver(resize).observe(stage);
+
+const clock = new THREE.Clock();
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const tNow = clock.elapsedTime;
+
+  if (playing) {
+    stepPhysics(dt * playSpeed);
+    updateVisuals(tNow);
+  }
+
+  const dx = planeX - prevCamX;
+  prevCamX = planeX;
+
+  if (camTween) {
+    // 缓动切视角期间同步随飞机水平前进，绝不跟丢移动中的飞机！
+    if (dx !== 0 && chkFollow.checked) {
+      camTween.p0.x += dx; camTween.p1.x += dx;
+      camTween.t0.x += dx; camTween.t1.x += dx;
+    }
+    camTween.t = Math.min(camTween.t + dt / 0.65, 1);
+    const e = 1 - Math.pow(1 - camTween.t, 3);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, e);
+    controls.target.lerpVectors(camTween.t0, camTween.t1, e);
+    if (camTween.t >= 1) camTween = null;
+  } else if (playing && chkFollow.checked && dx !== 0) {
+    camera.position.x += dx; controls.target.x += dx;
+  }
+  controls.update();
+  // 防止平移拖入地底
+  if (controls.target.y < 5) {
+    const lift = 5 - controls.target.y;
+    controls.target.y = 5;
+    camera.position.y += lift;
+  }
+  if (camera.position.y < 10) camera.position.y = 10;
+
+  // 实时同步地面延展、阴影中心与长镜头全景拖拽条
+  const focusX = controls.target.x;
+  const snapX = Math.floor(focusX / 50) * 50;
+  ground.position.x = snapX;
+  strip.position.x = snapX;
+  sun.position.set(focusX + 80, 260, 140);
+  sun.target.position.set(focusX, 0, 0);
+  sky.position.copy(camera.position);
+  syncPanBar();
+
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+/* =========================================================
+   笔记本手绘插图（rough.js）+ 实时便利贴小剖面图
+   ========================================================= */
+let roughLib = null;
+const INK = '#1f3a6e', C_P = '#1e88e5', C_X = '#ff7a1a', C_Y = '#9333ea', C_V = '#16a34a', C_R = '#d6336c';
+const NS = 'http://www.w3.org/2000/svg';
+
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 0.95, bowing: 0.65, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || INK, w = o.w || 1.7;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, roughness: o.r ?? 0.95, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || INK, fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.5 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || INK, fill: o.fill || 'none', 'stroke-width': o.w || 1.5 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || INK, h = o.h || 8.5, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.4 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    path(d, o = {}) { return plain('path', { d, fill: 'none', stroke: o.c || INK, 'stroke-width': o.w || 2.2, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) }); },
+    text(x, y, html, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || INK, 'font-size': o.s || 13, 'font-family': 'LXGW WenKai,Kaiti SC,STKaiti,KaiTi,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.innerHTML = html; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawMiniPlane(p, x, y, c = C_P) {
+  p.line(x - 16, y, x + 16, y, { c, w: 3.2 });
+  p.line(x - 14, y, x - 18, y - 7, { c, w: 2.2 });
+  p.line(x - 2, y, x - 7, y - 8, { c, w: 2.2 });
+  p.line(x + 2, y, x - 5, y + 6, { c, w: 2 });
+}
+
+// 图1：惯性同速与正下方原理
+function drawFigInertia() {
+  const p = pen($('fig-inertia'), 4); p.clear();
+  const ySky = 40, yGnd = 180;
+  p.line(18, yGnd, 430, yGnd, { c: '#475569', w: 2.2 });
+  for (let x = 28; x < 424; x += 18) p.line(x, yGnd + 2, x - 7, yGnd + 9, { c: '#94a3b8', w: 1, r: 0.4 });
+  // 飞机航线
+  p.line(36, ySky, 390, ySky, { c: '#93c5fd', w: 1.5, dash: true });
+  // 抛物线
+  p.path('M68,42 Q204,42 340,180', { c: C_V, w: 2.4 });
+  // 三个时刻对齐（t=0, t=T/2, t=T）
+  const xs = [68, 204, 340], ys = [42, 76, 180];
+  xs.forEach((x, i) => {
+    drawMiniPlane(p, x, ySky, i === 1 ? C_P : '#93c5fd');
+    p.line(x, ySky + 6, x, ys[i], { c: C_Y, w: 1.3, dash: true });
+    p.circle(x, ys[i], 4.2, { c: C_R, fill: C_R });
+  });
+  // 中间点速度分解
+  p.arrow(204, ySky - 12, 256, ySky - 12, { c: C_P, w: 2.2 });
+  p.text(230, ySky - 18, 'v机 = v₀', { a: 'middle', c: C_P, b: true });
+  p.arrow(204, 76, 256, 76, { c: C_X, w: 2.3 });
+  p.text(260, 80, 'vₓ = v₀（相同！）', { c: C_X, b: true });
+  p.arrow(204, 76, 204, 120, { c: C_Y, w: 2.2 });
+  p.text(162, 114, 'vᵧ=gt', { c: C_Y, b: true });
+  p.arrow(204, 76, 254, 118, { c: C_V, w: 2.4 });
+  p.text(260, 122, 'v合', { c: C_V, b: true });
+  // 提前量
+  p.text(204, 200, '水平射程（提前距离） x = v₀√(2H/g)', { a: 'middle', c: C_R, b: true });
+}
+
+// 图2：匀速等时连投 1:3:5:7 与等距弹坑
+function drawFigSeq() {
+  const p = pen($('fig-seq'), 11); p.clear();
+  const ySky = 34, yGnd = 184, xP = 320;
+  p.line(18, yGnd, 430, yGnd, { c: '#475569', w: 2.2 });
+  p.line(40, ySky, 385, ySky, { c: '#93c5fd', w: 1.4, dash: true });
+  drawMiniPlane(p, xP, ySky, C_P);
+  p.arrow(xP + 18, ySky, xP + 66, ySky, { c: C_P, w: 2.2 });
+  p.text(xP + 42, ySky - 10, 'v₀ 匀速', { a: 'middle', c: C_P, b: true });
+
+  // 竖直连线与 1:3:5:7 分布
+  p.line(xP, ySky + 4, xP, yGnd, { c: C_Y, w: 1.8, dash: true });
+  const h = yGnd - ySky; // 150
+  const fracs = [0, 1 / 16, 4 / 16, 9 / 16, 1];
+  const ratios = ['1', '3', '5', '7'];
+  fracs.forEach((f, i) => {
+    const y = ySky + f * h;
+    if (i > 0) p.circle(xP, y, 4.2, { c: C_R, fill: C_R });
+    if (i < 4) {
+      const ym = ySky + (f + fracs[i + 1]) / 2 * h;
+      p.text(xP + 12, ym + 4, ratios[i] + ' 份', { c: C_Y, s: 12.5, b: true });
+    }
+    // 画出每枚之前的平抛弧线
+    if (i > 0) {
+      const xStart = xP - i * 44;
+      p.path(`M${xStart},${ySky} Q${(xStart + xP) / 2},${ySky} ${xP},${y}`, { c: '#86efac', w: 1.4, dash: true });
+    }
+  });
+  // 地面已落等距弹坑
+  for (let k = 1; k <= 3; k++) {
+    const gx = xP - k * 56;
+    p.circle(gx, yGnd, 3.8, { c: C_X, fill: C_X });
+    p.text(gx + 28, yGnd + 16, 'v₀Δt', { a: 'middle', c: C_X, s: 12, b: true });
+  }
+  p.text(105, 114, '空中同在正下方！', { c: C_Y, b: true });
+  p.text(105, 134, '竖直间距 1:3:5:7', { c: C_Y, b: true });
+  p.text(105, 156, '地面等距 ΔX = v₀Δt', { c: C_X, b: true });
+}
+
+// 图3：匀加速斜线排列与递增弹坑
+function drawFigAcc() {
+  const p = pen($('fig-acc'), 19); p.clear();
+  const ySky = 30, yGnd = 178, xP = 358;
+  p.line(18, yGnd, 430, yGnd, { c: '#475569', w: 2.2 });
+  p.line(40, ySky, 405, ySky, { c: '#93c5fd', w: 1.4, dash: true });
+  drawMiniPlane(p, xP, ySky, C_P);
+  p.arrow(xP + 16, ySky, xP + 60, ySky, { c: C_X, w: 2.3 });
+  p.text(xP + 36, ySky - 10, '加速 a>0', { a: 'middle', c: C_X, b: true });
+
+  // 铅垂参考线 vs 后倾直线
+  p.line(xP, ySky + 4, xP, yGnd, { c: '#94a3b8', w: 1.2, dash: true });
+  const xBot = xP - 94;
+  p.line(xP, ySky + 4, xBot, yGnd, { c: C_Y, w: 2.2, dash: true });
+  const h = yGnd - ySky;
+  [1 / 16, 4 / 16, 9 / 16, 1].forEach(f => {
+    p.circle(xP - f * 94, ySky + f * h, 4.2, { c: C_R, fill: C_R });
+  });
+  p.text(xP - 26, ySky + 44, 'β', { c: C_Y, b: true, s: 15 });
+  p.text(xP - 138, 92, '向后倾斜直线！', { c: C_Y, b: true });
+  p.text(xP - 138, 112, 'tan β = a / g', { c: C_Y, b: true });
+
+  // 地面递增弹坑（留足底部间距不与总结字重叠）
+  const gxs = [70, 125, 192, xBot];
+  gxs.forEach((gx, i) => {
+    p.circle(gx, yGnd, 3.8, { c: C_X, fill: C_X });
+    if (i < gxs.length - 1) p.text((gx + gxs[i + 1]) / 2, yGnd + 16, `ΔX${i + 1}`, { a: 'middle', c: C_X, s: 12, b: true });
+  });
+  p.text(204, 222, 'ΔX₁ < ΔX₂ < ΔX₃（等差递增，公差 aΔt²）', { a: 'middle', c: C_R, b: true, s: 12.5 });
+}
+
+// 黄色便利贴：实时动态小剖面图
+function drawLiveMini() {
+  const svg = $('fig-live');
+  svg.innerHTML = '';
+  const el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; };
+  const W = 250, H = 138;
+  const ySky = 24, yGnd = 120;
+  // 动态水平视窗围绕当前飞机位置
+  const spanX = Math.max(260, derived().lead * 1.45);
+  const xMax = Math.max(spanX, planeX + 45);
+  const xMin = xMax - spanX;
+  const mx = x => 10 + ((x - xMin) / spanX) * (W - 20);
+  const my = y => yGnd - (y / Math.max(P.H, 20)) * (yGnd - ySky);
+
+  el('line', { x1: 8, y1: yGnd, x2: W - 8, y2: yGnd, stroke: '#64748b', 'stroke-width': 1.8 });
+  el('line', { x1: 8, y1: ySky, x2: W - 8, y2: ySky, stroke: '#93c5fd', 'stroke-width': 1.1, 'stroke-dasharray': '4 3' });
+
+  // 轨迹与炸弹
+  const airborne = bombs.filter(b => !b.landed);
+  for (const b of bombs) {
+    if (b.trailPts.length >= 2) {
+      let d = '';
+      for (let i = 0; i < b.trailPts.length; i++) {
+        const px = mx(b.trailPts[i].x), py = my(b.trailPts[i].y);
+        d += (i === 0 ? 'M' : 'L') + `${px.toFixed(1)},${py.toFixed(1)} `;
+      }
+      el('path', { d, fill: 'none', stroke: '#16a34a', 'stroke-width': 1.4, opacity: 0.75 });
+    }
+    const bx = mx(b.landed ? b.landX : b.mesh.position.x);
+    const by = my(b.landed ? 0 : b.mesh.position.y);
+    if (bx >= 6 && bx <= W - 6) el('circle', { cx: bx, cy: by, r: 3.3, fill: b.landed ? '#f59e0b' : '#e11d48' });
+  }
+  // 机-弹连线
+  if (airborne.length > 0) {
+    const low = airborne[0];
+    el('line', { x1: mx(planeX), y1: ySky, x2: mx(low.mesh.position.x), y2: my(low.mesh.position.y), stroke: '#9333ea', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' });
+  }
+  // 飞机小图标
+  const px = mx(planeX);
+  el('polygon', { points: `${px + 9},${ySky} ${px - 6},${ySky - 4} ${px - 6},${ySky + 4}`, fill: '#1e88e5' });
+}
+
+function drawStaticFigs() {
+  drawFigInertia();
+  drawFigSeq();
+  drawFigAcc();
+}
+
+// 中间金属装订线圈
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+/* ---------- 启动 ---------- */
+resize();
+buildRings();
+syncSliders();
+resetSim(false);
+drawStaticFigs();
+tick();
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStaticFigs(); })
+  .catch(() => {});
+
+setTimeout(() => startPlay(), 600);
+</script>
+</body>
+</html>

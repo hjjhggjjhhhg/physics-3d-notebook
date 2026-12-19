@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高中物理 3D 互动方格笔记本 · 合集</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --bar:#162438; --bar-h:48px;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink);background:var(--bar)}
+#shell{display:flex;flex-direction:column;height:100vh}
+
+/* ================= 顶部活页彩色书签栏 ================= */
+.topbar{
+  flex:none;height:var(--bar-h);background:linear-gradient(180deg,#1d2f49 0%,#132033 100%);
+  display:flex;align-items:flex-end;gap:6px;padding:0 14px;
+  border-bottom:2px solid #0e1726;box-shadow:0 3px 12px rgba(0,0,0,.28);
+  position:relative;z-index:30;user-select:none;
+}
+.brand{
+  display:flex;align-items:center;gap:7px;align-self:center;margin-right:8px;
+  padding:5px 11px;border-radius:10px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.08);color:#f8fafc;cursor:pointer;
+  font:700 15.5px var(--hand);letter-spacing:1px;transition:.16s;white-space:nowrap;
+}
+.brand:hover{background:rgba(255,255,255,.18);transform:translateY(-1px)}
+.brand.active{background:#fffdf6;color:#1a2233;border-color:#fffdf6}
+.brand small{font-size:11.5px;opacity:.72;font-weight:400}
+
+.tabs{display:flex;align-items:flex-end;gap:5px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;padding-top:6px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  position:relative;flex:0 0 auto;display:flex;align-items:center;gap:6px;
+  height:36px;padding:0 14px 2px;border:none;border-radius:11px 11px 0 0;cursor:pointer;
+  background:rgba(255,255,255,.11);color:#dbe7f5;font:700 14px var(--hand);
+  transition:.18s;white-space:nowrap;border-top:3px solid var(--accent,#38bdf8);
+}
+.tab:hover{background:rgba(255,255,255,.22);color:#fff;height:39px}
+.tab.active{
+  background:var(--paper);color:#1a2233;height:40px;
+  box-shadow:0 -3px 12px rgba(0,0,0,.22);
+}
+.tab .num{
+  font-family:ui-monospace,Menlo,monospace;font-size:11.5px;padding:1px 5px;border-radius:5px;
+  background:rgba(0,0,0,.22);color:#fff;
+}
+.tab.active .num{background:var(--accent);color:#fff}
+
+.nav-tools{display:flex;align-items:center;gap:5px;align-self:center;margin-left:6px}
+.tbtn{
+  font:700 13px var(--hand);border:1px solid rgba(255,255,255,.18);border-radius:8px;
+  padding:5px 10px;cursor:pointer;background:rgba(255,255,255,.09);color:#e2eeff;
+  transition:.15s;white-space:nowrap;
+}
+.tbtn:hover{background:rgba(255,255,255,.22);color:#fff}
+.tbtn:disabled{opacity:.35;cursor:not-allowed}
+
+/* ================= 主内容视口 ================= */
+.viewport{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--paper)}
+
+/* 模型 iframe 容器 */
+#frame-wrap{position:absolute;inset:0;display:none;background:#cfe8f7}
+#frame-wrap.show{display:block}
+#model-frame{width:100%;height:100%;border:none;display:block}
+.loading-mask{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background:rgba(255,253,246,.94);color:var(--ink);font-size:18px;font-weight:700;
+  pointer-events:none;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s;z-index:5;
+}
+.loading-mask.show{opacity:1;visibility:visible}
+.spinner{width:30px;height:30px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ================= 总目录封面页（方格手账风） ================= */
+#home{
+  position:absolute;inset:0;overflow-y:auto;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local;
+}
+#home.hide{display:none}
+.home-inner{
+  position:relative;max-width:1280px;margin:0 auto;padding:20px 32px 44px 82px;min-height:100%;
+}
+/* 左侧活页红线 + 装订圆孔 */
+.home-inner::before{
+  content:"";position:absolute;left:64px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.48);
+}
+.holes{
+  position:absolute;left:18px;top:24px;bottom:24px;width:26px;display:flex;flex-direction:column;
+  justify-content:space-between;pointer-events:none;
+}
+.hole{
+  width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 38% 35%,#dce3ec 0%,#9aa8b8 55%,#475569 100%);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.4),0 1px 0 #fff;
+}
+
+.cover-head{
+  display:flex;justify-content:space-between;align-items:flex-end;gap:14px;
+  border-bottom:2.5px solid var(--ink);padding-bottom:8px;margin-bottom:20px;flex-wrap:wrap;
+}
+.cover-head h1{font-size:33px;letter-spacing:3px;color:#1a2233;line-height:1.2}
+.cover-head .sub{
+  margin-top:4px;font-size:15.5px;color:#475569;
+}
+.hl{background:linear-gradient(transparent 56%,rgba(255,224,0,.62) 56%)}
+.stamp{
+  border:2.5px solid var(--red);border-radius:12px;padding:6px 14px;color:var(--red);
+  transform:rotate(-2.2deg);text-align:center;line-height:1.35;background:rgba(255,240,245,.55);
+  box-shadow:2px 2px 0 rgba(214,51,108,.18);
+}
+.stamp b{display:block;font-size:17px;letter-spacing:1.5px}
+.stamp small{font-size:12px;font-family:ui-monospace,Menlo,monospace}
+
+/* 3列 x 2行 活页卡片网格（5张物理卡片 + 1张黄色使用指南便利贴） */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 20px;align-items:stretch}
+
+.card{
+  position:relative;display:flex;flex-direction:column;background:rgba(255,255,255,.86);
+  border:2.2px solid #2c3e5e;border-radius:16px 6px 18px 8px/8px 16px 6px 18px;
+  padding:16px 15px 12px;cursor:pointer;transition:.2s;
+  box-shadow:4px 5px 0 rgba(31,58,110,.12);
+}
+.card:hover{
+  transform:translateY(-5px) rotate(-0.5deg);
+  box-shadow:7px 10px 0 rgba(31,58,110,.16);
+  background:#fff;
+}
+/* 顶部彩色和纸胶带 */
+.card::before{
+  content:"";position:absolute;top:-11px;left:50%;width:92px;height:22px;
+  transform:translateX(-50%) rotate(-2deg);opacity:.78;
+  background:var(--tape,rgba(147,197,253,.8));box-shadow:0 1px 2px rgba(0,0,0,.1);
+  transition:.2s;
+}
+.card:hover::before{transform:translateX(-50%) rotate(1deg) scale(1.04)}
+
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.card-no{
+  font-family:ui-monospace,Menlo,monospace;font-size:13px;font-weight:700;
+  padding:2px 8px;border-radius:999px;color:#fff;background:var(--accent,#2563eb);
+}
+.card-tag{
+  font-size:13px;color:#475569;padding:1px 8px;border-radius:6px;
+  background:rgba(226,232,240,.65);border:1px dashed #94a3b8;
+}
+.card h2{font-size:21px;color:#1a2233;margin:2px 0 3px;letter-spacing:1px}
+.card .preview{
+  width:100%;height:102px;margin:4px 0 6px;border-radius:8px;
+  background:rgba(255,253,246,.9);border:1.5px dashed #cbd5e1;display:block;
+}
+.card .desc{font-size:13.8px;color:#334155;line-height:1.52;flex:1}
+.card .motto{
+  margin-top:6px;padding:3px 7px;border-left:3px solid var(--red);
+  background:rgba(255,240,245,.55);color:var(--red);font-size:12.5px;font-weight:700;line-height:1.4;
+}
+.card-foot{
+  margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.card-chips{font-size:12px;color:#64748b}
+.open-pill{
+  font:700 14px var(--hand);color:var(--ink);background:#fff6a8;
+  border:1.8px solid var(--ink);border-radius:999px;padding:3px 12px;transition:.15s;white-space:nowrap;
+}
+.card:hover .open-pill{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* 第 6 格：手写黄色使用指南便利贴 */
+.guide-sticky{
+  position:relative;background:#fff6a8;padding:24px 20px 18px;transform:rotate(1.1deg);
+  box-shadow:0 12px 22px -10px rgba(0,0,0,.32),0 2px 5px rgba(0,0,0,.08);
+  display:flex;flex-direction:column;justify-content:space-between;
+}
+.guide-sticky::before{
+  content:"";position:absolute;top:-11px;left:50%;width:104px;height:24px;
+  transform:translateX(-50%) rotate(-3deg);background:rgba(251,182,206,.78);
+  box-shadow:0 1px 2px rgba(0,0,0,.1);
+}
+.guide-sticky h3{font-size:21px;color:#1a2233;margin-bottom:8px}
+.guide-sticky ul{list-style:none;font-size:14.8px;line-height:1.72;color:#334155}
+.guide-sticky li{position:relative;padding-left:20px;margin:4px 0}
+.guide-sticky li::before{content:"✎";position:absolute;left:0;color:#b45309}
+.kbd{
+  display:inline-block;padding:0 5px;border:1.5px solid #64748b;border-radius:5px;
+  background:#fff;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#1e293b;margin:0 2px;
+}
+.guide-foot{
+  margin-top:12px;padding-top:10px;border-top:1.5px dashed #b59e36;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;color:#786116;
+}
+.start-btn{
+  font:700 14.5px var(--hand);border:none;border-radius:10px;padding:6px 14px;cursor:pointer;
+  background:linear-gradient(135deg,#ff9a3c,#ff6a1a);color:#fff;box-shadow:0 3px 10px rgba(234,88,12,.3);transition:.15s;
+}
+.start-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+
+@media (max-width: 1060px){
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width: 720px){
+  .cards{grid-template-columns:1fr}
+  .home-inner{padding:24px 18px 60px 44px}
+  .home-inner::before{left:30px}
+  .holes{display:none}
+  .brand small,.nav-tools .hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+<div id="shell">
+
+  <!-- ===================== 顶部彩色活页书签栏 ===================== -->
+  <header class="topbar">
+    <button class="brand active" id="btn-home" title="返回总目录 (快捷键 0)">
+      📒 物理 3D 笔记本 <small id="brand-cnt">5 合 1</small>
+    </button>
+
+    <nav class="tabs" id="tabs" aria-label="物理模型切换"></nav>
+
+    <div class="nav-tools">
+      <button class="tbtn" id="btn-prev" title="上一章">‹ 上一章</button>
+      <button class="tbtn" id="btn-next" title="下一章">下一章 ›</button>
+      <button class="tbtn hide-sm" id="btn-full" title="全屏专注模式">⛶ 全屏</button>
+    </div>
+  </header>
+
+  <!-- ===================== 主内容区 ===================== -->
+  <main class="viewport">
+
+    <!-- 封面总目录页 -->
+    <section id="home">
+      <div class="home-inner">
+        <div class="holes" id="holes"></div>
+
+        <div class="cover-head">
+          <div>
+            <h1>高中物理 · 3D 互动方格笔记本</h1>
+            <p class="sub"><span class="hl">左半边 Three.js 3D 实时实验台</span> × <span class="hl">右半边手写方格讲义与便利贴</span>，一页吃透一个高考经典模型</p>
+          </div>
+          <div class="stamp">
+            <b>经典模型合集</b>
+            <small id="stamp-cnt">VOL. 01 · 5 MODELS</small>
+          </div>
+        </div>
+
+        <div class="cards" id="cards"></div>
+      </div>
+    </section>
+
+    <!-- 3D 模型 iframe 视图 -->
+    <section id="frame-wrap">
+      <div class="loading-mask" id="loading">
+        <div class="spinner"></div>
+        <span id="loading-txt">正在展开这一页的 3D 实验台…</span>
+      </div>
+      <iframe id="model-frame" title="物理 3D 互动演示"></iframe>
+    </section>
+
+  </main>
+</div>
+
+<script type="module">
+const MODELS = [
+  {
+    id: '01',
+    icon: '⛵',
+    short: '小船过河',
+    title: '小船过河',
+    tag: '运动的合成与分解',
+    file: './models/01-小船过河.html',
+    accent: '#0ea5e9',
+    tape: 'rgba(125,211,252,.78)',
+    desc: '水流着色器 + 3D 小船平行四边形合速度演示，一键对比「最短时间」与快船/慢船圆规法「最短位移」。',
+    motto: '口诀：时间看垂直，位移看合速；快船顶上游，慢船画切线。',
+    chips: '正交分解 · 圆规法 · 实时矢量'
+  },
+  {
+    id: '02',
+    icon: '🧥',
+    short: '晾衣架模型',
+    title: '晾衣架模型',
+    tag: '共点力平衡 · 活结',
+    file: './models/02-晾衣架模型.html',
+    accent: '#9333ea',
+    tape: 'rgba(216,180,254,.82)',
+    desc: '3D 阳台晾衣杆与可滑动 B 环，开启 3D 延长线等腰三角形直观看透「上下移 B 点拉力不变」，并可一键切「死结」对比！',
+    motto: '口诀：活结一根绳，等张又等角；上下移不变，全看水平距。',
+    chips: '活结 vs 死结 · 3D延长线 · T–d曲线'
+  },
+  {
+    id: '03',
+    icon: '🏭',
+    short: '传送带模型',
+    title: '传送带模型',
+    tag: '牛顿运动定律',
+    file: './models/03-传送带模型.html',
+    accent: '#f59e0b',
+    tape: 'rgba(253,224,71,.82)',
+    desc: '覆盖水平 3 类 + 倾斜 4 类共 7 种经典预设，6 参数全可调；带皮带粉笔划痕、共速判变弹窗、动态 v–t 面积图与分段表。',
+    motto: '口诀：先看相对找摩擦，共速瞬间判突变，倾斜生死 μ 与 tanθ。',
+    chips: '7大预设 · v–t面积表 · 共速判变'
+  },
+  {
+    id: '04',
+    icon: '⚡',
+    short: '电场加速偏转',
+    title: '带电粒子在电场中的运动',
+    tag: '静电场 · 示波管',
+    file: './models/04-带电粒子在电场中的运动.html',
+    accent: '#e11d48',
+    tape: 'rgba(253,164,175,.82)',
+    desc: '加速 + 偏转两级电场与荧光屏，可调正负电荷与量、质量、U、d、Eb、入射高度 y₀，留影轨迹直观看「同轨不同时」与中点延长线。',
+    motto: '口诀：加速看压不管 d，联立约掉 q 与 m；反延必过板中点。',
+    chips: '两级电场 · 留影对比 · 打板判据'
+  },
+  {
+    id: '05',
+    icon: '✈️',
+    short: '飞机投弹',
+    title: '飞机投弹',
+    tag: '平抛运动 · 惯性',
+    file: './models/05-飞机投弹.html',
+    accent: '#16a34a',
+    tape: 'rgba(134,239,172,.82)',
+    desc: '飞机匀速与匀变速连投 3D 长镜头，支持左键左右拖拽漫游与「跟随飞机」参考系视角，直观展示正下方铅垂线与变速斜线规律。',
+    motto: '口诀：惯性同速正下方，落地只看高；变速连线仍成直，tanβ = a/g。',
+    chips: '长镜头平移 · 1:3:5:7 · 变速斜线'
+  }
+];
+
+const $ = id => document.getElementById(id);
+const tabsEl = $('tabs');
+const cardsEl = $('cards');
+const homeEl = $('home');
+const frameWrap = $('frame-wrap');
+const frameEl = $('model-frame');
+const loadingEl = $('loading');
+const loadingTxt = $('loading-txt');
+const btnHome = $('btn-home');
+const btnPrev = $('btn-prev');
+const btnNext = $('btn-next');
+
+let currentId = 'home';
+
+/* ---------- 渲染顶部彩色书签栏 & 封面目录卡片 ---------- */
+function buildUI() {
+  const n = MODELS.length;
+  $('brand-cnt').textContent = `${n} 合 1`;
+  $('stamp-cnt').textContent = `VOL. 01 · ${n} MODELS`;
+  // 左侧装订圆孔
+  const holes = $('holes');
+  for (let i = 0; i < 12; i++) holes.appendChild(Object.assign(document.createElement('span'), { className: 'hole' }));
+
+  MODELS.forEach((m, idx) => {
+    // 顶部书签 Tab
+    const tab = document.createElement('button');
+    tab.className = 'tab';
+    tab.dataset.id = m.id;
+    tab.style.setProperty('--accent', m.accent);
+    tab.title = `${m.title}（快捷键 ${idx + 1}）`;
+    tab.innerHTML = `<span class="num">${m.id}</span><span>${m.icon} ${m.short}</span>`;
+    tab.addEventListener('click', () => openModel(m.id));
+    tabsEl.appendChild(tab);
+
+    // 目录手账卡片
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.style.setProperty('--accent', m.accent);
+    card.style.setProperty('--tape', m.tape);
+    card.innerHTML = `
+      <div class="card-top">
+        <span class="card-no">No. ${m.id}</span>
+        <span class="card-tag">${m.tag}</span>
+      </div>
+      <h2>${m.icon} ${m.title}</h2>
+      <svg class="preview" id="prev-${m.id}" viewBox="0 0 300 120"></svg>
+      <p class="desc">${m.desc}</p>
+      <div class="motto">${m.motto}</div>
+      <div class="card-foot">
+        <span class="card-chips">${m.chips}</span>
+        <span class="open-pill">翻开这一页 ▶</span>
+      </div>
+    `;
+    card.addEventListener('click', () => openModel(m.id));
+    cardsEl.appendChild(card);
+  });
+
+  // 第 6 格：使用指南黄色便利贴
+  const guide = document.createElement('aside');
+  guide.className = 'guide-sticky';
+  guide.innerHTML = `
+    <div>
+      <h3>📌 这本 3D 笔记本怎么用？</h3>
+      <ul>
+        <li><b>拖拽换位 & 调宽</b>：拖动中间装订脊调整左右宽度；拖顶部「⠿ 换边」或点中央「⇄」把 3D 模型与笔记左右互换。</li>
+        <li><b>横向翻页 & 折叠</b>：笔记采用活页翻页，不再上下长滚；顶部常驻「📌 展开便利贴」抽屉，例题解析与易错清单均可折叠展开。</li>
+        <li><b>快捷切章</b>：顶部彩色书签一键切换；按 <span class="kbd">1</span>–<span class="kbd">5</span> 直达对应模型，按 <span class="kbd">0</span> 回到本目录页。</li>
+        <li><b>双栏联动</b>：点笔记里的「▶ 演示」按钮，3D 实验台自动套用该节参数并实时开演。</li>
+      </ul>
+    </div>
+    <div class="guide-foot">
+      <span>共 ${MODELS.length} 章 · 全部联动</span>
+      <button class="start-btn" id="btn-start-01">从第 01 章开始 ▶</button>
+    </div>
+  `;
+  cardsEl.appendChild(guide);
+  $('btn-start-01').addEventListener('click', () => openModel('01'));
+}
+
+/* ---------- 切换模型 / 回到总目录 ---------- */
+function updateNavState() {
+  btnHome.classList.toggle('active', currentId === 'home');
+  tabsEl.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.id === currentId));
+  const idx = MODELS.findIndex(m => m.id === currentId);
+  btnPrev.disabled = (currentId === 'home' || idx <= 0);
+  btnNext.disabled = (idx === MODELS.length - 1);
+  if (currentId === 'home') {
+    document.title = '高中物理 3D 互动方格笔记本 · 合集';
+  } else if (idx >= 0) {
+    document.title = `${MODELS[idx].id} ${MODELS[idx].title} · 高中物理 3D 笔记本`;
+  }
+}
+
+function showHome(pushHash = true) {
+  currentId = 'home';
+  homeEl.classList.remove('hide');
+  frameWrap.classList.remove('show');
+  // 卸载旧 iframe 释放 WebGL 显存
+  frameEl.src = 'about:blank';
+  loadingEl.classList.remove('show');
+  if (pushHash && location.hash !== '#home' && location.hash !== '') {
+    history.replaceState(null, '', '#home');
+  }
+  updateNavState();
+}
+
+function openModel(id, pushHash = true) {
+  const m = MODELS.find(x => x.id === id);
+  if (!m) { showHome(pushHash); return; }
+  if (currentId === id && frameWrap.classList.contains('show')) return;
+  currentId = id;
+  homeEl.classList.add('hide');
+  frameWrap.classList.add('show');
+  loadingTxt.textContent = `正在展开 No.${m.id} ${m.title} 3D 实验台…`;
+  loadingEl.classList.add('show');
+  frameEl.src = encodeURI(m.file);
+  if (pushHash) history.replaceState(null, '', '#' + id);
+  updateNavState();
+}
+
+frameEl.addEventListener('load', () => {
+  if (currentId !== 'home') loadingEl.classList.remove('show');
+});
+
+btnHome.addEventListener('click', () => showHome(true));
+btnPrev.addEventListener('click', () => {
+  const idx = MODELS.findIndex(m => m.id === currentId);
+  if (idx > 0) openModel(MODELS[idx - 1].id);
+});
+btnNext.addEventListener('click', () => {
+  const idx = MODELS.findIndex(m => m.id === currentId);
+  if (idx < 0) openModel(MODELS[0].id);
+  else if (idx < MODELS.length - 1) openModel(MODELS[idx + 1].id);
+});
+
+// 全屏切换
+$('btn-full').addEventListener('click', () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.().catch(() => {});
+});
+document.addEventListener('fullscreenchange', () => {
+  $('btn-full').textContent = document.fullscreenElement ? '✕ 退出全屏' : '⛶ 全屏';
+});
+
+// 快捷键 0 回目录，1~9 切前 9 章
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '0' || e.key === 'Escape') showHome(true);
+  else if (e.key >= '1' && e.key <= '9') {
+    const idx = Number(e.key) - 1;
+    if (MODELS[idx]) openModel(MODELS[idx].id);
+  }
+});
+
+addEventListener('hashchange', () => {
+  const h = location.hash.replace('#', '');
+  if (!h || h === 'home') showHome(false);
+  else openModel(h, false);
+});
+
+/* =========================================================
+   5 张目录卡片的 rough.js 手绘物理示意简图
+   ========================================================= */
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 1.0, bowing: 0.7, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.8;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.5 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.5 });
+    },
+    rect(x, y, w, h, o = {}) {
+      if (rc) return add(rc.rectangle(x, y, w, h, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('rect', { x, y, width: w, height: h, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 7.5, a = Math.atan2(y2 - y1, x2 - x1);
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.4 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    path(d, o = {}) { return plain('path', { d, fill: 'none', stroke: o.c || '#1f3a6e', 'stroke-width': o.w || 2.1, ...(o.dash ? { 'stroke-dasharray': '4 3' } : {}) }); },
+    text(x, y, s, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 11.5, 'font-family': 'LXGW WenKai,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.textContent = s; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+/* 可拓展的预览图注册表：新增模型只需往 PREVIEW_DRAWERS['06'] = (p) => { ... } 追加 */
+const PREVIEW_DRAWERS = {
+  '01': (p) => {
+    p.line(18, 22, 282, 22, { c: '#4f6d8a', w: 2 }); p.line(18, 98, 282, 98, { c: '#4f6d8a', w: 2 });
+    p.line(110, 22, 110, 98, { c: '#94a3b8', w: 1.2, dash: true });
+    p.line(110, 96, 178, 22, { c: '#16a34a', w: 1.4, dash: true });
+    p.arrow(110, 96, 86, 40, { c: '#ff7a1a', w: 2.2 });
+    p.arrow(110, 96, 174, 96, { c: '#1e88e5', w: 2.2 });
+    p.arrow(110, 96, 150, 40, { c: '#16a34a', w: 2.4 });
+    p.line(86, 40, 150, 40, { c: '#94a3b8', w: 1, dash: true });
+    p.line(174, 96, 150, 40, { c: '#94a3b8', w: 1, dash: true });
+    p.text(64, 42, 'v船', { c: '#ff7a1a', b: true }); p.text(178, 92, 'v水', { c: '#1e88e5', b: true });
+    p.text(156, 44, 'v合', { c: '#16a34a', b: true }); p.text(230, 38, '水流→', { c: '#60a5fa' });
+  },
+  '02': (p) => {
+    p.line(68, 14, 68, 108, { c: '#475569', w: 2.4 }); p.line(232, 14, 232, 108, { c: '#475569', w: 2.4 });
+    p.line(54, 108, 246, 108, { c: '#94a3b8', w: 1.3 });
+    p.line(68, 30, 150, 68, { c: '#ff7a1a', w: 2.2 }); p.line(232, 30, 150, 68, { c: '#1e88e5', w: 2.2 });
+    p.line(150, 68, 232, 106, { c: '#9333ea', w: 1.5, dash: true });
+    p.line(68, 30, 232, 30, { c: '#9333ea', w: 1.2, dash: true });
+    p.arrow(150, 68, 150, 102, { c: '#e11d48', w: 2.2 });
+    p.circle(150, 68, 4.5, { c: '#1f3a6e', fill: '#fff', w: 2 });
+    p.text(150, 23, 'd', { a: 'middle', c: '#9333ea', b: true });
+    p.text(158, 98, 'G', { c: '#e11d48', b: true }); p.text(238, 104, 'B′', { c: '#9333ea', b: true });
+  },
+  '03': (p) => {
+    p.line(30, 96, 200, 30, { c: '#334155', w: 3.2 });
+    p.line(36, 106, 206, 40, { c: '#475569', w: 2.2 });
+    p.circle(33, 101, 6, { c: '#475569', fill: '#cbd5e1' }); p.circle(203, 35, 6, { c: '#475569', fill: '#cbd5e1' });
+    p.rect(128, 35, 22, 16, { c: '#c2410c', fill: '#fed7aa' });
+    p.arrow(128, 45, 92, 60, { c: '#16a34a', w: 2.1 });
+    p.arrow(150, 38, 180, 26, { c: '#ff7a1a', w: 2.1 });
+    p.arrow(218, 98, 286, 98, { c: '#1f3a6e', w: 1.3, h: 5 }); p.arrow(218, 98, 218, 22, { c: '#1f3a6e', w: 1.3, h: 5 });
+    p.line(218, 56, 282, 56, { c: '#1e88e5', w: 1.2, dash: true });
+    p.line(218, 98, 240, 56, { c: '#16a34a', w: 2.2 }); p.line(240, 56, 280, 36, { c: '#16a34a', w: 2.2 });
+    p.circle(240, 56, 3.2, { c: '#d97706', fill: '#f59e0b' });
+    p.text(244, 52, '共速', { c: '#b45309', s: 10.5, b: true });
+  },
+  '04': (p) => {
+    p.line(28, 26, 28, 96, { c: '#e11d48', w: 2.6 }); p.line(68, 26, 68, 54, { c: '#0284c7', w: 2.6 }); p.line(68, 68, 68, 96, { c: '#0284c7', w: 2.6 });
+    p.line(94, 32, 206, 32, { c: '#0284c7', w: 2.6 }); p.line(94, 90, 206, 90, { c: '#e11d48', w: 2.6 });
+    p.line(266, 16, 266, 106, { c: '#15803d', w: 3 });
+    p.line(24, 61, 266, 61, { c: '#94a3b8', w: 1, dash: true });
+    p.line(30, 61, 94, 61, { c: '#16a34a', w: 2.2 });
+    p.path('M94,61 Q150,61 206,38', { c: '#16a34a', w: 2.3 });
+    p.line(206, 38, 266, 14, { c: '#16a34a', w: 2.2 });
+    p.line(150, 61, 206, 38, { c: '#9333ea', w: 1.5, dash: true });
+    p.circle(150, 61, 3.2, { c: '#9333ea', fill: '#9333ea' });
+    p.circle(266, 14, 3.5, { c: '#15803d', fill: '#4ade80' });
+    p.text(146, 78, 'L/2', { a: 'middle', c: '#9333ea', b: true, s: 10.5 });
+  },
+  '05': (p) => {
+    p.line(16, 102, 284, 102, { c: '#475569', w: 2 });
+    p.line(26, 24, 260, 24, { c: '#93c5fd', w: 1.2, dash: true });
+    p.line(200, 24, 232, 24, { c: '#1e88e5', w: 3 }); p.line(202, 24, 198, 17, { c: '#1e88e5', w: 2 }); p.line(214, 24, 209, 17, { c: '#1e88e5', w: 2 });
+    p.line(216, 26, 216, 102, { c: '#9333ea', w: 1.6, dash: true });
+    [34, 52, 76, 102].forEach((y, i) => {
+      p.circle(216, y, 3.3, { c: '#e11d48', fill: '#e11d48' });
+      const x0 = 216 - (i + 1) * 34;
+      p.path(`M${x0},24 Q${(x0 + 216) / 2},24 216,${y}`, { c: '#16a34a', w: 1.5 });
+    });
+    [96, 136, 176].forEach(gx => p.circle(gx, 102, 3, { c: '#f59e0b', fill: '#f59e0b' }));
+    p.text(226, 66, '正下方', { c: '#9333ea', b: true, s: 11 });
+    p.text(116, 94, '等距 ΔX', { c: '#d97706', b: true, s: 10.5 });
+  }
+};
+
+function drawPreviews() {
+  MODELS.forEach((m, i) => {
+    const svg = $('prev-' + m.id);
+    if (!svg) return;
+    const p = pen(svg, 3 + i * 4);
+    p.clear();
+    const fn = PREVIEW_DRAWERS[m.id];
+    if (fn) {
+      fn(p);
+    } else {
+      // 兜底占位手绘图（若新模型尚未提供自定义预览图）
+      p.line(24, 96, 276, 96, { c: '#64748b', w: 1.8 });
+      p.arrow(50, 94, 240, 32, { c: m.accent || '#2563eb', w: 2.2 });
+      p.text(150, 66, `${m.icon} ${m.title}`, { a: 'middle', c: '#1f3a6e', b: true, s: 14 });
+    }
+  });
+}
+
+/* ---------- 启动 ---------- */
+buildUI();
+drawPreviews();
+
+const initHash = location.hash.replace('#', '');
+if (initHash && MODELS.some(m => m.id === initHash)) openModel(initHash, false);
+else showHome(false);
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawPreviews(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,456 @@
+/* =====================================================================
+   高中物理 3D 笔记本 · 统一交互增强层
+   1) 拖拽互换「3D模型 ↔ 方格笔记」位置 + 拖拽装订脊调整左右比例
+   2) 笔记本横向分页（告别上下长滚）+ 智能内容分组防来回翻页
+   3) 常驻可折叠「实时数据便利贴抽屉」+ 页内小模块折叠按钮
+   ===================================================================== */
+
+/* ---------- 1. 分栏布局与左右互换 ---------- */
+#app{
+  --split: 50%;
+  display:flex !important;
+  flex-direction:row;
+  height:100vh;
+  position:relative;
+  overflow:hidden;
+}
+#app.swapped{ flex-direction:row-reverse !important; }
+
+#stage{
+  flex: 0 0 var(--split) !important;
+  width: var(--split) !important;
+  min-width: 280px;
+}
+#notebook{
+  flex: 1 1 auto !important;
+  min-width: 300px;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-shadow: inset 14px 0 18px -14px rgba(0,0,0,.32);
+}
+#app.swapped #notebook{
+  box-shadow: inset -14px 0 18px -14px rgba(0,0,0,.32) !important;
+}
+
+/* 金属装订脊升级为可拖拽调宽把手 + 中央一键/拖拽换边按钮 */
+.binding{
+  left: var(--split) !important;
+  pointer-events: auto !important;
+  cursor: col-resize;
+  transition: background .15s;
+}
+#app.swapped .binding{
+  left: calc(100% - var(--split)) !important;
+}
+.binding:hover{
+  background: rgba(56,189,248,.16);
+}
+.binding .ring{ pointer-events: none; }
+
+.spine-swap-btn{
+  position:absolute;
+  top:50%; left:var(--split);
+  transform:translate(-50%,-50%);
+  width:30px; height:30px;
+  border-radius:50%;
+  border:2px solid #fff;
+  background:linear-gradient(135deg,#2563eb,#1e40af);
+  color:#fff;
+  font:700 15px/1 system-ui,sans-serif;
+  display:flex;align-items:center;justify-content:center;
+  cursor:grab;
+  box-shadow:0 3px 10px rgba(0,0,0,.38);
+  z-index:25;
+  transition:transform .16s, background .16s;
+  user-select:none;
+}
+#app.swapped .spine-swap-btn{
+  left:calc(100% - var(--split));
+}
+.spine-swap-btn:hover{
+  transform:translate(-50%,-50%) scale(1.14);
+  background:linear-gradient(135deg,#f59e0b,#ea580c);
+}
+.spine-swap-btn:active{ cursor:grabbing; }
+
+/* 3D 舞台顶部中央 & 笔记顶部的「拖动换位」小把手 */
+.drag-pill{
+  display:inline-flex;align-items:center;gap:4px;
+  font:700 12px var(--hand);
+  padding:3px 9px;
+  border-radius:999px;
+  cursor:grab;
+  user-select:none;
+  transition:.15s;
+  white-space:nowrap;
+}
+.drag-pill:active{ cursor:grabbing; }
+
+.stage-drag-pill{
+  position:absolute;
+  top:12px; right:124px;
+  z-index:8;
+  background:rgba(15,28,48,.70);
+  color:#e2eeff;
+  border:1.5px solid rgba(255,255,255,.28);
+  backdrop-filter:blur(6px);
+  box-shadow:0 3px 10px rgba(0,0,0,.22);
+}
+.stage-drag-pill:hover{
+  background:rgba(234,88,12,.9);
+  border-color:#fde68a;
+  color:#fff;
+}
+
+.nb-drag-pill{
+  background:rgba(255,255,255,.85);
+  color:#334155;
+  border:1.5px dashed #94a3b8;
+}
+.nb-drag-pill:hover{
+  background:#ffe680;
+  border-color:#b45309;
+  color:#1e293b;
+}
+
+/* 拖拽交换位置时的半透明目标落位幽灵框 */
+.swap-overlay{
+  position:fixed;inset:0;z-index:999;pointer-events:none;
+  display:none;
+}
+.swap-overlay.show{ display:block; pointer-events:auto; cursor:grabbing; }
+.swap-zone{
+  position:absolute;top:14px;bottom:14px;
+  border:3px dashed #3b82f6;
+  border-radius:18px;
+  background:rgba(59,130,246,.14);
+  backdrop-filter:blur(2px);
+  display:flex;align-items:center;justify-content:center;
+  font:700 22px var(--hand);
+  color:#1e3a8a;
+  text-shadow:0 1px 0 #fff;
+  transition:.15s;
+}
+.swap-zone.ready{
+  border-color:#16a34a;
+  background:rgba(34,197,94,.20);
+  color:#14532d;
+}
+.swap-ghost{
+  position:fixed;z-index:1000;pointer-events:none;
+  padding:8px 16px;border-radius:12px;
+  background:rgba(15,28,48,.92);color:#fff;
+  border:2px solid #ffd54a;
+  font:700 14.5px var(--hand);
+  box-shadow:0 10px 26px rgba(0,0,0,.35);
+  transform:translate(-50%,-50%);
+  white-space:nowrap;
+}
+
+body.ux-resizing, body.ux-resizing *{
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+.resize-shield{
+  position:fixed;inset:0;z-index:998;display:none;
+}
+body.ux-resizing .resize-shield{ display:block; }
+
+/* ---------- 2. 笔记本横向翻页结构 ---------- */
+#notebook .paper{
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  padding:16px 20px 0 54px !important;
+  overflow:hidden !important;
+  font-size:15.8px !important;
+  line-height:1.65 !important;
+}
+#notebook .paper::before{
+  left:40px !important;
+}
+
+#notebook .head{
+  flex:none;
+  margin-bottom:8px !important;
+  padding-bottom:6px !important;
+  gap:8px;
+  flex-wrap:wrap;
+  align-items:center !important;
+}
+#notebook .head h1{
+  font-size:25px !important;
+  letter-spacing:2px !important;
+  line-height:1.2;
+}
+#notebook .head h1 span{
+  font-size:13.5px !important;
+  margin-left:6px !important;
+}
+.nb-head-right{
+  display:flex;align-items:center;gap:7px;margin-left:auto;
+}
+#notebook .head .date{
+  font-size:12.5px !important;
+  line-height:1.25 !important;
+}
+
+/* 章节页签目录栏（替代原上下锚点） */
+.nb-page-tabs{
+  flex:none;
+  display:flex;flex-wrap:wrap;gap:5px;
+  margin:0 0 8px 0;
+  padding-bottom:6px;
+  border-bottom:1.5px dashed #cbd5e1;
+}
+.nb-ptab{
+  font:700 13px var(--hand);
+  padding:2px 10px;
+  border-radius:999px;
+  border:1.5px solid #cbd5e1;
+  background:rgba(255,255,255,.78);
+  color:#475569;
+  cursor:pointer;
+  transition:.15s;
+  white-space:nowrap;
+}
+.nb-ptab:hover{
+  background:#fff6a8;
+  border-color:#ca8a04;
+  color:#1a2233;
+}
+.nb-ptab.active{
+  background:linear-gradient(180deg,#fff3a1,#ffe066);
+  border-color:#d97706;
+  color:#1a2233;
+  box-shadow:0 2px 5px rgba(217,119,6,.2);
+}
+
+/* 常驻可折叠「实时数据 & 便利贴」抽屉条（每页都能秒看，告别来回翻页！） */
+.nb-sticky-dock{
+  flex:none;
+  margin-bottom:8px;
+  position:relative;
+  z-index:12;
+}
+.nb-dock-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:5px 11px;
+  border-radius:10px;
+  background:linear-gradient(90deg,rgba(255,246,168,.88),rgba(216,245,225,.82));
+  border:1.6px dashed #a8912a;
+  cursor:pointer;
+  user-select:none;
+  transition:.15s;
+}
+.nb-dock-bar:hover{ filter:brightness(.98); }
+.nb-dock-summary{
+  font-size:13.2px;
+  color:#334155;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  flex:1;
+}
+.nb-dock-summary b{ color:#1a2233; font-family:ui-monospace,Menlo,monospace; font-size:12.5px; }
+.nb-dock-toggle{
+  font:700 12.8px var(--hand);
+  padding:2px 9px;
+  border-radius:999px;
+  border:1.5px solid #8c7519;
+  background:#fff;
+  color:#1a2233;
+  white-space:nowrap;
+}
+.nb-dock-body{
+  display:none;
+  position:absolute;
+  top:calc(100% + 6px);
+  left:0; right:0;
+  max-height:66vh;
+  overflow-y:auto;
+  padding:14px 12px 12px;
+  border-radius:12px;
+  background:rgba(255,253,246,.97);
+  border:2px solid #94a3b8;
+  box-shadow:0 16px 36px rgba(15,28,48,.26);
+  z-index:25;
+}
+.nb-sticky-dock.open .nb-dock-body{ display:block; }
+
+/* 抽屉里并排展示原本的两张手写便利贴 */
+.nb-dock-body .live{
+  position:static !important;
+  display:grid !important;
+  grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)) !important;
+  gap:16px !important;
+  align-items:start !important;
+}
+.nb-dock-body .sticky{
+  margin-top:0 !important;
+  max-width:none !important;
+  transform:rotate(.4deg) !important;
+}
+.nb-dock-body .sticky2{
+  transform:rotate(-.4deg) !important;
+}
+
+/* 单页正文主舞台（默认一屏完整显示，无上下翻页！） */
+.nb-pages-stage{
+  position:relative;
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+}
+.nb-page{
+  display:none;
+  height:100%;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:2px 6px 14px 2px;
+  scrollbar-width:thin;
+  scrollbar-color:#cbd5e1 transparent;
+}
+.nb-page.active{
+  display:block;
+  animation:nbTurn .22s ease-out;
+}
+@keyframes nbTurn{
+  from{ opacity:0; transform:translateX(16px); }
+  to{ opacity:1; transform:translateX(0); }
+}
+.nb-page.turn-prev.active{
+  animation:nbTurnPrev .22s ease-out;
+}
+@keyframes nbTurnPrev{
+  from{ opacity:0; transform:translateX(-16px); }
+  to{ opacity:1; transform:translateX(0); }
+}
+
+/* 解放 270px 侧栏宽度后，单页内容更紧凑舒展 */
+.nb-page section{ margin-bottom:14px !important; }
+.nb-page section:last-child{ margin-bottom:4px !important; }
+.nb-page h2{ font-size:19.5px !important; margin:2px 0 6px !important; }
+.nb-page h2 .no{ width:24px !important; height:24px !important; font-size:13.5px !important; }
+.nb-page .formula{ font-size:16.5px !important; padding:6px 12px !important; margin:6px 0 6px 2px !important; }
+.nb-page svg.fig{ max-height:192px; width:auto !important; max-width:100% !important; margin:4px auto !important; }
+.nb-page .vt-box{ padding:6px 6px 3px !important; margin:5px 0 !important; }
+.nb-page .vt-box svg{ max-height:195px; width:auto !important; max-width:100% !important; margin:0 auto !important; }
+.nb-page .cap{ text-align:center; margin:0 0 5px !important; }
+.nb-page .tip{ padding:6px 10px !important; margin:6px 0 !important; font-size:14.2px !important; }
+.nb-page .note-aside{ margin:4px 0 6px !important; padding:4px 9px !important; font-size:13.8px !important; }
+
+/* 页内两栏小图并排辅助（可选紧凑感） */
+.nb-page .demo{ font-size:13.8px !important; padding:3px 10px !important; margin:4px 6px 2px 0 !important; }
+
+/* ---------- 3. 页内小页面折叠按钮卡片（手账风） ---------- */
+.nb-fold{
+  margin:7px 0;
+  border:1.8px dashed #8fa3bf;
+  border-radius:10px;
+  background:rgba(255,255,255,.68);
+  overflow:hidden;
+  transition:border-color .15s;
+}
+.nb-fold[open]{
+  border-style:solid;
+  border-color:#64748b;
+  background:rgba(255,255,255,.86);
+}
+.nb-fold > summary{
+  list-style:none;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 11px;
+  cursor:pointer;
+  user-select:none;
+  font-weight:700;
+  font-size:14.8px;
+  color:#1a2233;
+  background:rgba(241,245,249,.65);
+  transition:background .15s;
+}
+.nb-fold > summary::-webkit-details-marker{ display:none; }
+.nb-fold > summary:hover{ background:rgba(255,238,153,.55); }
+.nb-fold > summary .fold-arrow{
+  font-size:12px;
+  color:#475569;
+  padding:1px 7px;
+  border-radius:999px;
+  background:rgba(255,255,255,.85);
+  border:1px solid #cbd5e1;
+  transition:transform .18s;
+  white-space:nowrap;
+}
+.nb-fold[open] > summary .fold-arrow::before{ content:"▾ 收起"; }
+.nb-fold:not([open]) > summary .fold-arrow::before{ content:"▸ 展开"; }
+.nb-fold-body{
+  padding:7px 12px 9px;
+  border-top:1px dashed #cbd5e1;
+}
+.nb-fold.warn{
+  border-color:rgba(214,51,108,.55);
+  background:rgba(255,245,248,.62);
+}
+.nb-fold.warn > summary{
+  background:rgba(255,232,240,.65);
+  color:#9f1239;
+}
+
+/* ---------- 4. 底部固定翻页按钮栏 ---------- */
+.nb-pager{
+  flex:none;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:9px 4px 12px 0;
+  margin-top:4px;
+  border-top:2px solid var(--ink);
+  background:linear-gradient(180deg,rgba(255,253,246,.85),var(--paper));
+}
+.pg-btn{
+  font:700 14.5px var(--hand);
+  padding:5px 14px;
+  border-radius:12px 6px 12px 6px;
+  border:2px solid var(--ink);
+  background:#fff;
+  color:var(--ink);
+  cursor:pointer;
+  box-shadow:2px 2px 0 rgba(31,58,110,.15);
+  transition:.15s;
+  white-space:nowrap;
+}
+.pg-btn:hover:not(:disabled){
+  background:#ffe680;
+  transform:translateY(-1px);
+}
+.pg-btn:disabled{
+  opacity:.36;
+  cursor:not-allowed;
+  box-shadow:none;
+}
+.pg-mid{
+  display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;
+}
+.pg-info{
+  font-size:13.5px;color:#334155;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px;
+}
+.pg-dots{
+  display:flex;align-items:center;gap:6px;
+}
+.pg-dot{
+  width:9px;height:9px;border-radius:50%;
+  border:1.5px solid var(--ink);background:#fff;
+  cursor:pointer;padding:0;transition:.16s;
+}
+.pg-dot.active{
+  width:22px;border-radius:999px;background:#f59e0b;border-color:#b45309;
+}
+
+/* 隐藏旧静态单栏布局冗余容器 */
+.nb-hidden-src{ display:none !important; }
+
+@media (max-width: 900px){
+  #app{ flex-direction:column !important; height:auto !important; overflow:auto !important; }
+  #app.swapped{ flex-direction:column-reverse !important; }
+  #stage{ flex:none !important; width:100% !important; height:76vh !important; }
+  #notebook{ flex:none !important; width:100% !important; height:84vh !important; }
+  .binding, .stage-drag-pill{ display:none !important; }
+}

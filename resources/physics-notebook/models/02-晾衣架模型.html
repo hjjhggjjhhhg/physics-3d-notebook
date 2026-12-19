@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>晾衣架模型 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --t1:#ff7a1a; --t2:#1e88e5; --grav:#e11d48; --res:#16a34a; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cfe8f7;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 15px var(--hand);padding:1px 8px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:11px}
+.vlabel.small{font-size:13px;opacity:.92}
+.plabel{font:700 13px var(--hand);color:#fff;background:rgba(20,30,50,.76);padding:2px 8px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.9);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.88);color:#234}
+
+.hud{position:absolute;z-index:5;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.tl{top:12px;left:14px;max-width:calc(100% - 196px)}
+.hud-card{background:rgba(12,26,46,.66);backdrop-filter:blur(8px);border-radius:14px;padding:10px 14px;text-shadow:none;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:23px;font-weight:700;letter-spacing:2px;line-height:1.25}
+.hud-title small{font-size:13px;opacity:.82;margin-left:6px;letter-spacing:1px;font-weight:400}
+.legend{margin-top:5px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:3px 11px;opacity:.95}
+.legend i{display:inline-block;width:14px;height:4.5px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:7px;padding-top:7px;border-top:1px solid rgba(255,255,255,.16);
+  font-size:13.5px;line-height:1.62;min-width:242px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .badge{display:inline-block;padding:0 7px;border-radius:999px;font-size:12px;font-weight:700;margin-right:4px}
+.readout .badge.slip{background:#16a34a;color:#fff}
+.readout .badge.fixed{background:#e11d48;color:#fff}
+.readout .muted{opacity:.78;font-size:12px}
+
+.tr{top:14px;right:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.chip{font:600 14px var(--hand);border:none;border-radius:999px;padding:6px 14px;cursor:pointer;
+  background:rgba(255,255,255,.88);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:5px;user-select:none}
+
+.panel{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;background:rgba(12,24,42,.78);backdrop-filter:blur(10px);
+  border-radius:16px;padding:11px 16px 12px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.28)}
+.mode-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.mode-pill{font:700 14px var(--hand);border:1.5px solid rgba(255,255,255,.28);border-radius:999px;padding:4px 13px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s}
+.mode-pill:hover{background:rgba(255,255,255,.22)}
+.mode-pill.active-slip{background:#16a34a;border-color:#86efac;color:#fff}
+.mode-pill.active-fixed{background:#e11d48;border-color:#fda4af;color:#fff}
+.mode-hint{font-size:13px;color:#cbd5e1;margin-left:auto}
+
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px}
+.sl{display:grid;grid-template-columns:92px 1fr 48px 26px;align-items:center;gap:7px;font-size:14px}
+.sl .nm b{font-size:15px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a}
+.sl .u{font-size:12px;opacity:.72}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;align-items:center}
+.btn{font:700 14px var(--hand);border:none;border-radius:10px;padding:6px 13px;cursor:pointer;color:#fff;background:rgba(255,255,255,.15);transition:.15s}
+.btn:hover{background:rgba(255,255,255,.28)}
+.btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.playing{background:linear-gradient(135deg,#10b981,#059669)}
+.btns label{font-size:14px;display:flex;align-items:center;gap:5px;cursor:pointer;margin-left:auto}
+
+.toast{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%) scale(.92);z-index:6;opacity:0;pointer-events:none;
+  background:rgba(255,255,255,.95);color:#123;border-radius:14px;padding:10px 18px;font-size:16px;font-weight:700;
+  box-shadow:0 10px 30px rgba(0,0,0,.24);transition:.3s;text-align:center;max-width:80%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:13px;font-weight:400;color:#456;margin-top:2px}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local;box-shadow:inset 14px 0 18px -14px rgba(0,0,0,.35)}
+.paper{position:relative;padding:30px 26px 90px 62px;font-size:17px;line-height:1.75}
+.paper::before{content:"";position:absolute;left:46px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:18px}
+.head h1{font-size:34px;letter-spacing:3px;color:#1a2233}
+.head h1 span{font-size:16px;letter-spacing:1px;color:#667;margin-left:10px;font-weight:400}
+.head .date{font-size:15px;color:#556;text-align:right;line-height:1.4}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:22px}
+.main section{margin-bottom:30px;position:relative}
+h2{font-size:22px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:28px;height:28px;border:2px solid #1a2233;border-radius:50%;
+  font-size:15px;margin-right:8px;vertical-align:2px;background:#fff}
+p{margin:4px 0}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:22px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:15px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-1deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.hlp{background:linear-gradient(transparent 55%,rgba(216,180,254,.6) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.ct1{color:var(--t1);font-weight:700;font-style:italic}
+.ct2{color:var(--t2);font-weight:700;font-style:italic}
+.cg{color:var(--grav);font-weight:700;font-style:italic}
+.cr{color:var(--res);font-weight:700;font-style:italic}
+.ca{color:var(--aux);font-weight:700}
+.ct1 sub,.ct2 sub,.cg sub,.cr sub,.m sub{font-style:normal;font-size:12px}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.25;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.sqrt{border-top:1.6px solid currentColor;padding:0 2px;margin-left:1px}
+.formula{margin:10px 0 10px 4px;padding:8px 16px;display:inline-block;background:rgba(255,255,255,.6);font-size:18px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.2)}
+.formula.aux{border-color:var(--aux);box-shadow:3px 3px 0 rgba(147,51,234,.18)}
+.formula .row{margin:3px 0}
+.note-aside{margin:6px 0 10px;padding:5px 10px;font-size:15px;line-height:1.55;color:var(--red);display:inline-block;
+  border-left:3px solid var(--red);background:rgba(255,240,245,.62);transform:rotate(-0.6deg)}
+.tip{margin:8px 0;padding:6px 12px;border:2px dashed #7a8aa6;border-radius:8px;background:rgba(255,255,255,.55);font-size:15.5px}
+svg.fig{display:block;width:100%;max-width:440px;height:auto;margin:6px 0 4px}
+.cap{font-size:13px;color:#778;margin:-2px 0 6px}
+.demo{font:700 15px var(--hand);color:var(--ink);background:rgba(255,255,255,.78);cursor:pointer;margin:6px 8px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 12px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:5px 0;padding-left:28px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:19px}
+.check li em{color:#2b8a3e;font-style:normal}
+.toc{font-size:15px;color:#556;margin:-6px 0 14px;line-height:1.7}
+.toc a{color:#24518f;text-decoration:none;border-bottom:1px dashed #9fb3d1;margin-right:10px;white-space:nowrap}
+.toc a:hover{background:#ffe680}
+
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px;background:rgba(255,255,255,.55)}
+table.cmp th,table.cmp td{border:1.6px solid #7a8aa6;padding:5px 8px;text-align:left;vertical-align:top}
+table.cmp th{background:rgba(255,235,160,.45);color:#1a2233}
+table.cmp td:first-child{font-weight:700;white-space:nowrap;color:#334}
+
+/* 便利贴 */
+.live{position:sticky;top:16px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:22px 14px 12px;transform:rotate(1.1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.34),0 2px 4px rgba(0,0,0,.08);font-size:15px;line-height:1.55}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:96px;height:24px;transform:translateX(-50%) rotate(-3deg);
+  background:rgba(180,210,240,.75);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.sticky h3{font-size:17px;margin-bottom:4px;color:#1a2233}
+.sticky h3 small{font-size:12px;color:#776;font-weight:400}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 8px}
+.kv span:nth-child(odd){color:#556;font-size:14px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:13.5px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:8px;padding:4px 8px;border-radius:6px;font-weight:700;font-size:13.5px;background:rgba(255,255,255,.65);border:1.5px dashed #a08c2a;line-height:1.45}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:22px;background:#d8f5e1;transform:rotate(-1.3deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+
+@media (max-width: 1180px){ .layout{grid-template-columns:1fr} .live{position:relative;top:0} .sticky{max-width:340px} }
+@media (max-width: 900px){
+  html,body{overflow:auto}
+  #app{flex-direction:column;height:auto}
+  #stage{flex:none;height:78vh}
+  #notebook{flex:none;overflow:visible}
+  .binding{display:none}
+  .sliders{grid-template-columns:1fr}
+  .tl{max-width:60%}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== 左：3D 阳台晾衣架场景 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">晾衣架模型<small>3D 受力演示 · 拖动旋转 / 滚轮缩放</small></div>
+        <div class="legend">
+          <span><i style="background:var(--t1)"></i>T₁ 左绳拉力</span>
+          <span><i style="background:var(--t2)"></i>T₂ 右绳拉力</span>
+          <span><i style="background:var(--grav)"></i>G 重力</span>
+          <span><i style="background:var(--res)"></i>F合 拉力合力</span>
+        </div>
+        <div class="readout">
+          <span class="badge slip" id="r-badge">活结</span><span id="r-mode-txt">光滑挂钩 · 一根绳等张力</span><br>
+          左/右角 θ₁=<b id="r-th1">36.9°</b>　θ₂=<b id="r-th2">36.9°</b><br>
+          拉力 T₁=<b id="r-t1">12.5</b> N　T₂=<b id="r-t2">12.5</b> N<br>
+          <span class="muted">重力 G = <span id="r-g">20.0</span> N（g = 10 m/s²） · 挂钩 x = <span id="r-xc">0.00</span> m</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">📐 正视</button>
+      <button class="chip" data-view="close">🔍 挂钩近景</button>
+      <label class="chip"><input type="checkbox" id="chk-aux" checked> 延长线等腰△</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="mode-bar">
+        <button class="mode-pill active-slip" id="m-slip">🔗 活结（光滑挂钩）</button>
+        <button class="mode-pill" id="m-fixed">🪢 死结（绳结固定）</button>
+        <span class="mode-hint" id="m-hint">挂钩沿绳自由滑动，T₁ = T₂</span>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">杆距 <b>d</b></span>
+          <input type="range" id="s-d" min="0.6" max="4.8" step="0.05" style="--c:#ffd54a"><output id="o-d"></output><span class="u">m</span></label>
+        <label class="sl"><span class="nm">绳长 <b>L</b></span>
+          <input type="range" id="s-L" min="2.2" max="5.2" step="0.05" style="--c:#93c5fd"><output id="o-L"></output><span class="u">m</span></label>
+        <label class="sl"><span class="nm">右端高差 <b>Δh</b></span>
+          <input type="range" id="s-dh" min="-1.2" max="1.2" step="0.02" style="--c:#c084fc"><output id="o-dh"></output><span class="u">m</span></label>
+        <label class="sl"><span class="nm">衣重 <b>m</b></span>
+          <input type="range" id="s-m" min="0.5" max="8.0" step="0.1" style="--c:#fb7185"><output id="o-m"></output><span class="u">kg</span></label>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="b-anim-h">↕ 上下移 B 点</button>
+        <button class="btn" id="b-anim-d">↔ 移动两杆距</button>
+        <button class="btn" id="b-reset">↺ 恢复默认</button>
+        <label><input type="checkbox" id="chk-para" checked> 显示合力平行四边形</label>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>晾衣架模型<span>共点力平衡 · 活结经典</span></h1>
+        <div class="date">No. 02<br>2026.12.19 周六</div>
+      </div>
+      <div class="toc">目录：<a href="#s1">①模型</a><a href="#s2">②受力公式</a><a href="#s3">③延长线法</a><a href="#s4">④上下移B点</a><a href="#s5">⑤拉远两杆</a><a href="#s6">⑥活结vs死结</a><a href="#s7">⑦例题与易错</a></div>
+
+      <div class="layout">
+        <div class="main">
+
+          <section id="s1">
+            <h2><span class="no">1</span>模型是什么？</h2>
+            <p>一根长 <span class="m">L</span> 的<span class="hl">光滑轻绳</span>两端系在间距为 <span class="m">d</span> 的两竖直杆 A、B 上，衣服通过<b>光滑挂钩</b>（或轻质滑轮）挂在绳上。</p>
+            <ul class="pen">
+              <li>挂钩光滑无摩擦 ⇒ 这是一个<span class="circ">活结</span>，左右属于<b>同一根连续轻绳</b>！</li>
+              <li>同一根绳上张力处处相等：<span class="ct1">T<sub>1</sub></span> = <span class="ct2">T<sub>2</sub></span> = <span class="m">T</span></li>
+              <li>挂钩会自动滑到平衡位置，使左右两段绳与竖直方向的夹角<b>必然相等</b>：<span class="m">θ<sub>1</sub> = θ<sub>2</sub> = θ</span></li>
+            </ul>
+            <svg class="fig" id="fig-model" viewBox="0 0 440 225"></svg>
+            <p class="cap">图1　活结挂钩受力：两段绳对称张开，夹角 θ 相等，合力竖直向上抵消重力 G</p>
+            <button class="demo" data-preset="std">▶ 在左边演示标准状态</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>受力分析与拉力公式</h2>
+            <div class="note-aside">把挂钩（连同衣服）当质点：受三个共点力 <span class="ct1">T<sub>1</sub></span>、<span class="ct2">T<sub>2</sub></span>、<span class="cg">mg</span> 平衡！</div>
+            <p>沿水平和竖直方向正交分解：</p>
+            <div class="formula">
+              <div class="row">水平方向：<span class="ct1">T<sub>1</sub></span> sin θ<sub>1</sub> = <span class="ct2">T<sub>2</sub></span> sin θ<sub>2</sub></div>
+              <div class="row" style="font-size:15.5px;color:#456">（同一根绳 T<sub>1</sub> = T<sub>2</sub>　⇒　<b>θ<sub>1</sub> = θ<sub>2</sub> = θ</b>）</div>
+              <div class="row">竖直方向：<span class="ct1">T</span> cos θ + <span class="ct2">T</span> cos θ = <span class="cg">mg</span></div>
+            </div>
+            <br>
+            <div class="formula key">
+              <div class="row">绳子拉力　<span class="m">T</span> = <span class="frac"><span><span class="cg">mg</span></span><span>2 cos θ</span></span></div>
+            </div>
+            <p><span class="redpen">★ 夹角 θ 越大（绳越平），cos θ 越小，拉力 T 越大！</span></p>
+            <div class="tip" id="live-sub">👉 左边现在代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>几何大招：延长线构造等腰△</h2>
+            <p>题目往往不直接给角度 <span class="m">θ</span>，只给<b>杆距 d</b> 和<b>绳长 L</b>。怎么求 <span class="m">θ</span>？</p>
+            <ul class="pen">
+              <li>① 把左绳 AC 向右下方<span class="hlp">延长</span>，交右杆于点 <span class="ca">B′</span></li>
+              <li>② 因为两绳与竖直方向夹角都是 <span class="m">θ</span>，且右杆竖直 ⇒ <b>∠CBB′ = ∠CB′B = θ</b></li>
+              <li>③ 所以 △CBB′ 是<b>等腰三角形</b> ⇒ <span class="ca">CB′ = CB</span></li>
+              <li>④ 斜边总长 <span class="ca">AB′ = AC + CB′ = AC + CB = L</span>（正好等于绳长！）</li>
+            </ul>
+            <svg class="fig" id="fig-ext" viewBox="0 0 440 268"></svg>
+            <p class="cap">图2　在 Rt△ADB′ 中，对边 AD = d，斜边 AB′ = L，一眼看出 sin θ = d / L</p>
+            <div class="formula aux">
+              <div class="row"><span class="ca">sin θ = <span class="frac"><span>d</span><span>L</span></span></span>　⇒　cos θ = <span class="frac"><span>√<span class="sqrt">L² − d²</span></span><span>L</span></span></div>
+              <div class="row">代入拉力：<span class="m">T</span> = <span class="frac"><span><span class="cg">mg</span> · L</span><span>2 √<span class="sqrt">L² − d²</span></span></span></div>
+            </div>
+            <br>
+            <button class="demo" data-preset="show-aux">▶ 在左边正视打开 3D 延长线</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>变式一：右端 B 上下移动（最反直觉！）</h2>
+            <p>把右端挂环 B 沿右杆<b>向上或向下</b>移动（Δh 改变），问：绳子拉力 <span class="m">T</span> 怎么变？</p>
+            <div class="formula key">
+              <div class="row">杆距 <span class="m">d</span> 不变、绳长 <span class="m">L</span> 不变</div>
+              <div class="row">⇒　sin θ = <span class="frac"><span>d</span><span>L</span></span> <b>不变</b>　⇒　夹角 <span class="m">θ</span> <b>不变</b></div>
+              <div class="row">⇒　拉力 <span class="m">T</span> = <span class="frac"><span><span class="cg">mg</span></span><span>2 cos θ</span></span>　<span class="circ">完全不变！</span></div>
+            </div>
+            <svg class="fig" id="fig-shift" viewBox="0 0 440 240"></svg>
+            <p class="cap">图3　B 点上移到 B₁ 后，挂钩向低端（左）滑动，但两段绳始终各自平行，θ 不变！</p>
+            <p><span class="redpen">⚠ 视觉错觉：挂钩会向低的一侧滑、左右绳一短一长，看着歪了，但角度和张力纹丝不动！</span></p>
+            <button class="demo" data-preset="anim-h">▶ 演示：B 点上下滑动（盯住 T！）</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>变式二：两杆左右移动（杆距 d 变化）</h2>
+            <ul class="pen">
+              <li>两杆<b>拉远</b>（<span class="m">d</span> ↑）⇒ sin θ = d/L ↑ ⇒ <span class="m">θ</span> ↑ ⇒ cos θ ↓ ⇒ <span class="red">拉力 T 急剧增大！</span></li>
+              <li>两杆<b>拉近</b>（<span class="m">d</span> ↓）⇒ <span class="m">θ</span> ↓ ⇒ 拉力 <span class="m">T</span> 减小（最小趋近 <span class="hlg">mg / 2</span>）</li>
+              <li><b>思考：能把挂着衣服的晾衣绳拉成绝对水平吗？</b><br>
+                <span class="redpen">绝对不能！</span> 当 <span class="m">d → L</span> 时，<span class="m">θ → 90°</span>，cos θ → 0 ⇒ <span class="m">T → ∞</span>，绳子一定先绷断！</li>
+            </ul>
+            <button class="demo" data-preset="anim-d">▶ 演示：两杆来回移动</button>
+            <button class="demo" data-preset="tight">▶ 演示：快绷直的极限状态</button>
+          </section>
+
+          <section id="s6">
+            <h2><span class="no">6</span>高频陷阱：活结 vs 死结</h2>
+            <p>如果挂钩生锈卡死，或者在绳上<b>打了个死结</b>，两段绳就变成“两根独立的绳”，结论彻底改变！</p>
+            <table class="cmp">
+              <tr><th>对比项</th><th>🔗 活结（光滑挂钩）</th><th>🪢 死结（绳结固定）</th></tr>
+              <tr><td>绳的段数</td><td>同一根绳，张力处处相等</td><td>分成左右两根绳，可不等</td></tr>
+              <tr><td>拉力大小</td><td><span class="ct1">T₁</span> = <span class="ct2">T₂</span></td><td><span class="ct1">T₁</span> ≠ <span class="ct2">T₂</span>（<b>越陡越吃力</b>）</td></tr>
+              <tr><td>左右夹角</td><td>自动滑到 θ₁ = θ₂</td><td>由固定绳长 L₁, L₂ 决定，θ₁ ≠ θ₂</td></tr>
+              <tr><td>B 上移时</td><td>挂钩滑向<b>低端</b>，T <b>不变</b></td><td>结被拉向<b>高端</b>，右绳更陡 <span class="ct2">T₂↑</span>、<span class="ct1">T₁↓</span></td></tr>
+            </table>
+            <svg class="fig" id="fig-fixed" viewBox="0 0 440 242"></svg>
+            <p class="cap">图4　死结对比：B 上移后右绳变陡（θ₂ 变小），承担更大拉力；极高时左绳甚至会松弛！</p>
+            <button class="demo" data-preset="cmp-fixed">▶ 切到「死结」并上下移 B 点对比</button>
+          </section>
+
+          <section id="s7">
+            <h2><span class="no">7</span>经典例题与易错清单</h2>
+            <div class="ex">
+              <p class="q">例1　绳长 L = 5 m，两杆间距 d = 3 m，光滑挂钩挂 m = 2 kg 的湿衣服（g = 10 m/s²）。</p>
+              <p>(1) 求绳中拉力 T。</p>
+              <p class="ans">解：sin θ = d/L = 3/5 = 0.6 ⇒ cos θ = 0.8，T = mg/(2cos θ) = 20 / 1.6 = <span class="hlg">12.5 N</span></p>
+              <button class="demo" data-preset="ex1a">▶ 代入左边验证</button>
+              <p>(2) 将右端 B 沿杆向上缓慢移 1 m，拉力 T 怎么变？挂钩向哪移动多少？</p>
+              <p class="ans">解：d、L 不变 ⇒ T 仍为 <span class="hlg">12.5 N（不变）</span>；挂钩向左（低端）滑 Δx = (Δh/2)tan θ = <span class="hlg">0.375 m</span></p>
+              <button class="demo" data-preset="ex1b">▶ 代入 B 上移 1 m</button>
+            </div>
+            <div class="ex">
+              <p class="q">例2（变式）　若把两杆拉远至 d = 4 m（L = 5 m, m = 2 kg 不变），拉力变多少？</p>
+              <p class="ans">解：sin θ = 4/5 = 0.8 ⇒ cos θ = 0.6，T = 20 / 1.2 ≈ <span class="hlg">16.7 N</span>（变大！）</p>
+              <button class="demo" data-preset="ex2">▶ 代入 d = 4 m</button>
+            </div>
+
+            <h2 style="margin-top:14px"><span class="no">!</span>易错清单</h2>
+            <ul class="check">
+              <li>右端 B 升高后右绳更长，所以右绳拉力变大　<em>→ 活结同一根绳，T₁ = T₂ 且大小不变</em></li>
+              <li>B 升高挂钩偏到左边了，所以左右夹角不等　<em>→ 正是因为挂钩滑向低端，才维持 θ₁ = θ₂</em></li>
+              <li>只要力气够大就能把晒衣绳拉直成水平　<em>→ θ→90° 时 T→∞，绳必先断</em></li>
+              <li>见到两根绳吊重物都直接套“上下移不变”　<em>→ 先审题看清是「光滑挂钩/滑轮」还是「死结」！</em></li>
+            </ul>
+            <p style="margin-top:14px" class="redpen">✔ 口诀：活结一根绳，等张又等角；上下移不变，全看水平距；拉远力飙升，死结要分开。</p>
+          </section>
+        </div>
+
+        <!-- 便利贴：实时数据 + T-d 曲线 -->
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 左边实时数据 <small>随操作更新</small></h3>
+            <div class="kv">
+              <span>当前模式</span><b id="n-mode">活结 (光滑)</b>
+              <span>杆距 d / 绳长 L</span><b id="n-dl">3.00 / 5.00 m</b>
+              <span>高差 Δh</span><b id="n-dh">0.00 m</b>
+              <span>重力 G = mg</span><b id="n-g">20.0 N</b>
+              <span>左/右绳角</span><b id="n-th">36.9° / 36.9°</b>
+              <span>sin θ = d/L</span><b id="n-sin">0.600</b>
+              <span>左绳拉力 T₁</span><b id="n-t1">12.5 N</b>
+              <span>右绳拉力 T₂</span><b id="n-t2">12.5 N</b>
+              <span>挂钩横坐标 x</span><b id="n-xc">0.00 m</b>
+            </div>
+            <div class="status" id="n-status">—</div>
+            <svg id="fig-live" viewBox="0 0 260 215"></svg>
+          </div>
+
+          <div class="sticky sticky2">
+            <h3>📈 T–d 关系曲线 <small>活结 · L 固定</small></h3>
+            <svg id="fig-curve" viewBox="0 0 260 155"></svg>
+            <div class="kv" style="margin-top:4px">
+              <span>最小拉力 mg/2</span><b id="c-min">10.0 N</b>
+              <span>当前 T/G 比值</span><b id="c-rat">0.63 × G</b>
+              <span>左/右绳长</span><b id="c-len">2.50 / 2.50 m</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* =========================================================
+   物理状态 & 精确解析求解
+   坐标：x 水平向右（左杆 -d/2，右杆 +d/2），y 竖直向上（地面 0）
+   左挂环 A 固定在 yA = 4.1 m，右挂环 B 在 yB = yA + dh
+   ========================================================= */
+const G_ACC = 10;
+const YA = 4.4;
+const POLE_H = 5.85;
+const MARGIN = 0.08; // 保证绳长严格大于 AB 直线距离
+
+const P = {
+  mode: 'slip', // 'slip' 活结 | 'fixed' 死结
+  d: 3.0,
+  L: 5.0,
+  dh: 0.0,
+  m: 2.0,
+  fixedRatio: 0.5 // 死结时 L1 / L
+};
+
+const fmt = (n, dp = 1) => (Math.abs(n) < Math.pow(10, -dp) / 2 ? 0 : n).toFixed(dp);
+const DEG = Math.PI / 180;
+
+function clampGeometry(changedKey) {
+  const minGap = MARGIN;
+  if (changedKey === 'd') {
+    const maxD = Math.sqrt(Math.max(0.04, (P.L - minGap) ** 2 - P.dh ** 2));
+    if (P.d > maxD) { P.d = Math.max(0.6, maxD); flashToast('⚠️ 绳已接近绷直极限！', '不可能把挂着衣服的绳子拉成绝对直线（T → ∞）'); }
+  } else if (changedKey === 'dh') {
+    const maxH = Math.sqrt(Math.max(0, (P.L - minGap) ** 2 - P.d ** 2));
+    if (Math.abs(P.dh) > maxH) { P.dh = Math.sign(P.dh) * maxH; flashToast('⚠️ 已达当前绳长允许的最大高度差', '如需更大高度差，请先调长绳长 L 或拉近杆距 d'); }
+  } else if (changedKey === 'L') {
+    const minL = Math.hypot(P.d, P.dh) + minGap;
+    if (P.L < minL) { P.L = Math.min(5.2, minL); flashToast('⚠️ 绳长不能小于两挂点直线距离', '已自动保持在最短可用长度'); }
+  } else {
+    const minL = Math.hypot(P.d, P.dh) + minGap;
+    if (P.L < minL) P.L = Math.min(5.2, minL);
+  }
+}
+
+function solve(p = P) {
+  const xA = -p.d / 2, yA = YA;
+  const xB = p.d / 2, yB = YA + p.dh;
+  const G = p.m * G_ACC;
+
+  if (p.mode === 'slip') {
+    const sinTh = Math.min(0.996, p.d / p.L);
+    const cosTh = Math.sqrt(1 - sinTh * sinTh);
+    const th = Math.asin(sinTh);
+    const L1 = p.L / 2 - p.dh / (2 * cosTh);
+    const L2 = p.L / 2 + p.dh / (2 * cosTh);
+    const xC = xA + L1 * sinTh;
+    const yC = (yA + yB - p.L * cosTh) / 2;
+    const T = G / (2 * cosTh);
+    const yBp = yA - p.L * cosTh; // 延长线交右杆点 B'
+    return {
+      mode: 'slip', xA, yA, xB, yB, xC, yC, L1, L2,
+      th1: th, th2: th, sinTh, cosTh,
+      T1: T, T2: T, G, slack: null,
+      yBp
+    };
+  } else {
+    // 死结模式：绳长 L1, L2 锁死，求重力势能最低点 C
+    const L1 = p.L * p.fixedRatio;
+    const L2 = p.L * (1 - p.fixedRatio);
+    const dx = xB - xA, dy = yB - yA;
+    const D = Math.hypot(dx, dy);
+
+    // 情况1：A 正下方在圆 B 内 -> 右绳松弛，全挂左绳
+    const distAlowToB = Math.hypot(xB - xA, (yA - L1) - yB);
+    if (distAlowToB <= L2 + 1e-4) {
+      return {
+        mode: 'fixed', xA, yA, xB, yB, xC: xA, yC: yA - L1, L1, L2,
+        th1: 0, th2: Math.atan2(xB - xA, yB - (yA - L1)), sinTh: p.d / p.L, cosTh: Math.sqrt(Math.max(0, 1 - (p.d / p.L) ** 2)),
+        T1: G, T2: 0, G, slack: 'right', yBp: yA - p.L * Math.sqrt(Math.max(0, 1 - (p.d / p.L) ** 2))
+      };
+    }
+    // 情况2：B 正下方在圆 A 内 -> 左绳松弛，全挂右绳
+    const distBlowToA = Math.hypot(xB - xA, (yB - L2) - yA);
+    if (distBlowToA <= L1 + 1e-4) {
+      return {
+        mode: 'fixed', xA, yA, xB, yB, xC: xB, yC: yB - L2, L1, L2,
+        th1: Math.atan2(xB - xA, yA - (yB - L2)), th2: 0, sinTh: p.d / p.L, cosTh: Math.sqrt(Math.max(0, 1 - (p.d / p.L) ** 2)),
+        T1: 0, T2: G, G, slack: 'left', yBp: yA - p.L * Math.sqrt(Math.max(0, 1 - (p.d / p.L) ** 2))
+      };
+    }
+    // 情况3：两绳均张紧，求两圆下交点
+    const a = (L1 * L1 - L2 * L2 + D * D) / (2 * D);
+    const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const ux = dx / D, uy = dy / D;
+    const nx = uy, ny = -ux; // 向下法向量
+    const xC = xA + a * ux + h * nx;
+    const yC = yA + a * uy + h * ny;
+    // 方向角（与竖直向上夹角，左向负 x 为正，右向正 x 为正）
+    const th1 = Math.atan2(xC - xA, yA - yC);
+    const th2 = Math.atan2(xB - xC, yB - yC);
+    const denom = Math.sin(th1 + th2);
+    const T1 = denom > 1e-4 ? G * Math.sin(th2) / denom : G * 20;
+    const T2 = denom > 1e-4 ? G * Math.sin(th1) / denom : G * 20;
+    return {
+      mode: 'fixed', xA, yA, xB, yB, xC, yC, L1, L2,
+      th1, th2, sinTh: p.d / p.L, cosTh: Math.sqrt(Math.max(0, 1 - (p.d / p.L) ** 2)),
+      T1: Math.max(0, T1), T2: Math.max(0, T2), G, slack: null,
+      yBp: yA - p.L * Math.sqrt(Math.max(0, 1 - (p.d / p.L) ** 2))
+    };
+  }
+}
+
+let S = solve();
+
+/* =========================================================
+   Three.js 3D 阳光阳台晾衣架场景
+   ========================================================= */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xdbeeff, 22, 68);
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.08, 200);
+camera.position.set(2.5, 3.2, 9.7);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2.25, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI / 2 - 0.03;
+controls.minDistance = 2.2;
+controls.maxDistance = 22;
+
+// 晴空渐层球
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(95, 32, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { top: { value: new THREE.Color(0x52a8e8) }, mid: { value: new THREE.Color(0xbce1fa) }, bot: { value: new THREE.Color(0xeef6fc) } },
+    vertexShader: `varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `uniform vec3 top,mid,bot; varying vec3 vP;
+      void main(){
+        float h = clamp(vP.y, 0.0, 1.0);
+        vec3 col = h < 0.25 ? mix(bot, mid, h/0.25) : mix(mid, top, pow((h-0.25)/0.75, 0.7));
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }`
+  })
+);
+scene.add(sky);
+
+// 灯光
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9db48b, 0.95));
+const sun = new THREE.DirectionalLight(0xfff5e4, 2.1);
+sun.position.set(6, 12, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+// 阳光木质阳台地板（程序化木板贴图）
+function makeDeckTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d9b98c'; ctx.fillRect(0, 0, 512, 512);
+  const planks = 8, ph = 512 / planks;
+  for (let i = 0; i < planks; i++) {
+    const shade = (i % 2 ? 6 : -6) + ((i * 17) % 9 - 4);
+    ctx.fillStyle = `rgb(${216 + shade},${180 + shade},${134 + shade})`;
+    ctx.fillRect(0, i * ph + 2, 512, ph - 3);
+    // 木纹
+    ctx.strokeStyle = 'rgba(130,85,40,0.12)'; ctx.lineWidth = 1.5;
+    for (let k = 0; k < 6; k++) {
+      ctx.beginPath();
+      const y = i * ph + 6 + k * (ph / 6);
+      ctx.moveTo(0, y);
+      ctx.bezierCurveTo(170, y + (k % 2 ? 3 : -3), 340, y - (k % 2 ? 2 : -2), 512, y);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#9c7850'; ctx.fillRect(0, i * ph, 512, 2.5);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  return tex;
+}
+
+const deck = new THREE.Mesh(
+  new THREE.BoxGeometry(12, 0.28, 7.6),
+  new THREE.MeshStandardMaterial({ map: makeDeckTexture(), roughness: 0.85 })
+);
+deck.position.set(0, -0.14, 0);
+deck.receiveShadow = true;
+scene.add(deck);
+
+// 周边草坪 + 庭院矮白栅栏 + 远山 + 几朵软云（清爽不抢主体）
+const lawn = new THREE.Mesh(
+  new THREE.CircleGeometry(65, 48).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: 0x8cc26c, roughness: 1 })
+);
+lawn.position.y = -0.3; lawn.receiveShadow = true; scene.add(lawn);
+
+const fenceMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.7 });
+const rail1 = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.08, 0.08), fenceMat);
+rail1.position.set(0, 0.95, -3.55); scene.add(rail1);
+const rail2 = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.08, 0.08), fenceMat);
+rail2.position.set(0, 0.42, -3.55); scene.add(rail2);
+for (let x = -5.6; x <= 5.61; x += 0.56) {
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.15, 0.06), fenceMat);
+  post.position.set(x, 0.57, -3.55); post.castShadow = true; scene.add(post);
+}
+// 两个小盆栽点缀角落
+function makePot(x, z) {
+  const g = new THREE.Group();
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 0.42, 14), new THREE.MeshStandardMaterial({ color: 0xc96b4b, roughness: 0.85 }));
+  pot.position.y = 0.21; pot.castShadow = true;
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x4ca154, flatShading: true });
+  const bush1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), leafMat); bush1.position.set(0, 0.58, 0); bush1.castShadow = true;
+  const bush2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), leafMat); bush2.position.set(0.18, 0.48, 0.1);
+  g.add(pot, bush1, bush2); g.position.set(x, 0, z); scene.add(g);
+}
+makePot(-4.8, -2.8); makePot(4.8, -2.8);
+
+// 远景树与云
+const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
+[[-12, 11, -24, 1.6], [8, 12.5, -28, 2.0], [20, 10, -22, 1.3]].forEach(([x, y, z, sc]) => {
+  const cg = new THREE.Group();
+  [[0, 0, 0, 1.2], [1.1, -0.2, 0.2, 0.9], [-1.0, -0.15, -0.1, 0.95]].forEach(([dx, dy, dz, r]) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), cloudMat); m.position.set(dx, dy, dz); cg.add(m);
+  });
+  cg.position.set(x, y, z); cg.scale.setScalar(sc); scene.add(cg);
+});
+
+// 刻度标尺材质（两根晾衣杆侧面印刻度）
+const poleMat = new THREE.MeshStandardMaterial({ color: 0xd8e0e8, metalness: 0.55, roughness: 0.32 });
+const capMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.65, roughness: 0.3 });
+const tickMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
+
+function makePole() {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, POLE_H, 20), poleMat);
+  shaft.position.y = POLE_H / 2; shaft.castShadow = shaft.receiveShadow = true;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.12, 24), capMat);
+  base.position.y = 0.06; base.castShadow = base.receiveShadow = true;
+  const topBall = new THREE.Mesh(new THREE.SphereGeometry(0.095, 18, 12), capMat);
+  topBall.position.y = POLE_H + 0.04; topBall.castShadow = true;
+  g.add(shaft, base, topBall);
+  // 高度刻度环（每 0.5 m 一格）
+  for (let h = 0.5; h < POLE_H; h += 0.5) {
+    const major = Math.abs(h - Math.round(h)) < 0.01;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.061, major ? 0.011 : 0.006, 6, 20), tickMat);
+    ring.rotation.x = Math.PI / 2; ring.position.y = h;
+    g.add(ring);
+  }
+  scene.add(g);
+  return g;
+}
+const poleL = makePole();
+const poleR = makePole();
+
+// 杆上挂环 A / B
+function makeCollar(color, sideSign) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, metalness: 0.45, roughness: 0.35 });
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 20), mat);
+  sleeve.castShadow = true;
+  const eye = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.018, 10, 20), mat);
+  eye.position.x = sideSign * 0.11;
+  g.add(sleeve, eye);
+  scene.add(g);
+  return g;
+}
+const collarA = makeCollar(0x475569, +1);
+const collarB = makeCollar(0x9333ea, -1); // 紫色高亮，提示 B 环可上下移
+
+function makeLabel(html, cls = 'plabel') {
+  const el = document.createElement('div');
+  el.className = cls; el.innerHTML = html;
+  return new CSS2DObject(el);
+}
+const labA = makeLabel('A', 'plabel p-dim'); scene.add(labA);
+const labB = makeLabel('B（可上下移）', 'plabel p-aux'); scene.add(labB);
+
+// 晾衣绳（左右两段，支持绷直与松弛弧线）
+const ropeMatL = new THREE.MeshStandardMaterial({ color: 0xe6c98a, roughness: 0.72 });
+const ropeMatR = new THREE.MeshStandardMaterial({ color: 0xe6c98a, roughness: 0.72 });
+let ropeMeshL = new THREE.Mesh(new THREE.BufferGeometry(), ropeMatL);
+let ropeMeshR = new THREE.Mesh(new THREE.BufferGeometry(), ropeMatR);
+ropeMeshL.castShadow = ropeMeshR.castShadow = true;
+scene.add(ropeMeshL, ropeMeshR);
+
+function updateRopeSegment(mesh, p0, p1, slackLen) {
+  let curve;
+  if (slackLen && slackLen > p0.distanceTo(p1) + 0.01) {
+    // 松弛绳用悬垂二次贝塞尔弧
+    const d = p0.distanceTo(p1);
+    const sag = Math.sqrt(Math.max(0.02, (slackLen * slackLen - d * d) * 0.38));
+    const mid = p0.clone().add(p1).multiplyScalar(0.5);
+    mid.y -= sag;
+    curve = new THREE.QuadraticBezierCurve3(p0, mid, p1);
+  } else {
+    curve = new THREE.LineCurve3(p0, p1);
+  }
+  const newGeo = new THREE.TubeGeometry(curve, slackLen ? 24 : 2, 0.022, 10, false);
+  mesh.geometry.dispose();
+  mesh.geometry = newGeo;
+}
+
+/* ---------- 挂钩 + 衣架 + 立体衣服 ---------- */
+const hangerPivot = new THREE.Group(); // 原点严格对准绳上挂点 C
+scene.add(hangerPivot);
+
+// 1) 活结：光滑金属小滑轮 + 金属弯钩
+const slipHook = new THREE.Group();
+{
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.85, roughness: 0.15 });
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.036, 24).rotateX(Math.PI / 2), chrome);
+  wheel.position.y = 0.045; wheel.castShadow = true;
+  const groove = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.012, 8, 24), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.2 }));
+  groove.position.y = 0.045;
+  const yoke = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.15, 0.06), chrome);
+  yoke.position.y = -0.02;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.14, 12), chrome);
+  neck.position.y = -0.14;
+  slipHook.add(wheel, groove, yoke, neck);
+}
+hangerPivot.add(slipHook);
+
+// 2) 死结：醒目红绳打死结
+const fixedKnot = new THREE.Group();
+{
+  const knotMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.65 });
+  const k1 = new THREE.Mesh(new THREE.TorusKnotGeometry(0.068, 0.024, 48, 8, 2, 3), knotMat);
+  k1.castShadow = true;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 }));
+  neck.position.y = -0.13;
+  fixedKnot.add(k1, neck);
+}
+fixedKnot.visible = false;
+hangerPivot.add(fixedKnot);
+
+// 3) 衣架 + 衣服（挂在 pivot 下方，随物理微摆）
+const clothesSwing = new THREE.Group();
+hangerPivot.add(clothesSwing);
+{
+  const wood = new THREE.MeshStandardMaterial({ color: 0xb9824e, roughness: 0.72 });
+  // 三角木衣架
+  const shoulderL = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.44, 10), wood);
+  shoulderL.position.set(-0.19, -0.27, 0); shoulderL.rotation.z = -1.16; shoulderL.castShadow = true;
+  const shoulderR = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.44, 10), wood);
+  shoulderR.position.set(0.19, -0.27, 0); shoulderR.rotation.z = 1.16; shoulderR.castShadow = true;
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.74, 10).rotateZ(Math.PI / 2), wood);
+  bar.position.y = -0.35;
+  clothesSwing.add(shoulderL, shoulderR, bar);
+
+  // T恤 / 衬衫（精致圆角立体 Extrude）
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.11, -0.21);
+  sh.quadraticCurveTo(0, -0.27, 0.11, -0.21); // 圆领
+  sh.lineTo(0.34, -0.28);
+  sh.lineTo(0.49, -0.49); // 右袖外
+  sh.lineTo(0.36, -0.57); // 右袖口
+  sh.lineTo(0.27, -0.45); // 右腋下
+  sh.lineTo(0.29, -0.92); // 右衣摆
+  sh.quadraticCurveTo(0, -0.96, -0.29, -0.92); // 底边
+  sh.lineTo(-0.27, -0.45); // 左腋下
+  sh.lineTo(-0.36, -0.57); // 左袖口
+  sh.lineTo(-0.49, -0.49); // 左袖外
+  sh.lineTo(-0.34, -0.28);
+  sh.closePath();
+
+  const shirtGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.11, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 3 });
+  shirtGeo.translate(0, 0, -0.055);
+  const shirtMat = new THREE.MeshStandardMaterial({ color: 0x3b9eff, roughness: 0.78 });
+  const shirt = new THREE.Mesh(shirtGeo, shirtMat);
+  shirt.castShadow = shirt.receiveShadow = true;
+
+  // 白色领边与胸口小口袋细节
+  const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.02), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.8 }));
+  pocket.position.set(0.13, -0.47, 0.075);
+  const collarTrim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.015, 8, 20, Math.PI), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
+  collarTrim.rotation.z = Math.PI; collarTrim.position.set(0, -0.20, 0.04);
+  clothesSwing.add(shirt, pocket, collarTrim);
+  clothesSwing.userData.shirtMat = shirtMat;
+}
+
+/* ---------- 3D 力矢量箭头 ---------- */
+const UP = new THREE.Vector3(0, 1, 0);
+function makeArrow(color, html, r = 0.032, small = false) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.3, roughness: 0.35 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14), mat);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 2.8, r * 6.5, 18), mat);
+  shaft.castShadow = head.castShadow = true;
+  g.add(shaft, head);
+  const el = document.createElement('div');
+  el.className = 'vlabel' + (small ? ' small' : '');
+  el.innerHTML = html;
+  el.style.color = '#' + new THREE.Color(color).getHexString();
+  const label = new CSS2DObject(el);
+  g.add(label);
+
+  g.set = (origin, dir, len, textHtml, labelBias = null) => {
+    const ok = len > 0.04 && g.userData.on !== false;
+    g.visible = label.visible = ok;
+    if (!ok) return;
+    g.position.copy(origin);
+    const hl = Math.min(r * 6.5, len * 0.45);
+    shaft.scale.y = Math.max(len - hl, 0.001);
+    shaft.position.y = (len - hl) / 2;
+    head.scale.setScalar(hl / (r * 6.5));
+    head.position.y = len - hl / 2;
+    const nd = dir.clone().normalize();
+    g.quaternion.setFromUnitVectors(UP, nd);
+    if (labelBias) {
+      // labelBias 是世界坐标偏移，转回局部坐标
+      const invQ = g.quaternion.clone().invert();
+      const loc = new THREE.Vector3(0, len + 0.24, 0).add(labelBias.clone().applyQuaternion(invQ));
+      label.position.copy(loc);
+    } else {
+      label.position.set(0, len + 0.22, 0);
+    }
+    if (textHtml) el.innerHTML = textHtml;
+  };
+  scene.add(g);
+  return g;
+}
+
+const arT1 = makeArrow(0xff7a1a, 'T<sub>1</sub>', 0.034);
+const arT2 = makeArrow(0x1e88e5, 'T<sub>2</sub>', 0.034);
+const arG  = makeArrow(0xe11d48, 'G = mg', 0.036);
+const arF  = makeArrow(0x16a34a, 'F<sub>合</sub>', 0.032);
+
+// 合力平行四边形虚线
+const paraMat = new THREE.LineDashedMaterial({ color: 0x16a34a, dashSize: 0.09, gapSize: 0.07 });
+const para1 = new THREE.Line(new THREE.BufferGeometry(), paraMat);
+const para2 = new THREE.Line(new THREE.BufferGeometry(), paraMat);
+para1.frustumCulled = para2.frustumCulled = false;
+scene.add(para1, para2);
+
+// 杆距 d 底部标尺
+const dLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xffd54a, dashSize: 0.14, gapSize: 0.09 }));
+scene.add(dLine);
+const labD = makeLabel('d = 3.00 m', 'plabel p-gold'); scene.add(labD);
+
+/* ---------- 3D 辅助几何：延长线构造等腰三角形 ---------- */
+const auxGroup = new THREE.Group();
+scene.add(auxGroup);
+
+const auxExtLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x9333ea, dashSize: 0.12, gapSize: 0.08 }));
+const auxHorizLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x9333ea, dashSize: 0.10, gapSize: 0.08 }));
+const auxVertLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 0.08, gapSize: 0.07 }));
+const auxRightCorner = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x9333ea }));
+const auxPoleExt = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x9333ea, dashSize: 0.10, gapSize: 0.08 }));
+const isoTick1 = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd946ef }));
+const isoTick2 = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd946ef }));
+
+// 半透明扇形标出 θ 角
+const fanMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
+const fanMatIso = new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+let fanL = new THREE.Mesh(new THREE.BufferGeometry(), fanMat);
+let fanR = new THREE.Mesh(new THREE.BufferGeometry(), fanMat);
+let fanB = new THREE.Mesh(new THREE.BufferGeometry(), fanMatIso);
+let fanBp = new THREE.Mesh(new THREE.BufferGeometry(), fanMatIso);
+
+const dotBp = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshBasicMaterial({ color: 0x9333ea }));
+const labBp = makeLabel('B′', 'plabel p-aux');
+const labAuxL = makeLabel('AB′ = L', 'plabel p-aux');
+const labIso = makeLabel('CB′ = CB', 'plabel p-aux');
+const labThC = makeLabel('θ', 'plabel p-gold');
+
+auxGroup.add(auxExtLine, auxHorizLine, auxVertLine, auxRightCorner, auxPoleExt, isoTick1, isoTick2,
+  fanL, fanR, fanB, fanBp, dotBp, labBp, labAuxL, labIso, labThC);
+
+function setFan(mesh, cx, cy, r, aStart, aEnd) {
+  const span = aEnd - aStart;
+  if (Math.abs(span) < 0.01) { mesh.visible = false; return; }
+  mesh.visible = true;
+  mesh.geometry.dispose();
+  mesh.geometry = new THREE.CircleGeometry(r, 20, aStart, span);
+  mesh.position.set(cx, cy, 0.03);
+}
+
+/* =========================================================
+   更新整个 3D 场景
+   ========================================================= */
+const chkAux = document.getElementById('chk-aux');
+const chkPara = document.getElementById('chk-para');
+
+let prevXC = S.xC, swingAngle = 0, swingVel = 0;
+
+function updateScene3D(time = 0, dt = 0.016) {
+  const { xA, yA, xB, yB, xC, yC, L1, L2, th1, th2, T1, T2, G, slack, yBp } = S;
+
+  // 两根杆与挂环位置
+  poleL.position.set(xA, 0, 0);
+  poleR.position.set(xB, 0, 0);
+  collarA.position.set(xA, yA, 0);
+  collarB.position.set(xB, yB, 0);
+  labA.position.set(xA - 0.28, yA - 0.34, 0);
+  labB.position.set(xB + 0.56, yB + 0.16, 0);
+
+  // 绳端点（与杆轴线精确对齐，和几何辅助线严丝合缝）
+  const pA = new THREE.Vector3(xA, yA, 0);
+  const pB = new THREE.Vector3(xB, yB, 0);
+  const pC = new THREE.Vector3(xC, yC, 0);
+
+  // 绳颜色随张力给出轻微张紧提示
+  const ratioMax = Math.max(T1, T2) / G;
+  const tense = THREE.MathUtils.clamp((ratioMax - 1.2) / 2.2, 0, 1);
+  ropeMatL.color.setRGB(0.90 + 0.08 * tense, 0.78 - 0.50 * tense, 0.54 - 0.34 * tense);
+  ropeMatR.color.copy(ropeMatL.color);
+  if (slack === 'left') ropeMatL.color.setHex(0x94a3b8);
+  if (slack === 'right') ropeMatR.color.setHex(0x94a3b8);
+
+  updateRopeSegment(ropeMeshL, pA, pC, slack === 'left' ? L1 : 0);
+  updateRopeSegment(ropeMeshR, pB, pC, slack === 'right' ? L2 : 0);
+
+  // 挂钩与衣服位置（加轻柔惯性微摆）
+  hangerPivot.position.copy(pC);
+  slipHook.visible = P.mode === 'slip';
+  fixedKnot.visible = P.mode === 'fixed';
+
+  const accelX = (xC - prevXC) / Math.max(dt, 0.008);
+  prevXC = xC;
+  const targetSwing = THREE.MathUtils.clamp(-accelX * 0.055, -0.25, 0.25);
+  swingVel += (targetSwing - swingAngle) * 18 * dt - swingVel * 5.2 * dt;
+  swingAngle += swingVel * dt;
+  const breeze = 0.022 * Math.sin(time * 1.9);
+  clothesSwing.rotation.z = swingAngle + breeze * 0.4;
+  clothesSwing.rotation.x = 0.035 * Math.sin(time * 2.3 + 0.8);
+
+  // 衣服大小稍微响应质量变化（视觉反馈）
+  const sc = 0.88 + 0.12 * Math.sqrt(P.m / 2.0);
+  clothesSwing.scale.setScalar(THREE.MathUtils.clamp(sc, 0.82, 1.18));
+
+  // 力矢量比例尺（常规范围内保持恒定 0.055 m/N，超极大时温和压缩）
+  const rawMax = Math.max(T1, T2, G);
+  const FS = rawMax * 0.055 > 3.1 ? 3.1 / rawMax : 0.055;
+  const fOrigin = new THREE.Vector3(xC, yC, 0.14); // 略微前移，不与绳子打架
+
+  const dir1 = new THREE.Vector3(xA - xC, yA - yC, 0);
+  const dir2 = new THREE.Vector3(xB - xC, yB - yC, 0);
+  const dirG = new THREE.Vector3(0, -1, 0);
+
+  arT1.set(fOrigin, dir1.lengthSq() > 1e-6 ? dir1 : UP, T1 * FS, `T<sub>1</sub>=${fmt(T1)}N`, new THREE.Vector3(-0.34, 0.04, 0));
+  arT2.set(fOrigin, dir2.lengthSq() > 1e-6 ? dir2 : UP, T2 * FS, `T<sub>2</sub>=${fmt(T2)}N`, new THREE.Vector3(0.34, 0.04, 0));
+  arG.set(fOrigin, dirG, G * FS, `G=${fmt(G)}N`, new THREE.Vector3(0, -0.06, 0));
+
+  const showPara = chkPara.checked && T1 > 0.05 && T2 > 0.05;
+  arF.userData.on = showPara;
+  arF.set(fOrigin, UP, G * FS, `F<sub>合</sub>=${fmt(G)}N`, new THREE.Vector3(0, 0.06, 0));
+  para1.visible = para2.visible = showPara;
+  if (showPara) {
+    const tip1 = fOrigin.clone().addScaledVector(dir1.clone().normalize(), T1 * FS);
+    const tip2 = fOrigin.clone().addScaledVector(dir2.clone().normalize(), T2 * FS);
+    const tipF = fOrigin.clone().addScaledVector(UP, G * FS);
+    para1.geometry.setFromPoints([tip1, tipF]); para1.computeLineDistances();
+    para2.geometry.setFromPoints([tip2, tipF]); para2.computeLineDistances();
+  }
+
+  // 地板杆距标尺（两杆底座之间木地板上，上下完全无遮挡）
+  dLine.geometry.setFromPoints([new THREE.Vector3(xA, 0.08, 0.45), new THREE.Vector3(xB, 0.08, 0.45)]);
+  dLine.computeLineDistances();
+  labD.position.set(0, 0.24, 0.45);
+  labD.element.textContent = `d = ${fmt(P.d, 2)} m`;
+
+  // 辅助等腰三角形（仅活结模式 + 勾选时显示）
+  const showAux = chkAux.checked && P.mode === 'slip';
+  auxGroup.visible = showAux;
+  labBp.visible = labAuxL.visible = labIso.visible = labThC.visible = showAux;
+
+  if (showAux) {
+    const pC0 = new THREE.Vector3(xC, yC, 0.02);
+    const pBp = new THREE.Vector3(xB, yBp, 0.02);
+    const pD = new THREE.Vector3(xB, yA, 0.02);
+    const pA0 = new THREE.Vector3(xA, yA, 0.02);
+
+    // 延长线 C -> B'
+    auxExtLine.geometry.setFromPoints([pC0, pBp]); auxExtLine.computeLineDistances();
+    // 水平直角边 A -> D
+    auxHorizLine.geometry.setFromPoints([pA0, pD]); auxHorizLine.computeLineDistances();
+    // C 点竖直虚线
+    auxVertLine.geometry.setFromPoints([new THREE.Vector3(xC, yC + 0.9, 0.02), new THREE.Vector3(xC, yC - 0.2, 0.02)]);
+    auxVertLine.computeLineDistances();
+    // 右杆向下延伸到 B'（若 B' 在地面下或低于 B）
+    auxPoleExt.geometry.setFromPoints([new THREE.Vector3(xB, Math.max(yA, yB), 0.02), pBp]);
+    auxPoleExt.computeLineDistances();
+    // D 处直角符号
+    const rs = 0.22;
+    auxRightCorner.geometry.setFromPoints([
+      new THREE.Vector3(xB - rs, yA, 0.02),
+      new THREE.Vector3(xB - rs, yA - rs, 0.02),
+      new THREE.Vector3(xB, yA - rs, 0.02)
+    ]);
+
+    // 等腰三角形 CB 与 CB' 中点双短杠标记
+    const makeTick = (line, pa, pb) => {
+      const mid = pa.clone().add(pb).multiplyScalar(0.5);
+      const dir = pb.clone().sub(pa).normalize();
+      const perp = new THREE.Vector3(-dir.y, dir.x, 0).multiplyScalar(0.11);
+      line.geometry.setFromPoints([mid.clone().sub(perp), mid.clone().add(perp)]);
+    };
+    makeTick(isoTick1, pC0, new THREE.Vector3(xB, yB, 0.02));
+    makeTick(isoTick2, pC0, pBp);
+
+    // 扇形角标
+    const rC = Math.min(0.52, L1 * 0.4, L2 * 0.4);
+    setFan(fanL, xC, yC, rC, Math.PI / 2, Math.PI / 2 + th1);
+    setFan(fanR, xC, yC, rC, Math.PI / 2 - th2, Math.PI / 2);
+    const rIso = Math.min(0.42, L2 * 0.35);
+    setFan(fanB, xB, yB, rIso, -Math.PI / 2 - th2, -Math.PI / 2);
+    setFan(fanBp, xB, yBp, rIso, Math.PI / 2, Math.PI / 2 + th1);
+
+    dotBp.position.copy(pBp);
+    labBp.position.set(xB + 0.36, yBp + 0.06, 0.04);
+    const midExt = pC0.clone().lerp(pBp, 0.56);
+    labAuxL.position.set(midExt.x + 0.15, midExt.y + 0.18, 0.04);
+    labAuxL.element.textContent = `AB′ = L = ${fmt(P.L, 2)} m`;
+    labIso.position.set(xB + 0.65, (yB + yBp) / 2, 0.04);
+    labThC.position.set(xB - 0.52, yB - 0.55, 0.04);
+    labThC.element.textContent = `θ = ${fmt(th1 / DEG)}°`;
+  }
+}
+
+/* =========================================================
+   HUD & 笔记本数据同步
+   ========================================================= */
+const $ = id => document.getElementById(id);
+
+function updateUI() {
+  S = solve();
+  const th1d = S.th1 / DEG, th2d = S.th2 / DEG;
+
+  // 3D HUD
+  const badge = $('r-badge');
+  badge.textContent = P.mode === 'slip' ? '活结' : '死结';
+  badge.className = 'badge ' + P.mode;
+  $('r-mode-txt').textContent = P.mode === 'slip' ? '光滑挂钩 · 一根绳等张力' : `绳结固定 · L₁=${fmt(S.L1,2)}m, L₂=${fmt(S.L2,2)}m`;
+  $('r-th1').textContent = S.slack === 'left' ? '松弛' : fmt(th1d) + '°';
+  $('r-th2').textContent = S.slack === 'right' ? '松弛' : fmt(th2d) + '°';
+  $('r-t1').textContent = fmt(S.T1);
+  $('r-t2').textContent = fmt(S.T2);
+  $('r-g').textContent = fmt(S.G);
+  $('r-xc').textContent = (S.xC >= 0 ? '+' : '') + fmt(S.xC, 2);
+
+  // 模式按钮样式
+  $('m-slip').className = 'mode-pill' + (P.mode === 'slip' ? ' active-slip' : '');
+  $('m-fixed').className = 'mode-pill' + (P.mode === 'fixed' ? ' active-fixed' : '');
+  $('m-hint').textContent = P.mode === 'slip'
+    ? '挂钩沿绳自由滑动，T₁ = T₂，θ₁ = θ₂'
+    : `死结锁死在 L₁=${fmt(S.L1,2)}m / L₂=${fmt(S.L2,2)}m（两绳独立）`;
+
+  // 笔记本实时便利贴
+  $('n-mode').textContent = P.mode === 'slip' ? '活结 (光滑)' : '死结 (固定)';
+  $('n-dl').textContent = `${fmt(P.d, 2)} / ${fmt(P.L, 2)} m`;
+  $('n-dh').textContent = `${P.dh >= 0 ? '+' : ''}${fmt(P.dh, 2)} m`;
+  $('n-g').textContent = `${fmt(S.G)} N`;
+  $('n-th').textContent = `${S.slack === 'left' ? '松' : fmt(th1d) + '°'} / ${S.slack === 'right' ? '松' : fmt(th2d) + '°'}`;
+  $('n-sin').textContent = P.mode === 'slip' ? fmt(S.sinTh, 3) : '— (死结)';
+  $('n-t1').textContent = `${fmt(S.T1)} N`;
+  $('n-t2').textContent = `${fmt(S.T2)} N`;
+  $('n-xc').textContent = `${S.xC >= 0 ? '+' : ''}${fmt(S.xC, 2)} m`;
+
+  // 笔记本第二节实时代入
+  if (P.mode === 'slip') {
+    $('live-sub').innerHTML =
+      `👉 左边现在代入（活结）：sin θ = ${fmt(P.d, 2)} ÷ ${fmt(P.L, 2)} = <b>${fmt(S.sinTh, 3)}</b> ⇒ cos θ = <b>${fmt(S.cosTh, 3)}</b>，` +
+      `T = ${fmt(S.G)} ÷ (2 × ${fmt(S.cosTh, 3)}) = <b class="red">${fmt(S.T1)} N</b>`;
+  } else {
+    $('live-sub').innerHTML =
+      `👉 左边当前是<b>死结模式</b>：θ₁ = ${S.slack === 'left' ? '松弛' : fmt(th1d) + '°'}，θ₂ = ${S.slack === 'right' ? '松弛' : fmt(th2d) + '°'} ⇒ ` +
+      `<b class="red">T₁ = ${fmt(S.T1)} N，T₂ = ${fmt(S.T2)} N</b>（不再相等！）`;
+  }
+
+  // 状态评语
+  const st = $('n-status');
+  if (P.mode === 'fixed') {
+    if (S.slack) st.innerHTML = `🪢 死结：${S.slack === 'left' ? '左绳松弛垂下，右绳独扛全重！' : '右绳松弛垂下，左绳独扛全重！'}`;
+    else if (Math.abs(S.T1 - S.T2) < 0.15) st.innerHTML = '🪢 死结对称：试着上下移 B 点看变化！';
+    else st.innerHTML = S.T2 > S.T1 ? '🪢 死结：右绳更陡，右绳拉力 T₂ 更大！' : '🪢 死结：左绳更陡，左绳拉力 T₁ 更大！';
+  } else if (S.sinTh > 0.94) {
+    st.innerHTML = '🔥 绳快拉平了！拉力已达重力的 ' + fmt(S.T1 / S.G, 1) + ' 倍！';
+  } else if (Math.abs(P.dh) > 0.05) {
+    st.innerHTML = `✨ B 端${P.dh > 0 ? '升高' : '降低'}：挂钩向低端滑，但 T 仍为 ${fmt(S.T1)} N 不变！`;
+  } else {
+    st.innerHTML = '⚖️ 标准活结平衡：T₁ = T₂，θ₁ = θ₂';
+  }
+
+  // 绿色曲线便利贴
+  $('c-min').textContent = `${fmt(S.G / 2)} N`;
+  $('c-rat').textContent = `${fmt(Math.max(S.T1, S.T2) / S.G, 2)} × G`;
+  $('c-len').textContent = `${fmt(S.L1, 2)} / ${fmt(S.L2, 2)} m`;
+
+  drawLiveFig();
+  drawCurveFig();
+}
+
+/* =========================================================
+   交互控件 & 动画演示
+   ========================================================= */
+const sliders = { d: $('s-d'), L: $('s-L'), dh: $('s-dh'), m: $('s-m') };
+const outs = { d: $('o-d'), L: $('o-L'), dh: $('o-dh'), m: $('o-m') };
+
+function syncSliders() {
+  sliders.d.value = P.d; outs.d.textContent = fmt(P.d, 2);
+  sliders.L.value = P.L; outs.L.textContent = fmt(P.L, 2);
+  sliders.dh.value = P.dh; outs.dh.textContent = (P.dh >= 0 ? '+' : '') + fmt(P.dh, 2);
+  sliders.m.value = P.m; outs.m.textContent = fmt(P.m, 1);
+}
+
+let activeAnim = null; // null | 'h' | 'd'
+let animPhase = 0;
+
+function stopAnim() {
+  activeAnim = null;
+  $('b-anim-h').classList.remove('playing'); $('b-anim-h').textContent = '↕ 上下移 B 点';
+  $('b-anim-d').classList.remove('playing'); $('b-anim-d').textContent = '↔ 移动两杆距';
+}
+
+function startAnim(type) {
+  if (activeAnim === type) { stopAnim(); return; }
+  stopAnim();
+  activeAnim = type;
+  animPhase = 0;
+  if (type === 'h') {
+    $('b-anim-h').classList.add('playing'); $('b-anim-h').textContent = '⏸ 停止移 B';
+  } else {
+    $('b-anim-d').classList.add('playing'); $('b-anim-d').textContent = '⏸ 停止移杆';
+  }
+}
+
+for (const key in sliders) {
+  sliders[key].addEventListener('input', () => {
+    stopAnim();
+    P[key] = parseFloat(sliders[key].value);
+    clampGeometry(key);
+    syncSliders();
+    updateUI();
+  });
+}
+
+function setMode(mode) {
+  if (P.mode === mode) return;
+  if (mode === 'fixed') {
+    // 锁死在当前活结的左右绳长比例
+    P.fixedRatio = THREE.MathUtils.clamp(S.L1 / P.L, 0.15, 0.85);
+  }
+  P.mode = mode;
+  updateUI();
+}
+$('m-slip').addEventListener('click', () => setMode('slip'));
+$('m-fixed').addEventListener('click', () => setMode('fixed'));
+$('b-anim-h').addEventListener('click', () => startAnim('h'));
+$('b-anim-d').addEventListener('click', () => startAnim('d'));
+$('b-reset').addEventListener('click', () => {
+  stopAnim();
+  Object.assign(P, { mode: 'slip', d: 3.0, L: 5.0, dh: 0.0, m: 2.0, fixedRatio: 0.5 });
+  syncSliders(); updateUI();
+});
+chkAux.addEventListener('change', () => updateUI());
+chkPara.addEventListener('change', () => updateUI());
+
+// 提示浮层
+let toastTimer = null;
+const toastEl = $('toast');
+function flashToast(title, sub = '') {
+  toastEl.innerHTML = title + (sub ? `<small>${sub}</small>` : '');
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+}
+
+// 相机视角切换
+let camTween = null;
+function setView(v) {
+  let pos, tgt;
+  if (v === 'persp') { pos = new THREE.Vector3(2.5, 3.2, 9.7); tgt = new THREE.Vector3(0, 2.25, 0); }
+  if (v === 'front') { pos = new THREE.Vector3(0, 2.45, 9.8); tgt = new THREE.Vector3(0, 2.25, 0); }
+  if (v === 'close') { pos = new THREE.Vector3(S.xC + 0.5, S.yC + 0.35, 3.6); tgt = new THREE.Vector3(S.xC, S.yC, 0); }
+  camTween = { t: 0, p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: tgt };
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+}
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+// 笔记本按钮联动预设
+function applyPreset(name) {
+  stopAnim();
+  switch (name) {
+    case 'std':
+    case 'ex1a':
+      Object.assign(P, { mode: 'slip', d: 3.0, L: 5.0, dh: 0.0, m: 2.0 });
+      setView('persp');
+      flashToast('📐 标准状态（3-4-5 勾股数）', 'd=3m, L=5m ⇒ sinθ=0.6, cosθ=0.8 ⇒ T = 12.5 N');
+      break;
+    case 'show-aux':
+      Object.assign(P, { mode: 'slip', d: 3.0, L: 5.0, dh: 0.5, m: 2.0 });
+      chkAux.checked = true;
+      setView('front');
+      flashToast('✨ 3D 延长线等腰三角形已开启', '观察紫线 AB′ = L，Rt△ADB′ 中 sinθ = d/L');
+      break;
+    case 'anim-h':
+      Object.assign(P, { mode: 'slip', d: 3.0, L: 5.0, dh: 0.0, m: 2.0 });
+      chkAux.checked = true;
+      setView('front');
+      startAnim('h');
+      flashToast('↕ 活结：上下移动右端 B', '盯住左上角 T₁、T₂ 和 θ —— 全程纹丝不动！');
+      break;
+    case 'anim-d':
+      Object.assign(P, { mode: 'slip', d: 2.4, L: 5.0, dh: 0.0, m: 2.0 });
+      setView('persp');
+      startAnim('d');
+      flashToast('↔ 拉远 / 拉近两杆间距 d', '杆越远，θ 越大，拉力 T 飙升！');
+      break;
+    case 'tight':
+      Object.assign(P, { mode: 'slip', d: 4.75, L: 5.0, dh: 0.0, m: 2.0 });
+      setView('front');
+      flashToast('🔥 极限绷直状态！', 'sinθ = 0.95 ⇒ 拉力飙到重力的 1.6 倍，越拉越容易断！');
+      break;
+    case 'cmp-fixed':
+      Object.assign(P, { mode: 'fixed', d: 3.0, L: 5.0, dh: 0.0, m: 2.0, fixedRatio: 0.5 });
+      setView('front');
+      startAnim('h');
+      flashToast('🪢 已切换「死结」并上下移 B 点', '对比看看：B 升高后右绳更陡，T₂ 飙升、T₁ 骤降！');
+      break;
+    case 'ex1b':
+      Object.assign(P, { mode: 'slip', d: 3.0, L: 5.0, dh: 1.0, m: 2.0 });
+      chkAux.checked = true;
+      setView('front');
+      flashToast('例1 (2) 验证：B 上移 1 m', 'T 仍为 12.5 N 不变！挂钩左滑 0.375 m');
+      break;
+    case 'ex2':
+      Object.assign(P, { mode: 'slip', d: 4.0, L: 5.0, dh: 0.0, m: 2.0 });
+      setView('front');
+      flashToast('例2 验证：d 拉远至 4 m', 'sinθ = 0.8, cosθ = 0.6 ⇒ T 增大到 16.7 N！');
+      break;
+  }
+  clampGeometry(); syncSliders(); updateUI();
+  stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 550);
+  if (innerWidth <= 900) stage.scrollIntoView({ behavior: 'smooth' });
+}
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+
+/* ---------- 画布尺寸与渲染主循环 ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+const clock = new THREE.Clock();
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const time = clock.elapsedTime;
+
+  if (activeAnim === 'h') {
+    animPhase += dt * 1.15;
+    const maxH = Math.min(1.15, Math.sqrt(Math.max(0.01, (P.L - MARGIN - 0.08) ** 2 - P.d ** 2)));
+    P.dh = maxH * Math.sin(animPhase);
+    syncSliders(); updateUI();
+  } else if (activeAnim === 'd') {
+    animPhase += dt * 0.9;
+    const maxD = Math.min(4.65, Math.sqrt(Math.max(0.25, (P.L - MARGIN - 0.14) ** 2 - P.dh ** 2)));
+    const minD = 1.0;
+    P.d = (minD + maxD) / 2 + ((maxD - minD) / 2) * Math.sin(animPhase);
+    syncSliders(); updateUI();
+  }
+
+  updateScene3D(time, dt);
+
+  if (camTween) {
+    camTween.t = Math.min(camTween.t + dt / 0.85, 1);
+    const e = 1 - Math.pow(1 - camTween.t, 3);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, e);
+    controls.target.lerpVectors(camTween.t0, camTween.t1, e);
+    if (camTween.t >= 1) camTween = null;
+  }
+  controls.update();
+  sky.position.copy(camera.position);
+
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+/* =========================================================
+   笔记本：rough.js 手绘物理图
+   ========================================================= */
+let roughLib = null;
+const INK = '#1f3a6e', C_T1 = '#ff7a1a', C_T2 = '#1e88e5', C_G = '#e11d48', C_R = '#16a34a', C_AUX = '#9333ea';
+const NS = 'http://www.w3.org/2000/svg';
+const sub = (v, s) => `${v}<tspan font-size="0.68em" dy="0.32em">${s}</tspan>`;
+
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 1.05, bowing: 0.75, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || INK, w = o.w || 1.8;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, roughness: o.r ?? base.roughness, ...(o.dash ? { strokeLineDash: [6, 5] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, 'stroke-linecap': 'round', ...(o.dash ? { 'stroke-dasharray': '6 5' } : {}) });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || INK, h = o.h || 10, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.45 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    circle(cx, cy, r, o = {}) {
+      const c = o.c || INK;
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: c, strokeWidth: o.w || 1.5, fill: o.fill || 'none', fillStyle: 'solid', roughness: 0.6 }));
+      return plain('circle', { cx, cy, r, fill: o.fill || 'none', stroke: c, 'stroke-width': o.w || 1.5 });
+    },
+    arc(cx, cy, r, a0, a1, o = {}) {
+      const c = o.c || INK;
+      if (a1 < a0) [a0, a1] = [a1, a0];
+      if (rc) return add(rc.arc(cx, cy, r * 2, r * 2, a0, a1, false, { ...base, stroke: c, strokeWidth: 1.4, roughness: 0.5 }));
+      const pt = a => `${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`;
+      return plain('path', { d: `M${pt(a0)} A${r},${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${pt(a1)}`, fill: 'none', stroke: c, 'stroke-width': 1.4 });
+    },
+    path(d, o = {}) {
+      return plain('path', { d, fill: 'none', stroke: o.c || INK, 'stroke-width': o.w || 2, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    dot(x, y, o = {}) { return plain('circle', { cx: x, cy: y, r: o.r || 3.4, fill: o.c || INK }); },
+    text(x, y, html, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || INK, 'font-size': o.s || 15, 'font-family': 'LXGW WenKai, Kaiti SC, STKaiti, KaiTi, serif',
+        'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.innerHTML = html; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawPoles(p, xL, xR, yTop, yBot) {
+  p.line(xL, yTop, xL, yBot, { c: '#475569', w: 2.6 });
+  p.line(xR, yTop, xR, yBot, { c: '#475569', w: 2.6 });
+  p.line(xL - 16, yBot, xR + 16, yBot, { c: '#7a8ea3', w: 1.5 });
+  for (let x = xL - 10; x < xR + 14; x += 16) p.line(x, yBot + 2, x - 6, yBot + 9, { c: '#a0b4c8', w: 1, r: 0.4 });
+}
+
+function drawMiniShirt(p, cx, cy, sc = 1) {
+  p.line(cx, cy + 4 * sc, cx - 13 * sc, cy + 16 * sc, { c: '#9a6838', w: 1.5 });
+  p.line(cx, cy + 4 * sc, cx + 13 * sc, cy + 16 * sc, { c: '#9a6838', w: 1.5 });
+  p.line(cx - 13 * sc, cy + 16 * sc, cx + 13 * sc, cy + 16 * sc, { c: '#9a6838', w: 1.5 });
+}
+
+// 图1：标准模型与受力分析
+function drawFigModel() {
+  const p = pen($('fig-model'), 3); p.clear();
+  const xL = 70, xR = 350, yA = 50, yB = 50, xC = 210, yC = 140;
+  drawPoles(p, xL, xR, 20, 205);
+  // 绳
+  p.line(xL, yA, xC, yC, { c: '#b0894c', w: 2.1 });
+  p.line(xR, yB, xC, yC, { c: '#b0894c', w: 2.1 });
+  // 竖直虚线
+  p.line(xC, 42, xC, yC + 6, { c: '#94a3b8', w: 1.2, dash: true });
+  // 矢量
+  const u1 = [xL - xC, yA - yC], l1 = Math.hypot(...u1);
+  const u2 = [xR - xC, yB - yC], l2 = Math.hypot(...u2);
+  const fL = 74;
+  const tip1 = [xC + u1[0] / l1 * fL, yC + u1[1] / l1 * fL];
+  const tip2 = [xC + u2[0] / l2 * fL, yC + u2[1] / l2 * fL];
+  const tipF = [xC, tip1[1] + tip2[1] - yC];
+  p.line(...tip1, ...tipF, { c: C_R, w: 1.2, dash: true });
+  p.line(...tip2, ...tipF, { c: C_R, w: 1.2, dash: true });
+  p.arrow(xC, yC, ...tip1, { c: C_T1, w: 2.5 });
+  p.arrow(xC, yC, ...tip2, { c: C_T2, w: 2.5 });
+  p.arrow(xC, yC, ...tipF, { c: C_R, w: 2.2 });
+  p.arrow(xC, yC, xC, yC + 55, { c: C_G, w: 2.6 });
+  // θ 角
+  const aL = Math.atan2(yA - yC, xL - xC), aR = Math.atan2(yB - yC, xR - xC);
+  p.arc(xC, yC, 26, -Math.PI / 2, aL, { c: INK });
+  p.arc(xC, yC, 26, aR, -Math.PI / 2, { c: INK });
+  p.text(xC - 21, yC - 30, 'θ', { s: 14 });
+  p.text(xC + 12, yC - 30, 'θ', { s: 14 });
+  // 挂钩圆环
+  p.circle(xC, yC, 5, { c: INK, fill: '#fff', w: 2 });
+  drawMiniShirt(p, xC, yC + 3, 0.85);
+  // 标注
+  p.dot(xL, yA); p.text(xL - 18, yA + 5, 'A', { b: true });
+  p.dot(xR, yB); p.text(xR + 10, yB + 5, 'B', { b: true });
+  p.text(tip1[0] - 26, tip1[1] + 2, sub('T', '1'), { c: C_T1, b: true });
+  p.text(tip2[0] + 6, tip2[1] + 2, sub('T', '2'), { c: C_T2, b: true });
+  p.text(tipF[0] + 8, tipF[1] + 6, sub('F', '合'), { c: C_R, b: true });
+  p.text(xC + 10, yC + 56, 'G = mg', { c: C_G, b: true });
+  // 杆距 d
+  p.arrow(xC - 18, 28, xL + 4, 28, { c: '#64748b', w: 1.3, h: 7 });
+  p.arrow(xC + 18, 28, xR - 4, 28, { c: '#64748b', w: 1.3, h: 7 });
+  p.text(xC, 32, 'd', { a: 'middle', c: '#475569', b: true });
+}
+
+// 图2：延长线构造等腰三角形
+function drawFigExt() {
+  const p = pen($('fig-ext'), 9); p.clear();
+  const xL = 72, xr = 276, d = xr - xL, L = 268;
+  const sinT = d / L, cosT = Math.sqrt(1 - sinT * sinT);
+  const yA = 56, yb = 24;
+  const yC = (yA + yb + L * cosT) / 2;
+  const L1 = (yC - yA) / cosT;
+  const xC = xL + L1 * sinT;
+  const yBp = yA + L * cosT;
+
+  drawPoles(p, xL, xr, 12, 250);
+  // 水平直角边 AD
+  p.line(xL, yA, xr, yA, { c: C_AUX, w: 1.4, dash: true });
+  // 直角符号 at D=(xr, yA)
+  p.line(xr - 11, yA, xr - 11, yA + 11, { c: C_AUX, w: 1.3, r: 0.2 });
+  p.line(xr - 11, yA + 11, xr, yA + 11, { c: C_AUX, w: 1.3, r: 0.2 });
+  // 绳 AC, BC
+  p.line(xL, yA, xC, yC, { c: C_T1, w: 2.5 });
+  p.line(xr, yb, xC, yC, { c: C_T2, w: 2.5 });
+  // 延长线 C -> B'
+  p.line(xC, yC, xr, yBp, { c: C_AUX, w: 2.3, dash: true });
+  // 等腰双杠标记
+  const tick = (x1, y1, x2, y2) => {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    const nx = -dy / len * 6, ny = dx / len * 6;
+    p.line(mx - nx, my - ny, mx + nx, my + ny, { c: C_AUX, w: 1.6, r: 0.2 });
+  };
+  tick(xC, yC, xr, yb);
+  tick(xC, yC, xr, yBp);
+  // 角 θ 弧线
+  const aB = Math.atan2(yC - yb, xC - xr);
+  const aBp = Math.atan2(yC - yBp, xC - xr);
+  p.arc(xr, yb, 22, Math.PI / 2, aB, { c: C_AUX });
+  p.arc(xr, yBp, 22, aBp, -Math.PI / 2, { c: C_AUX });
+  p.text(xr - 29, yb + 30, 'θ', { c: C_AUX, s: 14, b: true });
+  p.text(xr - 25, yBp - 24, 'θ', { c: C_AUX, s: 14, b: true });
+
+  // 点和说明
+  p.dot(xL, yA); p.text(xL - 18, yA + 5, 'A', { b: true });
+  p.dot(xr, yb); p.text(xr + 8, yb + 5, 'B', { b: true });
+  p.dot(xr, yA, { c: C_AUX, r: 2.6 }); p.text(xr + 8, yA + 5, 'D', { c: C_AUX });
+  p.dot(xr, yBp, { c: C_AUX }); p.text(xr + 8, yBp + 5, 'B′', { c: C_AUX, b: true });
+  p.circle(xC, yC, 4.5, { c: INK, fill: '#fff', w: 2 }); p.text(xC - 17, yC + 16, 'C', { b: true });
+
+  p.text((xL + xr) / 2 - 14, yA - 7, '杆距 d', { a: 'middle', c: C_AUX, s: 14, b: true });
+  p.text((xC + xr) / 2 - 52, (yC + yBp) / 2 + 24, 'AB′ = L', { c: C_AUX, s: 15, b: true });
+  p.text(xr + 16, (yb + yBp) / 2 + 2, '等腰 △CBB′', { c: C_AUX, s: 14, b: true });
+  p.text(xr + 16, (yb + yBp) / 2 + 22, 'CB′ = CB', { c: C_AUX, s: 13.5 });
+}
+
+// 图3：B 点上移前后对比
+function drawFigShift() {
+  const p = pen($('fig-shift'), 13); p.clear();
+  const xL = 70, xR = 315, d = xR - xL, L = 296;
+  const sinT = d / L, cosT = Math.sqrt(1 - sinT * sinT);
+  const yA = 92;
+  drawPoles(p, xL, xR, 14, 212);
+
+  // 原状态：B 在 yB0 = 92
+  const yB0 = 92;
+  const yC0 = (yA + yB0 + L * cosT) / 2, xC0 = xL + ((yC0 - yA) / cosT) * sinT;
+  p.line(xL, yA, xC0, yC0, { c: '#94a3b8', w: 1.8, dash: true });
+  p.line(xR, yB0, xC0, yC0, { c: '#94a3b8', w: 1.8, dash: true });
+  p.circle(xC0, yC0, 4, { c: '#94a3b8', fill: '#fff' });
+  p.text(xC0 + 7, yC0 + 16, '原 C', { s: 13, c: '#64748b' });
+
+  // 新状态：B 上移到 yB1 = 32
+  const yB1 = 32;
+  const yC1 = (yA + yB1 + L * cosT) / 2, xC1 = xL + ((yC1 - yA) / cosT) * sinT;
+  p.line(xL, yA, xC1, yC1, { c: C_T1, w: 2.5 });
+  p.line(xR, yB1, xC1, yC1, { c: C_T2, w: 2.5 });
+  p.circle(xC1, yC1, 4.5, { c: INK, fill: '#fff', w: 2 });
+  p.text(xC1 - 38, yC1 + 14, '新 C₁', { s: 14, b: true, c: C_G });
+
+  // 箭头标 B 上移、C 左上移
+  p.arrow(xR + 30, yB0 - 2, xR + 30, yB1 + 2, { c: C_AUX, w: 2, h: 8 });
+  p.text(xR + 38, (yB0 + yB1) / 2 + 5, 'B 上移', { c: C_AUX, s: 14, b: true });
+  p.arrow(xC0 - 7, yC0 - 2, xC1 + 7, yC1 + 4, { c: C_G, w: 1.8, h: 8 });
+
+  // 点和注释
+  p.dot(xL, yA); p.text(xL - 18, yA + 5, 'A', { b: true });
+  p.dot(xR, yB0, { c: '#94a3b8' }); p.text(xR + 7, yB0 + 5, 'B', { c: '#64748b' });
+  p.dot(xR, yB1, { c: C_AUX }); p.text(xR + 7, yB1 + 5, 'B₁', { c: C_AUX, b: true });
+  p.text(196, 232, '两对绳互相平行 ⇒ θ 不变 ⇒ T 不变！', { a: 'middle', c: C_G, s: 14, b: true });
+}
+
+// 图4：死结对比
+function drawFigFixed() {
+  const p = pen($('fig-fixed'), 17); p.clear();
+  const xL = 68, xR = 318, yA = 92, yB = 30;
+  drawPoles(p, xL, xR, 14, 212);
+  // 死结对称绳长 L1=L2=166，两圆下交点
+  const dx = xR - xL, dy = yB - yA, D = Math.hypot(dx, dy);
+  const L1 = 166, L2 = 166;
+  const a = D / 2, h = Math.sqrt(L1 * L1 - a * a);
+  const ux = dx / D, uy = dy / D;
+  const nx = -uy, ny = ux;
+  const xC = xL + a * ux + h * nx, yC = yA + a * uy + h * ny;
+
+  p.line(xL, yA, xC, yC, { c: '#b89460', w: 2.0 });
+  p.line(xR, yB, xC, yC, { c: '#b89460', w: 2.0 });
+  p.line(xC, 36, xC, yC + 8, { c: '#94a3b8', w: 1.2, dash: true });
+
+  // 画长短不同的拉力箭头（右陡力大，左缓力小）
+  const u1 = [(xL - xC) / L1, (yA - yC) / L1];
+  const u2 = [(xR - xC) / L2, (yB - yC) / L2];
+  const tip1 = [xC + u1[0] * 50, yC + u1[1] * 50];
+  const tip2 = [xC + u2[0] * 94, yC + u2[1] * 94];
+  p.arrow(xC, yC, ...tip1, { c: C_T1, w: 2.6 });
+  p.arrow(xC, yC, ...tip2, { c: C_T2, w: 2.8 });
+  p.arrow(xC, yC, xC, yC + 40, { c: C_G, w: 2.5 });
+
+  // 夹角弧
+  const a1 = Math.atan2(yA - yC, xL - xC), a2 = Math.atan2(yB - yC, xR - xC);
+  p.arc(xC, yC, 24, a1, -Math.PI / 2, { c: INK });
+  p.arc(xC, yC, 32, -Math.PI / 2, a2, { c: INK });
+  p.text(xC - 26, yC - 26, sub('θ', '1'), { s: 12 });
+  p.text(xC + 6, yC - 34, sub('θ', '2'), { s: 12 });
+
+  // 红死结
+  p.circle(xC, yC, 6, { c: C_G, fill: C_G });
+  p.dot(xL, yA); p.text(xL - 18, yA + 5, 'A', { b: true });
+  p.dot(xR, yB); p.text(xR + 8, yB + 5, 'B', { b: true });
+  p.text(tip1[0] - 48, tip1[1] - 12, sub('T', '1') + ' 较小', { c: C_T1, s: 14, b: true });
+  p.text(tip2[0] + 10, tip2[1] + 6, sub('T', '2') + ' 更大！', { c: C_T2, s: 14, b: true });
+  p.text(xC + 14, yC + 10, '死结（固定）', { c: C_G, s: 13, b: true });
+  p.text(xC + 10, yC + 40, 'G', { c: C_G, s: 13, b: true });
+  p.text(196, 234, 'θ₂ < θ₁（右绳更陡）⇒ T₂ > T₁', { a: 'middle', c: C_G, s: 14, b: true });
+}
+
+// 便利贴 1：实时动态手绘缩略图
+function drawLiveFig() {
+  const svg = $('fig-live');
+  const p = pen(svg, 5); p.clear();
+  const VW = 260, VH = 215;
+  // 坐标映射：x in [-2.6, 2.6] -> [26, 234], y in [0, 5.6] -> [196, 18]
+  const mx = x => VW / 2 + x * 39;
+  const my = y => 196 - y * 31.5;
+
+  const xL = mx(S.xA), xR = mx(S.xB), yA = my(S.yA), yB = my(S.yB), xC = mx(S.xC), yC = my(S.yC);
+  p.line(xL, 18, xL, 196, { c: '#64748b', w: 2 });
+  p.line(xR, 18, xR, 196, { c: '#64748b', w: 2 });
+  p.line(14, 196, VW - 14, 196, { c: '#94a3b8', w: 1.3 });
+
+  // 活结时画紫色延长线
+  if (P.mode === 'slip') {
+    const yBp = Math.min(208, my(S.yBp));
+    p.line(xC, yC, xR, yBp, { c: C_AUX, w: 1.3, dash: true });
+    p.line(xL, yA, xR, yA, { c: C_AUX, w: 1.1, dash: true });
+  }
+
+  // 绳
+  if (S.slack === 'left') p.path(`M${xL},${yA} Q${(xL + xC) / 2},${Math.max(yA, yC) + 28} ${xC},${yC}`, { c: '#94a3b8', w: 1.8, dash: true });
+  else p.line(xL, yA, xC, yC, { c: '#9c7840', w: 2 });
+  if (S.slack === 'right') p.path(`M${xR},${yB} Q${(xR + xC) / 2},${Math.max(yB, yC) + 28} ${xC},${yC}`, { c: '#94a3b8', w: 1.8, dash: true });
+  else p.line(xR, yB, xC, yC, { c: '#9c7840', w: 2 });
+
+  // 迷你力箭头
+  const fs = Math.min(1.6, 52 / Math.max(S.T1, S.T2, S.G));
+  const d1 = [xL - xC, yA - yC], l1 = Math.hypot(...d1) || 1;
+  const d2 = [xR - xC, yB - yC], l2 = Math.hypot(...d2) || 1;
+  if (S.T1 > 0.05) p.arrow(xC, yC, xC + d1[0] / l1 * S.T1 * fs, yC + d1[1] / l1 * S.T1 * fs, { c: C_T1, w: 2.2, h: 7 });
+  if (S.T2 > 0.05) p.arrow(xC, yC, xC + d2[0] / l2 * S.T2 * fs, yC + d2[1] / l2 * S.T2 * fs, { c: C_T2, w: 2.2, h: 7 });
+  p.arrow(xC, yC, xC, Math.min(206, yC + S.G * fs), { c: C_G, w: 2.2, h: 7 });
+
+  p.dot(xL, yA, { r: 2.8 }); p.text(xL - 12, yA + 4, 'A', { s: 12, b: true });
+  p.dot(xR, yB, { r: 3, c: C_AUX }); p.text(xR + 5, yB + 4, 'B', { s: 12, b: true, c: C_AUX });
+  p.circle(xC, yC, 4, { c: P.mode === 'fixed' ? C_G : INK, fill: P.mode === 'fixed' ? C_G : '#fff', w: 1.8 });
+}
+
+// 便利贴 2：T - d 实时关系曲线
+function drawCurveFig() {
+  const svg = $('fig-curve');
+  const p = pen(svg, 21); p.clear();
+  const ox = 36, oy = 132, w = 204, h = 108;
+  // 坐标轴
+  p.arrow(ox, oy, ox + w + 8, oy, { c: INK, w: 1.6, h: 7 });
+  p.arrow(ox, oy, ox, oy - h - 10, { c: INK, w: 1.6, h: 7 });
+  p.text(ox + w + 4, oy + 14, 'd', { s: 13, a: 'end', b: true });
+  p.text(ox - 16, oy - h - 6, 'T', { s: 13, b: true });
+
+  // 渐近线 d = L（给最右端留足距离，不与坐标轴标签 d 重叠）
+  const xAsym = ox + w - 28;
+  p.line(xAsym, oy, xAsym, oy - h, { c: C_G, w: 1.3, dash: true });
+  p.text(xAsym, oy + 14, `L=${fmt(P.L,1)}`, { a: 'middle', s: 11, c: C_G });
+
+  // 纵轴量程：0 ~ 3.5*G
+  const Tmax = S.G * 3.5;
+  const px = d => ox + (d / P.L) * (xAsym - ox);
+  const py = T => oy - Math.min(h, (T / Tmax) * h);
+
+  // 最低线 mg/2
+  const yMin = py(S.G / 2);
+  p.line(ox, yMin, xAsym, yMin, { c: '#86a789', w: 1, dash: true });
+  p.text(ox - 4, yMin + 4, '½G', { a: 'end', s: 11, c: '#2b7a4b' });
+
+  // 曲线 T(d) = G / (2*sqrt(1 - (d/L)^2))
+  let pathD = '';
+  const N = 48;
+  for (let i = 0; i <= N; i++) {
+    const ratio = (i / N) * 0.985;
+    const dVal = ratio * P.L;
+    const TVal = S.G / (2 * Math.sqrt(1 - ratio * ratio));
+    const x = px(dVal), y = py(TVal);
+    pathD += (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${y.toFixed(1)} `;
+  }
+  p.path(pathD, { c: C_R, w: 2.3 });
+
+  // 当前工作点
+  const curT = P.mode === 'slip' ? S.T1 : S.G / (2 * Math.sqrt(Math.max(0.002, 1 - (P.d / P.L) ** 2)));
+  const cx = px(P.d), cy = py(curT);
+  p.line(cx, oy, cx, cy, { c: C_T1, w: 1.2, dash: true });
+  p.dot(cx, cy, { r: 4.8, c: C_G });
+  p.text(Math.min(cx + 6, xAsym - 44), Math.max(24, cy - 6), `${fmt(curT)}N`, { s: 12, b: true, c: C_G });
+}
+
+function drawStatic() {
+  drawFigModel();
+  drawFigExt();
+  drawFigShift();
+  drawFigFixed();
+}
+
+// 中间线圈装订
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+/* ---------- 启动 ---------- */
+syncSliders();
+resize();
+buildRings();
+updateUI();
+drawStatic();
+setView('persp');
+tick();
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); drawLiveFig(); drawCurveFig(); })
+  .catch(() => {});
+</script>
+</body>
+</html>
