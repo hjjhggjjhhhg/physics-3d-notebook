@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>气缸活塞与双气室连接体 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#1e88e5; --c3:#16a34a; --c4:#ff7a1a; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#d6ebf8;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-blue{background:rgba(30,136,229,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b;border:1.5px solid #94a3b8}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 175px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.4px;line-height:1.55;min-width:248px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .hot{color:#fda4af}
+.readout .cool{color:#7dd3fc}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
+.sl{display:grid;grid-template-columns:80px 1fr 62px;align-items:center;gap:5px;font-size:12.4px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.sl.dimmed{opacity:.42}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:24px 22px 86px 56px;font-size:15.6px;line-height:1.66}
+.paper::before{content:"";position:absolute;left:42px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:12px}
+.head h1{font-size:26px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.35;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:18px}
+.main section{margin-bottom:22px}
+h2{font-size:19.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.5deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.22;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.formula{margin:7px 0 7px 4px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.72);font-size:15.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:14px;line-height:1.55}
+svg.fig{display:block;width:100%;max-width:448px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.4px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f;margin-top:3px}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.2px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left;line-height:1.4}
+table.cmp th{background:rgba(255,235,160,.55)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:17px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.6px;line-height:1.46}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:18px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.5px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.6px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.2px;background:rgba(255,255,255,.75);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px;background:rgba(255,255,255,.6);border-radius:6px;border:1px solid rgba(120,100,20,.25)}
+.sticky2{margin-top:14px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '卡口限位临界', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '双气室连接体', sections: ['s3'] },
+  { title: '等温与弹簧对比', sections: ['s4'], foldTables: true },
+  { title: '例题与易错', sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">气缸活塞与双气室连接体<small>3D 交互演示 · 拖动旋转 / 滚轮缩放</small></div>
+        <div class="legend">
+          <span><i style="background:#38bdf8"></i>低温分子(300K)</span>
+          <span><i style="background:#f59e0b"></i>中温分子(450K)</span>
+          <span><i style="background:#ef4444"></i>高温分子(600K)</span>
+          <span><i style="background:#16a34a"></i>弹簧/卡口</span>
+        </div>
+        <div class="readout">
+          模式 <b id="r-mode">① 竖直气缸·卡口临界</b> ｜ 状态 <b id="r-phase">等压膨胀</b><br>
+          <span id="r-line1">压强 p = <b id="r-p">120.0</b> kPa ｜ 高度 h = <b id="r-h">0.500</b> L</span><br>
+          <span id="r-line2">温度 T<sub>A</sub> = <b id="r-t">300</b> K ｜ 临界 T<sub>crit</sub> = <b id="r-tc">450</b> K</span><br>
+          <span class="muted">p₀ = 100 kPa，S = 10 cm²，L = 1.0 m，g = 10 m/s²</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">🧭 正视</button>
+      <button class="chip" data-view="top">🗺️ 俯视</button>
+      <label class="chip"><input type="checkbox" id="chk-mol" checked> 气体分子</label>
+      <label class="chip"><input type="checkbox" id="chk-vec" checked> 受力箭头</label>
+      <label class="chip"><input type="checkbox" id="chk-lbl" checked> 标注贴纸</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 卡口限位临界</button>
+        <button class="pbtn" data-preset="p2">② 双气室连接体</button>
+        <button class="pbtn" data-preset="p3">③ 加沙等温压缩</button>
+        <button class="pbtn" data-preset="p4">④ 弹簧限位活塞</button>
+      </div>
+      <div class="sliders">
+        <label class="sl" id="sl-t"><span class="nm">温度 <b>T<sub>A</sub></b></span>
+          <input type="range" id="s-t" min="300" max="600" step="1" value="300" style="--c:#f97316"><output id="o-t">300 K</output></label>
+        <label class="sl" id="sl-m"><span class="nm">配重 <b>m</b></span>
+          <input type="range" id="s-m" min="0" max="20" step="0.5" value="2" style="--c:#eab308"><output id="o-m">2.0 kg</output></label>
+        <label class="sl" id="sl-h"><span class="nm">卡口 <b>h<sub>stop</sub></b></span>
+          <input type="range" id="s-h" min="0.5" max="1.0" step="0.01" value="0.75" style="--c:#22c55e"><output id="o-h">0.75 L</output></label>
+        <label class="sl" id="sl-k"><span class="nm">弹簧 <b>k</b></span>
+          <input type="range" id="s-k" min="0" max="100" step="2" value="0" style="--c:#38bdf8"><output id="o-k">0 N/m</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 开始升温过程</button>
+        <button class="act-btn" id="b-reset">↺ 重置当前预设</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>气缸活塞与双气室连接体<span>选择性必修第三册 · 气体、固体和液体 · 气缸活塞与卡口</span></h1>
+        <div class="date">No. 48<br>选修第三册</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>竖直气缸与卡口限位临界</h2>
+            <p>轻质无摩擦活塞上放置质量为 <span class="m">m</span> 的配重（默认 2 kg），封闭一定质量理想气体。缸内壁高 <span class="m">h</span><sub>stop</sub> 处装有金属卡口挡块，升温时气体经历<span class="hl">两段截然不同的过程</span>：</p>
+            <ul class="pen">
+              <li><b>第一段（未抵卡口，等压膨胀）</b>：<span class="m">T</span> ≤ <span class="m">T</span><sub>crit</sub>，活塞缓慢上移，压强恒为 <span class="m">p</span><sub>free</sub> = <span class="m">p</span><sub>0</sub> + <span class="frac"><span>mg</span><span>S</span></span>，体积与热力学温度成正比。</li>
+              <li><b>第二段（撞上卡口，等容升温）</b>：<span class="m">T</span> &gt; <span class="m">T</span><sub>crit</sub>，卡口挡块提供向下弹力 <span class="m">F</span><sub>stop</sub>，气体高度锁定在 <span class="circ">h = h<sub>stop</sub></span>，压强陡增！</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 168"></svg>
+            <p class="cap">图1　竖直气缸卡口模型（左）与 p–V 折线图：等压水平段 → 竖直等容上升段（右）</p>
+            <button class="demo" data-preset="p1">▶ 演示 ① 卡口限位临界</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>临界温度公式与分段判据</h2>
+            <div class="formula key">
+              <div class="row">等压→等容临界：<span class="circ">T<sub>crit</sub> = T<sub>0</sub> · <span class="frac"><span>h<sub>stop</sub></span><span>h<sub>0</sub></span></span></span>　　(<span class="m">p</span><sub>free</sub> = <span class="m">p</span><sub>0</sub> + <span class="frac"><span>mg</span><span>S</span></span>)</div>
+              <div class="row">① <span class="m">T</span><sub>A</sub> ≤ <span class="m">T</span><sub>crit</sub>：<span class="m">h</span> = <span class="m">h</span><sub>0</sub><span class="frac"><span>T<sub>A</sub></span><span>T<sub>0</sub></span></span>，　<span class="m">p</span> = <span class="m">p</span><sub>free</sub></div>
+              <div class="row">② <span class="m">T</span><sub>A</sub> &gt; <span class="m">T</span><sub>crit</sub>：<span class="m">h</span> = <span class="m">h</span><sub>stop</sub>，　<span class="m">p</span> = <span class="m">p</span><sub>free</sub><span class="frac"><span>T<sub>A</sub></span><span>T<sub>crit</sub></span></span></div>
+            </div>
+            <div class="tip" id="live-sub">👉 当前参数实时代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>绝热/导热双气室连接体</h2>
+            <p>水平玻璃气缸总长 <span class="m">L</span><sub>总</sub> = 2<span class="m">L</span><sub>0</sub>，中间绝热无摩擦活塞将其分为左室 A、右室 B。初态两室压强均为 <span class="m">p</span><sub>0</sub>、长度均为 <span class="m">L</span><sub>0</sub>、温度均为 <span class="m">T</span><sub>0</sub>。<span class="hl">仅加热左室 A 至 T<sub>A</sub></span>，右室 B 导热恒温保持 <span class="m">T</span><sub>0</sub>：</p>
+            <div class="formula key">
+              <div class="row">左室 A：<span class="frac"><span>p<sub>A</sub>' L<sub>A</sub>'</span><span>T<sub>A</sub></span></span> = <span class="frac"><span>p<sub>0</sub> L<sub>0</sub></span><span>T<sub>0</sub></span></span>　　右室 B：<span class="m">p</span><sub>B</sub>' <span class="m">L</span><sub>B</sub>' = <span class="m">p</span><sub>0</sub> <span class="m">L</span><sub>0</sub></div>
+              <div class="row">关联条件：<span class="circ">p<sub>A</sub>' = p<sub>B</sub>'</span> 且 <span class="circ">L<sub>A</sub>' + L<sub>B</sub>' = 2L<sub>0</sub></span>　⇒　<span class="m">L</span><sub>A</sub>' = <span class="frac"><span>2L<sub>0</sub>T<sub>A</sub></span><span>T<sub>A</sub> + T<sub>0</sub></span></span>，<span class="m">p</span>' = <span class="m">p</span><sub>0</sub><span class="frac"><span>T<sub>A</sub> + T<sub>0</sub></span><span>2T<sub>0</sub></span></span></div>
+            </div>
+            <p class="cap" style="margin-top:2px">注：若右室设卡口限位且 <span class="m">L</span><sub>A</sub>'<sub>自由</sub> &gt; <span class="m">L</span><sub>stop</sub>，活塞停在卡口处，此时 <span class="m">p</span><sub>A</sub>' &gt; <span class="m">p</span><sub>B</sub>'，卡口补足差力！一般存在弹簧/不同初始气柱时联立得二次方程精确解。</p>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 148"></svg>
+            <p class="cap">图2　双气室连接体受力平衡与分子热运动示意（A 升温膨胀，B 等温压缩）</p>
+            <button class="demo" data-preset="p2">▶ 演示 ② 双气室连接体</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>加沙等温压缩与弹簧限位活塞对比</h2>
+            <ul class="pen">
+              <li><b>加沙重物等温压缩（③）</b>：温度恒为 <span class="m">T</span><sub>0</sub> = 300 K，向活塞缓慢加沙至质量 <span class="m">m</span>，压强 <span class="m">p</span> = <span class="m">p</span><sub>0</sub> + <span class="m">mg/S</span>，<span class="hlg">pV = p₀V₀ 恒定</span>（双曲线）。</li>
+              <li><b>弹簧限位活塞（④）</b>：活塞顶连轻弹簧（劲度 <span class="m">k</span>，初态 <span class="m">h</span><sub>0</sub> 时原长）。升温时压强 <span class="circ">p = p₀ + mg/S + k(h−h₀)/S</span>，满足二次方程 <span class="m">kh</span>² + (<span class="m">p</span><sub>base</sub><span class="m">S</span>−<span class="m">kh</span><sub>0</sub>)<span class="m">h</span> = <span class="m">CT</span><sub>A</sub>，<span class="hl">p 与 V 同步线性增大</span>！</li>
+            </ul>
+            <table class="cmp">
+              <tr><th>模型</th><th>压强关系 p</th><th>特征规律</th><th>p–V 图线形状</th></tr>
+              <tr><td>① 卡口限位</td><td>p<sub>free</sub> → 撞后陡增</td><td>T<sub>crit</sub> = T<sub>0</sub>(h<sub>stop</sub>/h<sub>0</sub>)</td><td>水平线 + 竖直线</td></tr>
+              <tr><td>② 双气室</td><td>p<sub>A</sub>' = p<sub>B</sub>'（未撞）</td><td>L<sub>A</sub>' + L<sub>B</sub>' = 2L<sub>0</sub></td><td>两室压强汇合点</td></tr>
+              <tr><td>③ 加沙压缩</td><td>p<sub>0</sub> + mg/S</td><td>玻意耳定律 pV = C</td><td>反比例双曲线</td></tr>
+              <tr><td>④ 弹簧活塞</td><td>p<sub>0</sub> + kx/S（m=0）</td><td>k 与 S 决定斜率</td><td>斜向上直线</td></tr>
+            </table>
+            <button class="demo" data-preset="p3">▶ 演示 ③ 加沙等温压缩</button>
+            <button class="demo" data-preset="p4">▶ 演示 ④ 弹簧限位活塞</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1（卡口临界）　竖直气缸横截面积 S = 10 cm²，p₀ = 100 kPa，活塞配重 m = 2 kg。初态 T₀ = 300 K、气柱高 h₀ = 0.50 L，卡口位于 h<sub>stop</sub> = 0.75 L。缓慢加热至 T<sub>A</sub> = 600 K，求临界温度 T<sub>crit</sub> 与末态压强 p。</p>
+              <p class="ans">解：未抵卡口时等压压强 p<sub>free</sub> = p₀ + mg/S = 100 + 20 = <span class="hl">120 kPa</span>。临界温度 T<sub>crit</sub> = T₀·(h<sub>stop</sub>/h₀) = 300 × (0.75/0.50) = <span class="hl">450 K</span>。因 600 K &gt; 450 K，活塞已抵卡口转入等容升温：p = p<sub>free</sub>·(T<sub>A</sub>/T<sub>crit</sub>) = 120 × (600/450) = <span class="hl">160 kPa</span>（气体柱锁定 0.75 L）。</p>
+              <button class="demo" data-preset="p1">▶ 切到 ① 拉至 600 K 验算</button>
+            </div>
+            <div class="ex">
+              <p class="q">例2（双气室连接体）　左右两室初态 p₀ = 100 kPa、T₀ = 300 K、L₀ = 0.50 m。绝热活塞隔开，仅加热左室 A 至 T<sub>A</sub> = 600 K，右室 B 等温，求末态长度 L<sub>A</sub>' 与压强 p'。</p>
+              <p class="ans">解：由 p<sub>A</sub>'L<sub>A</sub>'/T<sub>A</sub> = p<sub>B</sub>'L<sub>B</sub>'/T₀ 且 p<sub>A</sub>' = p<sub>B</sub>' 得 L<sub>A</sub>'/L<sub>B</sub>' = 600/300 = 2。结合 L<sub>A</sub>'+L<sub>B</sub>' = 2L₀ = 1.00 m 得 <span class="hl">L<sub>A</sub>' = 0.667 m</span>（4L₀/3），L<sub>B</sub>' = 0.333 m，压强 p' = p₀L₀/L<sub>B</sub>' = <span class="hl">150 kPa</span>。</p>
+              <button class="demo" data-preset="p2">▶ 切到 ② 验证 150 kPa</button>
+            </div>
+            <ul class="check">
+              <li>未判断是否撞上卡口就直接全程用等压公式　<em>→ 必须先算 T<sub>crit</sub> = T₀(h<sub>stop</sub>/h₀) 分段！</em></li>
+              <li>双气室问题误把 L<sub>A</sub>'+L<sub>B</sub>' 当作独立变量　<em>→ 总长不变 L<sub>A</sub>'+L<sub>B</sub>'=2L₀ 是关键几何约束！</em></li>
+              <li>弹簧气缸加热误以为是等压过程　<em>→ 弹簧压缩使 p = p₀ + kx/S 增大，p–V 图是斜直线而非水平线！</em></li>
+              <li>代入理想气体方程误用摄氏温度 t　<em>→ 必须统一使用热力学温度 T = t + 273（K）！</em></li>
+            </ul>
+            <p style="margin-top:9px" class="redpen">✔ 口诀：先找临界分两段，卡口前后压转容；双室抓牢压等长和，弹簧升温斜直线。</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时 p–V 图与读数</h3>
+            <div class="kv">
+              <span id="nk-l1">当前压强 p</span><b id="n-p">120.0 kPa</b>
+              <span id="nk-l2">气柱高度 h</span><b id="n-h">0.500 L</b>
+              <span id="nk-l3">温度 T<sub>A</sub></span><b id="n-t">300 K</b>
+              <span id="nk-l4">恒量 pV/T</span><b id="n-inv">0.200 J/K</b>
+            </div>
+            <div class="status" id="n-status">🟢 等压膨胀段（T ≤ Tcrit）</div>
+            <svg id="live-svg" viewBox="0 0 250 138"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>🧮 临界与受力速查</h3>
+            <div class="kv">
+              <span>卡口临界 T<sub>crit</sub></span><b id="n-tc">450 K</b>
+              <span>卡口挡力 F<sub>stop</sub></span><b id="n-fstop">0.0 N</b>
+              <span>弹簧弹力 F<sub>spr</sub></span><b id="n-fspr">0.0 N</b>
+              <span>对外做功/pV</span><b id="n-pv">60.0 J</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+/* ================= 1. 物理常量与状态 ================= */
+const P0 = 100;        // kPa
+const S_AREA = 1e-3;   // m² (10 cm²)
+const G = 10;          // m/s²
+const T0 = 300;        // K
+const L_UNIT = 1.0;    // m (1.0 L 气缸内高 / 双气室总长 2L0)
+const L0_DUAL = 0.50;  // m
+const C_P1 = ((P0 + 2 * G / (S_AREA * 1e3)) * S_AREA * 0.50) / T0; // 0.200 J/K (p1: m=2kg, h0=0.50L, T0=300K)
+const C_P3 = (P0 * S_AREA * 0.80) / T0;                            // 0.2667 J/K (p3: m=0kg, h0=0.80L, T0=300K)
+const C_P4 = (P0 * S_AREA * 0.50) / T0;                            // 0.1667 J/K (p4: m=0kg, h0=0.50L, T0=300K)
+const C_DUAL_A = (P0 * S_AREA * L0_DUAL) / T0;                     // 0.1667 J/K
+const PV_DUAL_B = P0 * S_AREA * L0_DUAL;                           // 50.0 J
+
+const fmt = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '0.00';
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+const state = {
+  preset: 'p1',
+  T: 300,      // K (300~600)
+  m: 2,        // kg (0~20)
+  hStop: 0.75, // ratio of L (0.50~1.00)
+  k: 0,        // N/m (0~100)
+  showMol: true,
+  showVec: true,
+  showLbl: true,
+  playing: false,
+  ended: false,
+  prevHitStop: false,
+  fxTimer: 0
+};
+
+/* 精确解析求解器（分段卡口 / 双气室精确解 / 等温玻意耳 / 弹簧二次方程） */
+function solvePhysics() {
+  const { preset, T, m, hStop, k } = state;
+  if (preset === 'p1') {
+    const pFree = P0 + (m * G) / (S_AREA * 1e3); // kPa
+    const h0 = (C_P1 * T0) / (pFree * S_AREA);   // m
+    const Tcrit = (pFree * S_AREA * hStop) / C_P1;
+    const hFree = (C_P1 * T) / (pFree * S_AREA);
+    let h, p, hitStop = false, phase = '等压膨胀';
+    if (hFree <= hStop + 1e-9) {
+      h = clamp(hFree, 0.08, hStop);
+      p = (C_P1 * T) / (S_AREA * h);
+    } else {
+      h = hStop;
+      p = (C_P1 * T) / (S_AREA * hStop);
+      hitStop = true;
+      phase = '等容升温（抵卡口）';
+    }
+    const fStop = hitStop ? Math.max(0, (p - pFree) * 1e3 * S_AREA) : 0;
+    return {
+      preset, phase, hitStop, p, h, T,
+      pFree, h0, Tcrit, fStop, fSpr: 0,
+      fGas: p * 1e3 * S_AREA, fLoad: m * G, fAtm: P0 * 1e3 * S_AREA,
+      inv: (p * S_AREA * h) / T, pv: p * S_AREA * h
+    };
+  }
+  if (preset === 'p2') {
+    const Ltot = 2 * L0_DUAL;
+    const LAFree = (Ltot * T) / (T + T0);
+    const LStop = hStop * Ltot;
+    let LA, LB, pA, pB, hitStop = false, phase = '双室动态平衡';
+    if (LAFree <= LStop + 1e-9) {
+      LA = clamp(LAFree, 0.12, Ltot - 0.12);
+      LB = Ltot - LA;
+      pA = (P0 * (T + T0)) / (2 * T0);
+      pB = pA;
+    } else {
+      LA = clamp(LStop, 0.12, Ltot - 0.12);
+      LB = Ltot - LA;
+      pA = (P0 * L0_DUAL * T) / (LA * T0);
+      pB = (P0 * L0_DUAL) / LB;
+      hitStop = true;
+      phase = '抵右室卡口（pA>pB）';
+    }
+    const Tcrit = hStop >= 0.999 ? Infinity : (T0 * LStop) / (Ltot - LStop);
+    const fStop = hitStop ? Math.max(0, (pA - pB) * 1e3 * S_AREA) : 0;
+    return {
+      preset, phase, hitStop, p: pA, pA, pB, h: LA, LA, LB, Ltot, T,
+      Tcrit, fStop, fSpr: 0,
+      fGas: pA * 1e3 * S_AREA, fLoad: 0, fAtm: pB * 1e3 * S_AREA,
+      inv: (pA * S_AREA * LA) / T, pv: pB * S_AREA * LB
+    };
+  }
+  if (preset === 'p3') {
+    const pFree = P0 + (m * G) / (S_AREA * 1e3);
+    const hFree = (C_P3 * T) / (pFree * S_AREA);
+    const hitStop = hFree > hStop + 1e-9;
+    const h = clamp(hFree, 0.08, hStop);
+    const p = (C_P3 * T) / (S_AREA * h);
+    const fStop = hitStop ? Math.max(0, (p - pFree) * 1e3 * S_AREA) : 0;
+    const phase = Math.abs(T - T0) < 0.5 ? '等温压缩（pV 守恒）' : '变温加沙平衡';
+    return {
+      preset, phase, hitStop, p, h, T,
+      pFree, h0: (C_P3 * T0) / (P0 * S_AREA), Tcrit: Infinity,
+      fStop, fSpr: 0, fGas: p * 1e3 * S_AREA, fLoad: m * G, fAtm: P0 * 1e3 * S_AREA,
+      inv: (p * S_AREA * h) / T, pv: p * S_AREA * h
+    };
+  }
+  // preset === 'p4': 弹簧限位活塞 (h0 = 0.50 L 时弹簧原长)
+  const h0Spr = 0.50;
+  const pBase = P0 + (m * G) / (S_AREA * 1e3); // kPa
+  const pBaseN = pBase * 1e3 * S_AREA;         // N
+  let hEq;
+  if (k <= 1e-6) {
+    hEq = (C_P4 * T) / (pBase * S_AREA);
+  } else {
+    const bq = pBaseN - k * h0Spr;
+    hEq = (-bq + Math.sqrt(bq * bq + 4 * k * C_P4 * T)) / (2 * k);
+  }
+  let h, p, hitStop = false, phase = '弹簧线性升温';
+  if (hEq <= hStop + 1e-9) {
+    h = clamp(hEq, 0.08, hStop);
+    p = (C_P4 * T) / (S_AREA * h);
+  } else {
+    h = hStop;
+    p = (C_P4 * T) / (S_AREA * hStop);
+    hitStop = true;
+    phase = '弹簧压缩·抵卡口';
+  }
+  const fSpr = k * (h - h0Spr); // 正值表示弹簧被压缩向下压活塞
+  const pEqStop = pBase + fSpr / (S_AREA * 1e3);
+  const fStop = hitStop ? Math.max(0, (p - pEqStop) * 1e3 * S_AREA) : 0;
+  const Tcrit = ((pBaseN + k * (hStop - h0Spr)) * hStop) / C_P4;
+  return {
+    preset, phase, hitStop, p, h, T,
+    pFree: pBase, h0: h0Spr, Tcrit,
+    fStop, fSpr, fGas: p * 1e3 * S_AREA, fLoad: m * G, fAtm: P0 * 1e3 * S_AREA,
+    inv: (p * S_AREA * h) / T, pv: p * S_AREA * h
+  };
+}
+
+function tempToColor(T, out) {
+  const u = clamp((T - 300) / 300, 0, 1);
+  if (u < 0.5) {
+    out.set('#2596ff').lerp(new THREE.Color('#f59e0b'), u * 2);
+  } else {
+    out.set('#f59e0b').lerp(new THREE.Color('#ef4444'), (u - 0.5) * 2);
+  }
+  return out;
+}
+
+/* ================= 2. Three.js 场景与实验室背景 ================= */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'sky',
+  boardStyle: 'ruler',
+  addFloor: false,
+  wallZ: -4.2,
+  floorY: -1.8,
+  width: 28,
+  height: 13.5,
+  boardW: 11.8,
+  boardH: 6.4,
+  boardY: 2.35,
+  label: 'THERMODYNAMICS LAB · 气缸活塞与双气室'
+});
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 160);
+camera.position.set(3.4, 3.6, 8.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 3.2;
+controls.maxDistance = 18;
+controls.target.set(0, 1.8, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xc8d9ea, 1.15));
+const keyLight = new THREE.DirectionalLight(0xfffdf5, 1.25);
+keyLight.position.set(6.5, 11, 8.5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.near = 2;
+keyLight.shadow.camera.far = 30;
+keyLight.shadow.camera.left = -7;
+keyLight.shadow.camera.right = 7;
+keyLight.shadow.camera.top = 7;
+keyLight.shadow.camera.bottom = -4;
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xcfe8ff, 0.45);
+rimLight.position.set(-7, 5, -4);
+scene.add(rimLight);
+
+/* 实验地面 + 物理实验桌（TEX-LAB-FLOOR，桌面顶 y = 0.00） */
+const floorMat = new THREE.MeshStandardMaterial({ color: '#eef3f9', roughness: 0.88 });
+window.NB_ASSETS?.applyTex(THREE, floorMat, 'TEX-LAB-FLOOR', { repeat: [7, 4], tint: '#f3f7fc' });
+const labFloor = new THREE.Mesh(new THREE.PlaneGeometry(28, 16), floorMat);
+labFloor.rotation.x = -Math.PI / 2;
+labFloor.position.set(0, -1.8, 1.0);
+labFloor.receiveShadow = true;
+scene.add(labFloor);
+
+const benchMat = new THREE.MeshStandardMaterial({ color: '#eef3f9', roughness: 0.72, metalness: 0.05 });
+window.NB_ASSETS?.applyTex(THREE, benchMat, 'TEX-LAB-FLOOR', { repeat: [3, 1.6], tint: '#f8fbff' });
+const edgeMat = new THREE.MeshStandardMaterial({ color: '#e6c8a0', roughness: 0.65 });
+window.NB_ASSETS?.applyTex(THREE, edgeMat, 'TEX-WOOD-BOARD', { repeat: [3, 1], tint: '#f5dfc2' });
+const metalMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.32, metalness: 0.62 });
+window.NB_ASSETS?.applyTex(THREE, metalMat, 'TEX-METAL-BRUSH', { repeat: [1.5, 1.5], tint: '#e6edf5' });
+const metalDarkMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.38, metalness: 0.65 });
+window.NB_ASSETS?.applyTex(THREE, metalDarkMat, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#b8c4d4' });
+const brassMat = new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.3, metalness: 0.72 });
+const stopMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.3, metalness: 0.58 });
+const glassMat = new THREE.MeshStandardMaterial({
+  color: '#e6f5ff', roughness: 0.12, metalness: 0.08,
+  transparent: true, opacity: 0.30, depthWrite: false, side: THREE.DoubleSide
+});
+window.NB_ASSETS?.applyTex(THREE, glassMat, 'TEX-GLASS-DIEL', { repeat: [2, 1.5], tint: '#f0f9ff', opacity: 0.30 });
+
+const tableTop = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.34, 4.4), benchMat);
+tableTop.position.set(0, -0.17, 0);
+tableTop.receiveShadow = true;
+tableTop.castShadow = true;
+scene.add(tableTop);
+const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(9.64, 0.16, 0.08), edgeMat);
+frontTrim.position.set(0, -0.26, 2.22);
+scene.add(frontTrim);
+[[-4.35, -1.75], [4.35, -1.75], [-4.35, 1.75], [4.35, 1.75]].forEach(([lx, lz]) => {
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.46, 0.24), metalDarkMat);
+  leg.position.set(lx, -1.07, lz);
+  leg.castShadow = true;
+  scene.add(leg);
+});
+
+/* ================= 3. 竖直气缸组件 (p1 / p3 / p4) ================= */
+const R_IN = 1.00, WALL_T = 0.09, R_OUT = R_IN + WALL_T;
+const BASE_H = 0.22, CYL_BOT_Y = BASE_H, CYL_H = 3.20;
+const PIST_H = 0.24, PIST_HALF = PIST_H * 0.5, R_PIST = R_IN - 0.008;
+const CYL_TUBE_H = CYL_H + PIST_H + 0.22; // 3.66, 保证 h=1.0L 时活塞仍在玻璃缸内
+const CYL_TOP_Y = CYL_BOT_Y + CYL_TUBE_H; // 3.88
+const STOP_H = 0.10;
+const YOKE_Y = CYL_TOP_Y + 0.88;          // 4.76
+const SPRING_TOP_Y = YOKE_Y - 0.14;       // 4.62
+
+const vertGroup = new THREE.Group();
+scene.add(vertGroup);
+
+// 底座
+const vBase = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT + 0.20, R_OUT + 0.28, BASE_H, 48), metalDarkMat);
+vBase.position.y = BASE_H * 0.5;
+vBase.castShadow = true;
+vBase.receiveShadow = true;
+vertGroup.add(vBase);
+
+// 加热盘圈（随温度变色，p3 变恒温冰蓝）
+const heaterMat = new THREE.MeshStandardMaterial({ color: '#475569', emissive: '#1e3a8a', emissiveIntensity: 0.25, roughness: 0.45 });
+const heaterDisc = new THREE.Mesh(new THREE.CylinderGeometry(R_IN - 0.02, R_IN - 0.02, 0.024, 40), heaterMat);
+heaterDisc.position.y = CYL_BOT_Y + 0.012;
+vertGroup.add(heaterDisc);
+[0.32, 0.58, 0.80].forEach(r => {
+  const coil = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 10, 40), heaterMat);
+  coil.rotation.x = Math.PI / 2;
+  coil.position.y = CYL_BOT_Y + 0.03;
+  vertGroup.add(coil);
+});
+
+// 中空厚壁玻璃气缸（LatheGeometry，零 Z-fighting）
+const vWallPts = [
+  new THREE.Vector2(R_IN, 0), new THREE.Vector2(R_OUT, 0),
+  new THREE.Vector2(R_OUT, CYL_TUBE_H), new THREE.Vector2(R_IN, CYL_TUBE_H),
+  new THREE.Vector2(R_IN, 0)
+];
+const vGlass = new THREE.Mesh(new THREE.LatheGeometry(vWallPts, 52), glassMat);
+vGlass.position.y = CYL_BOT_Y;
+vGlass.renderOrder = 4;
+vertGroup.add(vGlass);
+
+// 上下金属法兰圈
+const botCollar = new THREE.Mesh(new THREE.TorusGeometry(R_OUT + 0.02, 0.055, 14, 52), metalMat);
+botCollar.rotation.x = Math.PI / 2;
+botCollar.position.y = CYL_BOT_Y + 0.04;
+vertGroup.add(botCollar);
+const topCollar = new THREE.Mesh(new THREE.TorusGeometry(R_OUT + 0.02, 0.055, 14, 52), metalMat);
+topCollar.rotation.x = Math.PI / 2;
+topCollar.position.y = CYL_TOP_Y;
+vertGroup.add(topCollar);
+
+// 竖直刻度尺（位于气缸左前，清晰读取 0~1.0 L）
+function makeVertRulerTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fffef5'; ctx.fillRect(0, 0, 128, 512);
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 124, 508);
+  ctx.fillStyle = '#0f172a'; ctx.font = '700 22px ui-monospace, monospace'; ctx.textAlign = 'left';
+  for (let i = 0; i <= 10; i++) {
+    const y = 486 - i * 46;
+    const major = i % 2 === 0;
+    ctx.strokeStyle = major ? '#0f172a' : '#64748b';
+    ctx.lineWidth = major ? 3 : 2;
+    ctx.beginPath(); ctx.moveTo(major ? 84 : 100, y); ctx.lineTo(126, y); ctx.stroke();
+    if (major) ctx.fillText((i / 10).toFixed(1) + 'L', 14, y + 7);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const vRuler = new THREE.Mesh(
+  new THREE.BoxGeometry(0.46, CYL_H + 0.22, 0.06),
+  new THREE.MeshBasicMaterial({ map: makeVertRulerTex() })
+);
+vRuler.position.set(-1.38, CYL_BOT_Y + CYL_H * 0.5, 0.72);
+vRuler.rotation.y = 0.28;
+vertGroup.add(vRuler);
+const vRulerFoot = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.22, 0.26), metalDarkMat);
+vRulerFoot.position.set(-1.38, 0.11, 0.72);
+vRulerFoot.rotation.y = 0.28;
+vertGroup.add(vRulerFoot);
+
+// 气柱柔和染色体积（opacity 随温度微调）
+const vGasTintMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.13, depthWrite: false });
+const vGasTint = new THREE.Mesh(new THREE.CylinderGeometry(R_IN - 0.02, R_IN - 0.02, 1.0, 36), vGasTintMat);
+vGasTint.renderOrder = 1;
+vertGroup.add(vGasTint);
+
+// 金属可移动活塞（外径 0.992 严格贴合内径 1.00，零穿壁）
+const pistonGroup = new THREE.Group();
+vertGroup.add(pistonGroup);
+const pBody = new THREE.Mesh(new THREE.CylinderGeometry(R_PIST, R_PIST, PIST_H, 48), metalMat);
+pBody.castShadow = true;
+pBody.receiveShadow = true;
+pistonGroup.add(pBody);
+const sealMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.75 });
+[-0.06, 0.06].forEach(oy => {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(R_PIST - 0.005, 0.017, 10, 48), sealMat);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = oy;
+  pistonGroup.add(ring);
+});
+
+// 实心叠加配重砝码组（p1 / p3）
+const solidWeightsGroup = new THREE.Group();
+pistonGroup.add(solidWeightsGroup);
+const solidDiscs = [];
+const DISC_H = 0.065;
+for (let i = 0; i < 10; i++) {
+  const rad = 0.56 - i * 0.014;
+  const d = new THREE.Mesh(new THREE.CylinderGeometry(rad - 0.01, rad, DISC_H, 32), brassMat);
+  d.position.y = PIST_HALF + DISC_H * 0.5 + i * DISC_H;
+  d.castShadow = true;
+  d.visible = false;
+  solidWeightsGroup.add(d);
+  solidDiscs.push(d);
+}
+
+// 环形配重砝码组（p4 弹簧模式专用，内径 0.44 > 弹簧外径 0.34，绝不与弹簧穿模！）
+const ringWeightsGroup = new THREE.Group();
+pistonGroup.add(ringWeightsGroup);
+const ringDiscs = [];
+const ringShapePts = [
+  new THREE.Vector2(0.45, 0), new THREE.Vector2(0.74, 0),
+  new THREE.Vector2(0.74, DISC_H), new THREE.Vector2(0.45, DISC_H), new THREE.Vector2(0.45, 0)
+];
+const ringGeo = new THREE.LatheGeometry(ringShapePts, 36);
+for (let i = 0; i < 10; i++) {
+  const d = new THREE.Mesh(ringGeo, brassMat);
+  d.position.y = PIST_HALF + i * DISC_H;
+  d.castShadow = true;
+  d.visible = false;
+  ringWeightsGroup.add(d);
+  ringDiscs.push(d);
+}
+
+// 金属卡口挡块（4 块均布内壁，底面严格贴合 h_stop 处活塞顶面）
+const stopGroup = new THREE.Group();
+vertGroup.add(stopGroup);
+for (let i = 0; i < 4; i++) {
+  const ang = Math.PI / 4 + (i * Math.PI) / 2;
+  const lug = new THREE.Mesh(new THREE.BoxGeometry(0.145, STOP_H, 0.24), stopMat);
+  const rMid = R_IN - 0.0725;
+  lug.position.set(Math.cos(ang) * rMid, 0, Math.sin(ang) * rMid);
+  lug.rotation.y = -ang;
+  lug.castShadow = true;
+  stopGroup.add(lug);
+}
+
+// 弹簧限位龙门架与动态 3D 螺旋弹簧（仅 p4 显示）
+const springFrame = new THREE.Group();
+vertGroup.add(springFrame);
+[-1.48, 1.48].forEach(cx => {
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, YOKE_Y, 16), metalDarkMat);
+  col.position.set(cx, YOKE_Y * 0.5, 0);
+  col.castShadow = true;
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.56), metalDarkMat);
+  foot.position.set(cx, 0.06, 0);
+  springFrame.add(col, foot);
+});
+const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.14, 0.30), metalDarkMat);
+crossBeam.position.set(0, YOKE_Y + 0.03, 0);
+crossBeam.castShadow = true;
+springFrame.add(crossBeam);
+const sprTopPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 28), brassMat);
+sprTopPlate.position.set(0, SPRING_TOP_Y + 0.03, 0);
+springFrame.add(sprTopPlate);
+
+const sprMat = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.28, metalness: 0.52 });
+const springMesh = new THREE.Mesh(new THREE.BufferGeometry(), sprMat);
+springMesh.castShadow = true;
+springFrame.add(springMesh);
+let lastSpringLen = -1;
+
+function updateSpringGeometry(yBot, kVal) {
+  const len = Math.max(0.28, SPRING_TOP_Y - yBot);
+  springMesh.visible = kVal > 0.5;
+  if (!springMesh.visible) return;
+  if (Math.abs(len - lastSpringLen) < 0.002) return;
+  lastSpringLen = len;
+  const turns = 9, segs = 140, rad = 0.26;
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const ang = t * turns * Math.PI * 2;
+    const r = (t < 0.04 || t > 0.96) ? rad * Math.sin((t < 0.04 ? t : 1 - t) / 0.04 * Math.PI * 0.5) : rad;
+    pts.push(new THREE.Vector3(Math.cos(ang) * r, yBot + t * len, Math.sin(ang) * r));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const wireR = 0.024 + (kVal / 100) * 0.016;
+  springMesh.geometry.dispose();
+  springMesh.geometry = new THREE.TubeGeometry(curve, 128, wireR, 8, false);
+}
+
+// 竖直气室热运动分子群 (InstancedMesh)
+const N_VERT_MOL = 120;
+const molGeo = new THREE.SphereGeometry(0.044, 10, 8);
+const vMolMat = new THREE.MeshStandardMaterial({ color: '#2596ff', emissive: '#2596ff', emissiveIntensity: 0.35, roughness: 0.3 });
+const vMolMesh = new THREE.InstancedMesh(molGeo, vMolMat, N_VERT_MOL);
+vertGroup.add(vMolMesh);
+const vMols = Array.from({ length: N_VERT_MOL }, () => {
+  const a = Math.random() * Math.PI * 2;
+  const r = Math.sqrt(Math.random()) * (R_IN - 0.14);
+  const dirA = Math.random() * Math.PI * 2;
+  const vy = (Math.random() - 0.5) * 1.4;
+  return { x: Math.cos(a) * r, y: 0.4 + Math.random() * 1.2, z: Math.sin(a) * r, vx: Math.cos(dirA) * 0.9, vy, vz: Math.sin(dirA) * 0.9 };
+});
+
+/* ================= 4. 水平双气室组件 (p2) ================= */
+const DUAL_Y = 1.55;
+const D_R_IN = 0.88, D_R_OUT = 0.96;
+const D_LEN = 5.40, D_PIST_T = 0.28, D_USABLE = D_LEN - D_PIST_T; // 5.12
+const D_LEFT_X = -D_LEN * 0.5;  // -2.70
+const D_RIGHT_X = D_LEN * 0.5;  // +2.70
+
+const dualGroup = new THREE.Group();
+dualGroup.visible = false;
+scene.add(dualGroup);
+
+// 双U形木/金属承托支架（底部严丝合缝贴合桌面 y = 0.00）
+const cradleShape = new THREE.Shape();
+cradleShape.moveTo(-1.18, 0); cradleShape.lineTo(1.18, 0); cradleShape.lineTo(1.18, DUAL_Y);
+cradleShape.lineTo(D_R_OUT, DUAL_Y);
+cradleShape.absarc(0, DUAL_Y, D_R_OUT, 0, Math.PI, true);
+cradleShape.lineTo(-1.18, DUAL_Y); cradleShape.closePath();
+const cradleGeo = new THREE.ExtrudeGeometry(cradleShape, { depth: 0.28, bevelEnabled: false });
+cradleGeo.translate(0, 0, -0.14);
+[-1.65, 1.65].forEach(sx => {
+  const cr = new THREE.Mesh(cradleGeo, edgeMat);
+  cr.rotation.y = Math.PI / 2;
+  cr.position.x = sx;
+  cr.castShadow = true;
+  cr.receiveShadow = true;
+  dualGroup.add(cr);
+});
+
+// 中空玻璃双气室圆筒
+const dWallPts = [
+  new THREE.Vector2(D_R_IN, 0), new THREE.Vector2(D_R_OUT, 0),
+  new THREE.Vector2(D_R_OUT, D_LEN), new THREE.Vector2(D_R_IN, D_LEN),
+  new THREE.Vector2(D_R_IN, 0)
+];
+const dGlass = new THREE.Mesh(new THREE.LatheGeometry(dWallPts, 48), glassMat);
+dGlass.rotation.z = -Math.PI / 2;
+dGlass.position.set(D_LEFT_X, DUAL_Y, 0);
+dGlass.renderOrder = 4;
+dualGroup.add(dGlass);
+
+// 左端盖（A 室加热端）与右端盖（B 室恒温散热端）
+const capGeo = new THREE.CylinderGeometry(D_R_OUT + 0.08, D_R_OUT + 0.08, 0.20, 44);
+const capA = new THREE.Mesh(capGeo, metalDarkMat);
+capA.rotation.z = Math.PI / 2;
+capA.position.set(D_LEFT_X - 0.10, DUAL_Y, 0);
+dualGroup.add(capA);
+const capB = new THREE.Mesh(capGeo, metalDarkMat);
+capB.rotation.z = Math.PI / 2;
+capB.position.set(D_RIGHT_X + 0.10, DUAL_Y, 0);
+dualGroup.add(capB);
+
+const dHeaterMat = new THREE.MeshStandardMaterial({ color: '#475569', emissive: '#ef4444', emissiveIntensity: 0.2, roughness: 0.4 });
+[0.28, 0.56].forEach(r => {
+  const c = new THREE.Mesh(new THREE.TorusGeometry(r, 0.032, 10, 36), dHeaterMat);
+  c.rotation.y = Math.PI / 2;
+  c.position.set(D_LEFT_X + 0.03, DUAL_Y, 0);
+  dualGroup.add(c);
+});
+const coolFinMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.25, roughness: 0.35 });
+[0.08, 0.22].forEach(off => {
+  const fin = new THREE.Mesh(new THREE.CylinderGeometry(D_R_OUT + 0.14, D_R_OUT + 0.14, 0.045, 36), coolFinMat);
+  fin.rotation.z = Math.PI / 2;
+  fin.position.set(D_RIGHT_X + off, DUAL_Y, 0);
+  dualGroup.add(fin);
+});
+
+// 绝热隔热活塞（中层琥珀绝热环）
+const dPiston = new THREE.Group();
+dPiston.position.set(0, DUAL_Y, 0);
+dualGroup.add(dPiston);
+const dPistBody = new THREE.Mesh(new THREE.CylinderGeometry(D_R_IN - 0.008, D_R_IN - 0.008, D_PIST_T, 44), metalMat);
+dPistBody.rotation.z = Math.PI / 2;
+dPistBody.castShadow = true;
+dPiston.add(dPistBody);
+const dInsRing = new THREE.Mesh(
+  new THREE.CylinderGeometry(D_R_IN - 0.004, D_R_IN - 0.004, 0.09, 44),
+  new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.55 })
+);
+dInsRing.rotation.z = Math.PI / 2;
+dPiston.add(dInsRing);
+
+// 右室可调卡口销钉（防止穿透）
+const dStopGroup = new THREE.Group();
+dualGroup.add(dStopGroup);
+[-1, 1].forEach(sgn => {
+  const pin = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.24), stopMat);
+  pin.position.set(0.05, DUAL_Y + sgn * (D_R_IN - 0.09), 0);
+  dStopGroup.add(pin);
+});
+
+// A、B 气室染色填充
+const dGasAMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.14, depthWrite: false });
+const dGasBMAT = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.14, depthWrite: false });
+const dGasA = new THREE.Mesh(new THREE.CylinderGeometry(D_R_IN - 0.02, D_R_IN - 0.02, 1.0, 32).rotateZ(Math.PI / 2), dGasAMat);
+const dGasB = new THREE.Mesh(new THREE.CylinderGeometry(D_R_IN - 0.02, D_R_IN - 0.02, 1.0, 32).rotateZ(Math.PI / 2), dGasBMAT);
+dGasA.position.y = DUAL_Y; dGasB.position.y = DUAL_Y;
+dualGroup.add(dGasA, dGasB);
+
+// 水平标尺
+function makeHorizRulerTex() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fffef5'; ctx.fillRect(0, 0, 512, 96);
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 508, 92);
+  ctx.fillStyle = '#0f172a'; ctx.font = '700 22px ui-monospace, monospace'; ctx.textAlign = 'center';
+  const labels = ['0', '0.5L₀', '1.0L₀', '1.5L₀', '2.0L₀'];
+  for (let i = 0; i <= 4; i++) {
+    const x = 32 + i * 112;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 28); ctx.stroke();
+    ctx.fillText(labels[i], x, 68);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const dRuler = new THREE.Mesh(new THREE.BoxGeometry(D_LEN, 0.34, 0.06), new THREE.MeshBasicMaterial({ map: makeHorizRulerTex() }));
+dRuler.position.set(0, 0.17, 1.12);
+dualGroup.add(dRuler);
+
+// 双压力表表盘（CanvasTexture 实时指针）
+function makeGauge(xPos, titleText) {
+  const canvas = document.createElement('canvas'); canvas.width = 160; canvas.height = 160;
+  const ctx = canvas.getContext('2d');
+  const tex = new THREE.CanvasTexture(canvas);
+  if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.44, 14), metalDarkMat);
+  stem.position.set(xPos, DUAL_Y + D_R_OUT + 0.22, 0);
+  const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 32).rotateX(Math.PI / 2), metalMat);
+  bezel.position.set(xPos, DUAL_Y + D_R_OUT + 0.62, 0);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.37, 32), new THREE.MeshBasicMaterial({ map: tex }));
+  face.position.set(xPos, DUAL_Y + D_R_OUT + 0.62, 0.045);
+  dualGroup.add(stem, bezel, face);
+  return function draw(pVal) {
+    ctx.clearRect(0, 0, 160, 160);
+    ctx.fillStyle = '#fffdf7'; ctx.beginPath(); ctx.arc(80, 80, 76, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI * 0.78 + (i / 10) * Math.PI * 1.44;
+      ctx.beginPath(); ctx.moveTo(80 + Math.cos(a) * 56, 80 + Math.sin(a) * 56);
+      ctx.lineTo(80 + Math.cos(a) * 68, 80 + Math.sin(a) * 68); ctx.stroke();
+    }
+    ctx.fillStyle = '#1e293b'; ctx.font = '700 18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(titleText, 80, 114);
+    ctx.fillStyle = '#d6336c'; ctx.font = '700 20px monospace';
+    ctx.fillText(Math.round(pVal) + '', 80, 138);
+    const frac = clamp(pVal / 250, 0, 1);
+    const ang = Math.PI * 0.78 + frac * Math.PI * 1.44;
+    ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(80, 80); ctx.lineTo(80 + Math.cos(ang) * 56, 80 + Math.sin(ang) * 56); ctx.stroke();
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(80, 80, 7, 0, Math.PI * 2); ctx.fill();
+    tex.needsUpdate = true;
+  };
+}
+const drawGaugeA = makeGauge(-2.25, 'pA kPa');
+const drawGaugeB = makeGauge(2.25, 'pB kPa');
+
+// A / B 气体分子群
+const N_DUAL_MOL = 70;
+const dMolMatA = new THREE.MeshStandardMaterial({ color: '#2596ff', emissive: '#2596ff', emissiveIntensity: 0.35, roughness: 0.3 });
+const dMolMatB = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.30, roughness: 0.3 });
+const dMolMeshA = new THREE.InstancedMesh(molGeo, dMolMatA, N_DUAL_MOL);
+const dMolMeshB = new THREE.InstancedMesh(molGeo, dMolMatB, N_DUAL_MOL);
+dualGroup.add(dMolMeshA, dMolMeshB);
+const makeDualMols = (xMin, xMax) => Array.from({ length: N_DUAL_MOL }, () => {
+  const a = Math.random() * Math.PI * 2;
+  const r = Math.sqrt(Math.random()) * (D_R_IN - 0.14);
+  return { x: xMin + Math.random() * (xMax - xMin), y: Math.cos(a) * r, z: Math.sin(a) * r, vx: (Math.random() - 0.5) * 1.8, vy: (Math.random() - 0.5) * 1.4, vz: (Math.random() - 0.5) * 1.4 };
+});
+const dMolsA = makeDualMols(D_LEFT_X + 0.1, -0.25);
+const dMolsB = makeDualMols(0.25, D_RIGHT_X - 0.1);
+
+/* ================= 5. 受力箭头与 SVG 精灵贴纸 ================= */
+const vecGroup = new THREE.Group();
+scene.add(vecGroup);
+const arrGas = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1, 0x0284c7, 0.22, 0.14);
+const arrLoad = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1, 0xe11d48, 0.22, 0.14);
+const arrSpr = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1, 0x16a34a, 0.22, 0.14);
+const arrStop = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1, 0xd97706, 0.22, 0.14);
+vecGroup.add(arrGas, arrLoad, arrSpr, arrStop);
+
+function makeBadgeObj(kind, text, color, mood) {
+  if (window.NB_SPRITES) return window.NB_SPRITES.makeBadge(CSS2DObject, kind, text, { color, mood });
+  const d = document.createElement('div'); d.className = 'plabel'; d.textContent = text;
+  const o = new CSS2DObject(d); o.setLabel = s => { d.textContent = s; }; o.setMood = () => {};
+  return o;
+}
+const bGas = makeBadgeObj('force-norm', 'pS', '#0284c7', 'happy');
+const bLoad = makeBadgeObj('force-grav', 'mg', '#e11d48', 'heavy');
+const bSpr = makeBadgeObj('force-spring', 'kx', '#16a34a', 'push');
+const bStop = makeBadgeObj('force-fric', 'F_stop', '#d97706', 'static');
+const bHitFx = makeBadgeObj('fx-badge', '撞上卡口！转入等容升温', '#d97706', 'hit');
+bHitFx.visible = false;
+const bDualA = makeBadgeObj('force-pull', 'pA·S', '#ef4444', 'push');
+const bDualB = makeBadgeObj('force-norm', 'pB·S', '#0284c7', 'happy');
+scene.add(bGas, bLoad, bSpr, bStop, bHitFx, bDualA, bDualB);
+
+/* ================= 6. 更新 3D 舞台与 UI 读数 ================= */
+const tmpColor = new THREE.Color();
+const tmpMat = new THREE.Matrix4();
+let curSol = solvePhysics();
+
+function updateScene() {
+  curSol = solvePhysics();
+  const s = curSol;
+  const isDual = s.preset === 'p2';
+  vertGroup.visible = !isDual;
+  dualGroup.visible = isDual;
+
+  // 滑块外观提示
+  $('sl-t').classList.toggle('dimmed', s.preset === 'p3');
+  $('sl-m').classList.toggle('dimmed', s.preset === 'p2');
+  $('sl-k').classList.toggle('dimmed', s.preset !== 'p4');
+
+  // 撞卡口触发提示
+  if (s.hitStop && !state.prevHitStop && state.playing) {
+    state.fxTimer = 2.0;
+    stage.classList.add('flash');
+    setTimeout(() => stage.classList.remove('flash'), 420);
+    showToast(isDual ? '🔔 活塞抵住右室卡口！pA 将大于 pB！' : '🔔 撞上卡口！立刻转为等容升温，压强陡增！');
+  }
+  state.prevHitStop = s.hitStop;
+
+  tempToColor(s.T, tmpColor);
+
+  if (!isDual) {
+    // 更新竖直气缸
+    const yPistBot = CYL_BOT_Y + s.h * CYL_H;
+    const yPistCtr = yPistBot + PIST_HALF;
+    const yPistTop = yPistBot + PIST_H;
+    pistonGroup.position.y = yPistCtr;
+
+    vGasTint.scale.set(1, s.h * CYL_H, 1);
+    vGasTint.position.y = CYL_BOT_Y + s.h * CYL_H * 0.5;
+    vGasTintMat.color.copy(tmpColor);
+    vGasTintMat.opacity = 0.09 + 0.14 * clamp((s.T - 300) / 300, 0, 1);
+
+    vMolMat.color.copy(tmpColor);
+    vMolMat.emissive.copy(tmpColor);
+    vMolMesh.visible = state.showMol;
+
+    if (s.preset === 'p3') {
+      heaterMat.color.set('#0284c7'); heaterMat.emissive.set('#38bdf8'); heaterMat.emissiveIntensity = 0.45;
+    } else {
+      const hu = clamp((s.T - 300) / 300, 0, 1);
+      heaterMat.color.set('#475569').lerp(new THREE.Color('#ff6b2b'), hu);
+      heaterMat.emissive.set('#334155').lerp(new THREE.Color('#ff3d00'), hu);
+      heaterMat.emissiveIntensity = 0.18 + hu * 1.15;
+    }
+
+    // 卡口位置：底面 = hStop 处活塞顶面
+    stopGroup.visible = state.hStop < 0.999 || s.preset === 'p1';
+    stopGroup.position.y = CYL_BOT_Y + state.hStop * CYL_H + PIST_H + STOP_H * 0.5;
+
+    // 配重砝码（p4 用环形避免与弹簧穿模）
+    const nDisc = Math.round(clamp(state.m / 2, 0, 10));
+    const useRing = s.preset === 'p4';
+    solidWeightsGroup.visible = !useRing;
+    ringWeightsGroup.visible = useRing;
+    solidDiscs.forEach((d, i) => d.visible = !useRing && i < nDisc);
+    ringDiscs.forEach((d, i) => d.visible = useRing && i < nDisc);
+
+    // 弹簧框架（仅 p4）
+    springFrame.visible = s.preset === 'p4';
+    if (s.preset === 'p4') updateSpringGeometry(yPistTop, state.k);
+
+    // 受力矢量（严格隐藏零矢量）
+    const fScale = 0.0082;
+    vecGroup.visible = state.showVec;
+    arrGas.visible = true;
+    arrGas.position.set(-0.22, yPistBot - 0.02, 0);
+    arrGas.setDirection(new THREE.Vector3(0, 1, 0));
+    arrGas.setLength(clamp(s.fGas * fScale, 0.35, 1.5), 0.20, 0.13);
+
+    arrLoad.visible = s.fLoad > 0.5;
+    arrLoad.position.set(0.32, yPistTop + 0.02 + nDisc * DISC_H, 0);
+    arrLoad.setDirection(new THREE.Vector3(0, -1, 0));
+    arrLoad.setLength(clamp(s.fLoad * fScale, 0.30, 1.35), 0.18, 0.12);
+
+    arrSpr.visible = s.preset === 'p4' && Math.abs(s.fSpr) > 0.3;
+    if (arrSpr.visible) {
+      arrSpr.position.set(0, s.fSpr > 0 ? yPistTop + 0.65 : yPistTop + 0.12, 0.35);
+      arrSpr.setDirection(new THREE.Vector3(0, s.fSpr > 0 ? -1 : 1, 0));
+      arrSpr.setLength(clamp(Math.abs(s.fSpr) * fScale * 1.4, 0.28, 1.1), 0.16, 0.11);
+    }
+
+    arrStop.visible = s.fStop > 0.3;
+    if (arrStop.visible) {
+      arrStop.position.set(-0.66, stopGroup.position.y + 0.45, 0);
+      arrStop.setDirection(new THREE.Vector3(0, -1, 0));
+      arrStop.setLength(clamp(s.fStop * fScale * 1.2, 0.30, 1.1), 0.18, 0.12);
+    }
+
+    // 标注贴纸
+    bGas.visible = state.showLbl;
+    bGas.position.set(-0.98, yPistBot - 0.32, 0.45);
+    bGas.setLabel(`pS = ${fmt(s.fGas, 0)} N`);
+
+    bLoad.visible = state.showLbl && s.fLoad > 0.5;
+    bLoad.position.set(0.95, yPistTop + 0.16 + nDisc * DISC_H * 0.5, 0.25);
+    bLoad.setLabel(`mg = ${fmt(s.fLoad, 0)} N`);
+
+    bSpr.visible = state.showLbl && s.preset === 'p4' && Math.abs(s.fSpr) > 0.3;
+    bSpr.position.set(0.92, yPistTop + 0.62, 0.32);
+    bSpr.setLabel(`kx = ${fmt(s.fSpr, 1)} N`);
+
+    bStop.visible = state.showLbl && s.fStop > 0.3;
+    bStop.position.set(-1.35, stopGroup.position.y + 0.15, 0.45);
+    bStop.setLabel(`F挡 = ${fmt(s.fStop, 1)} N`);
+
+    bHitFx.visible = state.fxTimer > 0;
+    bHitFx.position.set(0, stopGroup.position.y + 0.55, 0.8);
+    bHitFx.setLabel('撞上卡口！转入等容升温');
+
+    bDualA.visible = false;
+    bDualB.visible = false;
+  } else {
+    // 更新水平双气室
+    const fracA = s.LA / s.Ltot;
+    const xPistLeft = D_LEFT_X + fracA * D_USABLE;
+    const xPistCtr = xPistLeft + D_PIST_T * 0.5;
+    const xPistRight = xPistLeft + D_PIST_T;
+    dPiston.position.x = xPistCtr;
+
+    const lenA = Math.max(0.05, xPistLeft - D_LEFT_X);
+    const lenB = Math.max(0.05, D_RIGHT_X - xPistRight);
+    dGasA.scale.set(lenA, 1, 1); dGasA.position.x = D_LEFT_X + lenA * 0.5;
+    dGasB.scale.set(lenB, 1, 1); dGasB.position.x = xPistRight + lenB * 0.5;
+    dGasAMat.color.copy(tmpColor);
+    dGasAMat.opacity = 0.10 + 0.14 * clamp((s.T - 300) / 300, 0, 1);
+
+    const hu = clamp((s.T - 300) / 300, 0, 1);
+    dHeaterMat.color.set('#475569').lerp(new THREE.Color('#ff5722'), hu);
+    dHeaterMat.emissiveIntensity = 0.25 + hu * 1.25;
+
+    dMolMatA.color.copy(tmpColor);
+    dMolMatA.emissive.copy(tmpColor);
+    dMolMeshA.visible = state.showMol;
+    dMolMeshB.visible = state.showMol;
+
+    dStopGroup.visible = state.hStop < 0.995;
+    dStopGroup.position.x = D_LEFT_X + state.hStop * D_USABLE + D_PIST_T;
+
+    drawGaugeA(s.pA);
+    drawGaugeB(s.pB);
+
+    // 水平力矢量
+    vecGroup.visible = state.showVec;
+    arrLoad.visible = false; arrSpr.visible = false;
+    arrGas.visible = true;
+    arrGas.position.set(xPistLeft - 0.04, DUAL_Y, 0.25);
+    arrGas.setDirection(new THREE.Vector3(1, 0, 0));
+    arrGas.setLength(clamp(s.pA * 0.0055, 0.4, 1.2), 0.18, 0.12);
+    arrGas.setColor(0xef4444);
+
+    arrStop.visible = true;
+    arrStop.position.set(xPistRight + 0.04, DUAL_Y, 0.25);
+    arrStop.setDirection(new THREE.Vector3(-1, 0, 0));
+    arrStop.setLength(clamp(s.pB * 0.0055, 0.4, 1.2), 0.18, 0.12);
+    arrStop.setColor(0x0284c7);
+
+    bGas.visible = false; bLoad.visible = false; bSpr.visible = false;
+    bStop.visible = state.showLbl && s.fStop > 0.3;
+    bStop.position.set(dStopGroup.position.x, DUAL_Y + D_R_OUT + 0.32, 0.3);
+    bStop.setLabel(`F挡 = ${fmt(s.fStop, 1)} N`);
+
+    bDualA.visible = state.showLbl;
+    bDualA.position.set(D_LEFT_X + lenA * 0.5, DUAL_Y + D_R_OUT + 0.25, 0.4);
+    bDualA.setLabel(`A: ${fmt(s.pA, 1)} kPa | ${fmt(s.LA, 2)} m`);
+
+    bDualB.visible = state.showLbl;
+    bDualB.position.set(xPistRight + lenB * 0.5, DUAL_Y - D_R_OUT - 0.28, 0.4);
+    bDualB.setLabel(`B: ${fmt(s.pB, 1)} kPa | ${fmt(s.LB, 2)} m`);
+
+    bHitFx.visible = state.fxTimer > 0;
+    bHitFx.position.set(xPistCtr, DUAL_Y + D_R_OUT + 0.72, 0.5);
+    bHitFx.setLabel('撞上右室卡口！pA > pB');
+  }
+  if (!isDual) {
+    arrGas.setColor(0x0284c7);
+    arrStop.setColor(0xd97706);
+  }
+
+  // 更新左上 HUD 与右侧便利贴数值
+  const names = { p1: '① 竖直气缸·卡口临界', p2: '② 双气室连接体', p3: '③ 加沙等温压缩', p4: '④ 弹簧限位活塞' };
+  $('r-mode').textContent = names[s.preset];
+  $('r-phase').textContent = s.phase;
+  if (isDual) {
+    $('r-line1').innerHTML = `压强 p<sub>A</sub> = <b>${fmt(s.pA, 1)}</b> kPa ｜ p<sub>B</sub> = <b>${fmt(s.pB, 1)}</b> kPa`;
+    $('r-line2').innerHTML = `L<sub>A</sub>' = <b>${fmt(s.LA, 3)}</b> m ｜ L<sub>B</sub>' = <b>${fmt(s.LB, 3)}</b> m (L<sub>A</sub>+L<sub>B</sub>=1.00 m)`;
+    $('nk-l1').textContent = '左/右压强 pA/pB'; $('n-p').textContent = `${fmt(s.pA, 1)} / ${fmt(s.pB, 1)}`;
+    $('nk-l2').textContent = '左/右气柱 LA/LB'; $('n-h').textContent = `${fmt(s.LA, 2)} / ${fmt(s.LB, 2)} m`;
+    $('nk-l3').textContent = '温度 TA / TB'; $('n-t').textContent = `${Math.round(s.T)} / 300 K`;
+    $('nk-l4').textContent = 'B室恒量 pB·LB'; $('n-inv').textContent = `${fmt(s.pv, 1)} J`;
+    $('n-status').textContent = s.hitStop ? '🔴 已抵右室卡口：pA\' > pB\'' : '⚖️ 双室平衡：pA\' = pB\'，LA\'+LB\' = 2L₀';
+    $('n-tc').textContent = Number.isFinite(s.Tcrit) ? `${Math.round(s.Tcrit)} K` : '无卡口';
+    $('n-pv').textContent = `${fmt(s.pv, 1)} J`;
+  } else {
+    $('r-line1').innerHTML = `压强 p = <b>${fmt(s.p, 1)}</b> kPa ｜ 高度 h = <b>${fmt(s.h, 3)}</b> L`;
+    $('r-line2').innerHTML = `温度 T<sub>A</sub> = <b>${Math.round(s.T)}</b> K ｜ 临界 T<sub>crit</sub> = <b>${Number.isFinite(s.Tcrit) ? Math.round(s.Tcrit) + ' K' : '∞'}</b>`;
+    $('nk-l1').textContent = '当前压强 p'; $('n-p').textContent = `${fmt(s.p, 1)} kPa`;
+    $('nk-l2').textContent = '气柱高度 h'; $('n-h').textContent = `${fmt(s.h, 3)} L`;
+    $('nk-l3').textContent = '温度 TA'; $('n-t').textContent = `${Math.round(s.T)} K`;
+    $('nk-l4').textContent = '恒量 pV/T'; $('n-inv').textContent = `${fmt(s.inv, 3)} J/K`;
+    if (s.preset === 'p1') $('n-status').textContent = s.hitStop ? '🔴 等容升温段（撞卡口，压强陡增）' : '🟢 等压膨胀段（T ≤ Tcrit）';
+    else if (s.preset === 'p3') $('n-status').textContent = `🔵 等温压缩：pV = ${fmt(s.pv, 1)} J 守恒`;
+    else $('n-status').textContent = s.hitStop ? '🔴 弹簧活塞已抵顶部卡口' : `🟡 弹簧线性段：p = p₀ + kx/S`;
+    $('n-tc').textContent = Number.isFinite(s.Tcrit) ? `${Math.round(s.Tcrit)} K` : '—';
+    $('n-pv').textContent = `${fmt(s.pv, 1)} J`;
+  }
+  $('n-fstop').textContent = `${fmt(s.fStop, 1)} N`;
+  $('n-fspr').textContent = `${fmt(s.fSpr, 1)} N`;
+
+  // 实时代入提示框 #live-sub
+  if (s.preset === 'p1') {
+    $('live-sub').innerHTML = `👉 代入验算：p<sub>free</sub> = 100 + ${fmt(state.m, 1)}×10 = <b>${fmt(s.pFree, 1)} kPa</b>，h₀ = <b>${fmt(s.h0, 3)} L</b>，T<sub>crit</sub> = 300×(${fmt(state.hStop, 2)}/${fmt(s.h0, 3)}) = <b>${Math.round(s.Tcrit)} K</b>；当前 T<sub>A</sub> = <b>${Math.round(s.T)} K</b> → ${s.hitStop ? '已抵卡口等容升温' : '未抵卡口等压膨胀'}，p = <b>${fmt(s.p, 1)} kPa</b>。`;
+  } else if (s.preset === 'p2') {
+    $('live-sub').innerHTML = `👉 双室联立：L<sub>A</sub>' = 2×0.50×${Math.round(s.T)}/(${Math.round(s.T)}+300) ≈ <b>${fmt((s.T / (s.T + 300)), 3)} m</b>（实际 <b>${fmt(s.LA, 3)} m</b>），L<sub>B</sub>' = <b>${fmt(s.LB, 3)} m</b>，p<sub>A</sub>' = <b>${fmt(s.pA, 1)} kPa</b>，p<sub>B</sub>' = <b>${fmt(s.pB, 1)} kPa</b>。`;
+  } else if (s.preset === 'p3') {
+    $('live-sub').innerHTML = `👉 玻意耳验算：p = 100 + ${fmt(state.m, 1)}×10 = <b>${fmt(s.p, 1)} kPa</b>，h = <b>${fmt(s.h, 3)} L</b>，乘积 pV = <b>${fmt(s.pv, 1)} J</b>（${Math.abs(s.T - 300) < 0.5 ? '恒等于 80.0 J' : `T=${Math.round(s.T)} K 时守恒`}）。`;
+  } else {
+    $('live-sub').innerHTML = `👉 弹簧方程：k = <b>${state.k} N/m</b>，形变 x = h − 0.50 = <b>${fmt(s.h - 0.5, 3)} m</b>，kx/S = <b>${fmt(s.fSpr, 1)} kPa</b>，总压强 p = <b>${fmt(s.p, 1)} kPa</b>（p 随 V 线性上升）。`;
+  }
+
+  drawLivePV(s);
+}
+
+/* ================= 7. 实时便利贴 p-V SVG 与手绘图 ================= */
+let roughLib = null;
+
+function drawLivePV(s) {
+  const svg = $('live-svg');
+  const W = 250, H = 138, ox = 36, oy = 114, pw = 198, ph = 94;
+  const xMap = h => ox + clamp(h / 1.05, 0, 1) * pw;
+  const pMax = Math.max(s.preset === 'p3' ? 320 : 220, Math.ceil((s.p * 1.15) / 20) * 20);
+  const yMap = p => oy - clamp(p / pMax, 0, 1) * ph;
+
+  let path = '';
+  let extra = '';
+  let dotX = xMap(s.h), dotY = yMap(s.p);
+
+  if (s.preset === 'p1') {
+    const pFree = s.pFree;
+    const hStart = clamp(s.h0, 0.08, state.hStop);
+    const hEnd = state.hStop;
+    const pTop = Math.max(pFree, (C_P1 * 600) / (S_AREA * hEnd));
+    path = `<polyline fill="none" stroke="#ea580c" stroke-width="2.6" stroke-linejoin="round"
+      points="${xMap(hStart)},${yMap(pFree)} ${xMap(hEnd)},${yMap(pFree)} ${xMap(hEnd)},${yMap(pTop)}"/>`;
+    // 虚线卡口竖线
+    extra += `<line x1="${xMap(hEnd)}" y1="${oy}" x2="${xMap(hEnd)}" y2="${oy - ph}" stroke="#16a34a" stroke-dasharray="4 3" stroke-width="1.4"/>`;
+    extra += `<text x="${xMap(hEnd) - 2}" y="${oy - ph + 9}" font-size="9" text-anchor="end" fill="#15803d" font-weight="700">hstop</text>`;
+    // 标注折点
+    extra += `<circle cx="${xMap(hEnd)}" cy="${yMap(pFree)}" r="3" fill="#fff" stroke="#16a34a" stroke-width="1.8"/>`;
+    extra += `<text x="${xMap((hStart + hEnd) * 0.5)}" y="${yMap(pFree) - 5}" font-size="9" text-anchor="middle" fill="#c2410c">等压段</text>`;
+    extra += `<text x="${xMap(hEnd) + 4}" y="${yMap((pFree + pTop) * 0.5)}" font-size="9" fill="#d6336c">等容</text>`;
+  } else if (s.preset === 'p2') {
+    let ptsA = [], ptsB = [];
+    for (let t = 300; t <= 600; t += 10) {
+      const LA = Math.min(state.hStop, t / (t + 300));
+      const pA = (P0 * L0_DUAL * t) / (LA * T0);
+      const pB = (P0 * L0_DUAL) / (1 - LA);
+      ptsA.push(`${xMap(LA)},${yMap(pA)}`);
+      ptsB.push(`${xMap(LA)},${yMap(pB)}`);
+    }
+    path = `<polyline fill="none" stroke="#ef4444" stroke-width="2.2" points="${ptsA.join(' ')}"/>
+            <polyline fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 2" points="${ptsB.join(' ')}"/>`;
+    extra = `<circle cx="${xMap(s.LA)}" cy="${yMap(s.pB)}" r="3.2" fill="#0284c7"/>
+             <text x="${ox + 6}" y="${oy - ph + 10}" font-size="9" fill="#dc2626">红:pA 蓝虚:pB vs LA</text>`;
+  } else if (s.preset === 'p3') {
+    let pts = [];
+    for (let mVal = 0; mVal <= 20; mVal += 0.5) {
+      const pv = P0 + (mVal * G) / (S_AREA * 1e3);
+      const hv = (C_P3 * state.T) / (pv * S_AREA);
+      pts.push(`${xMap(hv)},${yMap(pv)}`);
+    }
+    path = `<rect x="${ox}" y="${dotY}" width="${Math.max(0, dotX - ox)}" height="${Math.max(0, oy - dotY)}" fill="rgba(56,189,248,0.18)" stroke="#0284c7" stroke-dasharray="3 2"/>
+            <polyline fill="none" stroke="#0284c7" stroke-width="2.5" points="${pts.join(' ')}"/>`;
+    extra = `<text x="${(ox + dotX) * 0.5}" y="${(oy + dotY) * 0.5 + 3}" font-size="9" text-anchor="middle" fill="#0369a1">pV=${fmt(s.pv, 0)}J</text>`;
+  } else {
+    let pts = [];
+    const h0S = 0.50;
+    const pBase = P0 + (state.m * G) / (S_AREA * 1e3);
+    for (let t = 300; t <= 600; t += 10) {
+      let he;
+      if (state.k <= 1e-6) he = (C_P4 * t) / (pBase * S_AREA);
+      else {
+        const bq = pBase * 1e3 * S_AREA - state.k * h0S;
+        he = (-bq + Math.sqrt(bq * bq + 4 * state.k * C_P4 * t)) / (2 * state.k);
+      }
+      he = clamp(he, 0.08, state.hStop);
+      const pe = (C_P4 * t) / (S_AREA * he);
+      pts.push(`${xMap(he)},${yMap(pe)}`);
+    }
+    path = `<polyline fill="none" stroke="#16a34a" stroke-width="2.6" points="${pts.join(' ')}"/>`;
+    extra = `<text x="${ox + 8}" y="${oy - ph + 10}" font-size="9" fill="#15803d">斜率 ∝ k/S²（线性上升）</text>`;
+  }
+
+  svg.innerHTML = `
+    <line x1="${ox}" y1="${oy}" x2="${ox + pw + 6}" y2="${oy}" stroke="#334155" stroke-width="1.5"/>
+    <line x1="${ox}" y1="${oy}" x2="${ox}" y2="${oy - ph - 6}" stroke="#334155" stroke-width="1.5"/>
+    <text x="${ox + pw + 2}" y="${oy + 12}" font-size="9.5" text-anchor="end" fill="#334155">V (∝ h/L)</text>
+    <text x="${ox - 5}" y="${oy - ph - 2}" font-size="9.5" text-anchor="end" fill="#334155">p</text>
+    <text x="${ox - 4}" y="${yMap(100) + 3}" font-size="8.5" text-anchor="end" fill="#64748b">100</text>
+    <line x1="${ox}" y1="${yMap(100)}" x2="${ox + pw}" y2="${yMap(100)}" stroke="#cbd5e1" stroke-dasharray="3 3" stroke-width="1"/>
+    <text x="${ox - 4}" y="${yMap(200) + 3}" font-size="8.5" text-anchor="end" fill="#64748b">200</text>
+    ${extra}
+    ${path}
+    <circle cx="${dotX}" cy="${dotY}" r="5" fill="#ff6a1a" stroke="#fff" stroke-width="1.8"/>
+    <text x="${dotX > 180 ? dotX - 8 : dotX + 8}" y="${Math.max(20, dotY - 6)}" font-size="9.5" font-weight="700" text-anchor="${dotX > 180 ? 'end' : 'start'}" fill="#c2410c">${fmt(s.p, 0)}kPa</text>
+  `;
+}
+
+function drawStatic() {
+  // 图1：竖直气缸卡口 + p-V 折线图（优先 rough.js，降级纯 SVG）
+  const f1 = $('fig-1');
+  if (f1) {
+    f1.innerHTML = '';
+    if (roughLib) {
+      const rc = roughLib.svg(f1);
+      rc.line(48, 22, 48, 148, { stroke: '#1f3a6e', strokeWidth: 2.2 });
+      rc.line(142, 22, 142, 148, { stroke: '#1f3a6e', strokeWidth: 2.2 });
+      rc.line(48, 148, 142, 148, { stroke: '#1f3a6e', strokeWidth: 2.5 });
+      rc.rectangle(50, 88, 90, 14, { fill: '#cbd5e1', fillStyle: 'hachure', stroke: '#1e293b', strokeWidth: 1.8 });
+      rc.rectangle(49, 54, 15, 7, { fill: '#f59e0b', fillStyle: 'solid', stroke: '#92400e' });
+      rc.rectangle(126, 54, 15, 7, { fill: '#f59e0b', fillStyle: 'solid', stroke: '#92400e' });
+      rc.rectangle(76, 72, 38, 15, { fill: '#fde047', fillStyle: 'hachure', stroke: '#a16207' });
+      // 右侧 p-V 折线
+      rc.line(210, 142, 410, 142, { stroke: '#1f3a6e', strokeWidth: 2 });
+      rc.line(210, 142, 210, 22, { stroke: '#1f3a6e', strokeWidth: 2 });
+      rc.linearPath([[248, 98], [348, 98], [348, 36]], { stroke: '#ea580c', strokeWidth: 3 });
+    } else {
+      f1.innerHTML = `
+        <path d="M48,22 V148 H142 V22" fill="none" stroke="#1f3a6e" stroke-width="2.4"/>
+        <rect x="50" y="88" width="90" height="14" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.6"/>
+        <rect x="49" y="54" width="15" height="7" fill="#f59e0b" stroke="#92400e"/>
+        <rect x="126" y="54" width="15" height="7" fill="#f59e0b" stroke="#92400e"/>
+        <rect x="76" y="72" width="38" height="15" fill="#fde047" stroke="#a16207"/>
+        <path d="M210,22 V142 H410" fill="none" stroke="#1f3a6e" stroke-width="2"/>
+        <polyline points="248,98 348,98 348,36" fill="none" stroke="#ea580c" stroke-width="3"/>`;
+    }
+    f1.insertAdjacentHTML('beforeend', `
+      <text x="95" y="130" font-size="12" text-anchor="middle" fill="#dc2626" font-weight="700">加热 Q</text>
+      <text x="158" y="61" font-size="11" fill="#b45309" font-weight="700">卡口 hstop</text>
+      <text x="95" y="84" font-size="10.5" text-anchor="middle" fill="#713f12">m</text>
+      <text x="298" y="114" font-size="11.5" text-anchor="middle" fill="#c2410c" font-weight="700">① 等压膨胀</text>
+      <text x="355" y="68" font-size="11.5" fill="#d6336c" font-weight="700">② 等容升温</text>
+      <text x="348" y="156" font-size="10.5" text-anchor="middle" fill="#15803d">Vstop</text>
+      <text x="412" y="155" font-size="11" fill="#1f3a6e">V</text>
+      <text x="198" y="30" font-size="11" fill="#1f3a6e">p</text>
+    `);
+  }
+
+  // 图2：双气室水平连接体示意图
+  const f2 = $('fig-2');
+  if (f2) {
+    f2.innerHTML = '';
+    if (roughLib) {
+      const rc = roughLib.svg(f2);
+      rc.rectangle(42, 34, 356, 76, { stroke: '#1f3a6e', strokeWidth: 2.3 });
+      rc.rectangle(246, 36, 18, 72, { fill: '#f59e0b', fillStyle: 'hachure', stroke: '#92400e', strokeWidth: 1.8 });
+      rc.rectangle(44, 36, 200, 72, { fill: 'rgba(239,68,68,0.12)', stroke: 'none' });
+      rc.rectangle(266, 36, 130, 72, { fill: 'rgba(56,189,248,0.18)', stroke: 'none' });
+      rc.line(42, 126, 246, 126, { stroke: '#ef4444', strokeWidth: 1.6 });
+      rc.line(264, 126, 398, 126, { stroke: '#0284c7', strokeWidth: 1.6 });
+    } else {
+      f2.innerHTML = `
+        <rect x="42" y="34" width="356" height="76" fill="none" stroke="#1f3a6e" stroke-width="2.2"/>
+        <rect x="44" y="36" width="200" height="72" fill="rgba(239,68,68,0.12)"/>
+        <rect x="266" y="36" width="130" height="72" fill="rgba(56,189,248,0.18)"/>
+        <rect x="246" y="36" width="18" height="72" fill="#f59e0b" stroke="#92400e" stroke-width="1.6"/>
+        <line x1="42" y1="126" x2="246" y2="126" stroke="#ef4444" stroke-width="1.6"/>
+        <line x1="264" y1="126" x2="398" y2="126" stroke="#0284c7" stroke-width="1.6"/>`;
+    }
+    f2.insertAdjacentHTML('beforeend', `
+      <text x="142" y="68" font-size="13" text-anchor="middle" fill="#dc2626" font-weight="700">左室 A（加热 TA）</text>
+      <text x="142" y="88" font-size="11.5" text-anchor="middle" fill="#7f1d1d">pA'·LA'/TA = p0L0/T0</text>
+      <text x="331" y="68" font-size="12.5" text-anchor="middle" fill="#0369a1" font-weight="700">右室 B（等温）</text>
+      <text x="331" y="88" font-size="11.5" text-anchor="middle" fill="#0c4a6e">pB'·LB' = p0L0</text>
+      <text x="255" y="24" font-size="11" text-anchor="middle" fill="#92400e" font-weight="700">绝热活塞（pA'=pB'）</text>
+      <text x="144" y="142" font-size="11" text-anchor="middle" fill="#dc2626">LA' 膨胀变长</text>
+      <text x="331" y="142" font-size="11" text-anchor="middle" fill="#0284c7">LB' 压缩变短</text>
+    `);
+  }
+}
+
+/* ================= 8. 交互控制与动画 ================= */
+function showToast(msg) {
+  const t = $('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), 2300);
+}
+
+function syncSliders() {
+  $('s-t').value = state.T; $('o-t').textContent = `${Math.round(state.T)} K`;
+  $('s-m').value = state.m; $('o-m').textContent = `${fmt(state.m, 1)} kg`;
+  $('s-h').value = state.hStop; $('o-h').textContent = `${fmt(state.hStop, 2)} L`;
+  $('s-k').value = state.k; $('o-k').textContent = `${Math.round(state.k)} N/m`;
+}
+
+function setPlayButtonLabel() {
+  const b = $('b-play');
+  if (state.playing) b.textContent = '⏸ 暂停过程';
+  else if (state.ended) b.textContent = '▶ 重播';
+  else b.textContent = state.preset === 'p3' ? '▶ 开始加沙压缩' : '▶ 开始升温过程';
+}
+
+function setCameraView(mode) {
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === mode));
+  controls.enableDamping = false;
+  if (state.preset === 'p2') {
+    if (mode === 'front') camera.position.set(0, 1.9, 8.6);
+    else if (mode === 'top') camera.position.set(0, 8.8, 1.4);
+    else camera.position.set(2.4, 3.6, 8.2);
+    controls.target.set(0, 1.55, 0);
+  } else {
+    if (mode === 'front') camera.position.set(0, 2.3, 8.8);
+    else if (mode === 'top') camera.position.set(0, 9.6, 1.6);
+    else camera.position.set(3.4, 3.6, 8.2);
+    controls.target.set(0, 1.9, 0);
+  }
+  controls.update();
+  controls.enableDamping = true;
+}
+
+function applyPreset(name, flash = false) {
+  state.preset = name;
+  state.playing = false;
+  state.ended = false;
+  state.fxTimer = 0;
+  if (name === 'p1') { Object.assign(state, { T: 300, m: 2, hStop: 0.75, k: 0 }); }
+  else if (name === 'p2') { Object.assign(state, { T: 300, m: 0, hStop: 1.00, k: 0 }); }
+  else if (name === 'p3') { Object.assign(state, { T: 300, m: 0, hStop: 1.00, k: 0 }); }
+  else if (name === 'p4') { Object.assign(state, { T: 300, m: 0, hStop: 1.00, k: 60 }); }
+  state.prevHitStop = solvePhysics().hitStop;
+  lastSpringLen = -1;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  syncSliders();
+  setPlayButtonLabel();
+  setCameraView('persp');
+  updateScene();
+  if (flash) {
+    stage.classList.add('flash');
+    setTimeout(() => stage.classList.remove('flash'), 420);
+  }
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+$('s-t').addEventListener('input', e => { state.T = +e.target.value; state.playing = false; state.ended = false; setPlayButtonLabel(); syncSliders(); updateScene(); });
+$('s-m').addEventListener('input', e => { state.m = +e.target.value; state.playing = false; state.ended = false; setPlayButtonLabel(); syncSliders(); updateScene(); });
+$('s-h').addEventListener('input', e => { state.hStop = +e.target.value; state.playing = false; state.ended = false; setPlayButtonLabel(); syncSliders(); updateScene(); });
+$('s-k').addEventListener('input', e => { state.k = +e.target.value; lastSpringLen = -1; state.playing = false; state.ended = false; setPlayButtonLabel(); syncSliders(); updateScene(); });
+
+$('chk-mol').addEventListener('change', e => { state.showMol = e.target.checked; updateScene(); });
+$('chk-vec').addEventListener('change', e => { state.showVec = e.target.checked; updateScene(); });
+$('chk-lbl').addEventListener('change', e => { state.showLbl = e.target.checked; updateScene(); });
+
+$('b-play').addEventListener('click', () => {
+  if (state.playing) {
+    state.playing = false;
+  } else {
+    if (state.ended || (state.preset === 'p3' ? state.m >= 19.9 : state.T >= 599)) {
+      if (state.preset === 'p3') state.m = 0;
+      else state.T = 300;
+      state.ended = false;
+      state.prevHitStop = solvePhysics().hitStop;
+      syncSliders();
+    }
+    state.playing = true;
+  }
+  setPlayButtonLabel();
+  updateScene();
+});
+$('b-reset').addEventListener('click', () => applyPreset(state.preset));
+document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => setCameraView(btn.dataset.view)));
+
+/* ================= 9. 分子热运动更新与主循环 ================= */
+function stepVertMolecules(dt, hGas, tempK) {
+  const yMin = CYL_BOT_Y + 0.06;
+  const yMax = Math.max(yMin + 0.08, CYL_BOT_Y + hGas * CYL_H - 0.06);
+  const rMax = R_IN - 0.08;
+  const spd = Math.sqrt(tempK / 300) * 1.15;
+  for (let i = 0; i < N_VERT_MOL; i++) {
+    const m = vMols[i];
+    m.x += m.vx * spd * dt;
+    m.y += m.vy * spd * dt;
+    m.z += m.vz * spd * dt;
+    if (m.y < yMin) { m.y = yMin; m.vy = Math.abs(m.vy); }
+    if (m.y > yMax) { m.y = yMax; m.vy = -Math.abs(m.vy); }
+    const rr = Math.hypot(m.x, m.z);
+    if (rr > rMax) {
+      const nx = m.x / rr, nz = m.z / rr;
+      m.x = nx * rMax; m.z = nz * rMax;
+      const dot = m.vx * nx + m.vz * nz;
+      m.vx -= 2 * dot * nx; m.vz -= 2 * dot * nz;
+    }
+    tmpMat.makeTranslation(m.x, m.y, m.z);
+    vMolMesh.setMatrixAt(i, tmpMat);
+  }
+  vMolMesh.instanceMatrix.needsUpdate = true;
+}
+
+function stepDualMolecules(dt, mols, mesh, xMin, xMax, tempK) {
+  const rMax = D_R_IN - 0.08;
+  const spd = Math.sqrt(tempK / 300) * 1.15;
+  for (let i = 0; i < mols.length; i++) {
+    const m = mols[i];
+    m.x += m.vx * spd * dt;
+    m.y += m.vy * spd * dt;
+    m.z += m.vz * spd * dt;
+    if (m.x < xMin) { m.x = xMin; m.vx = Math.abs(m.vx); }
+    if (m.x > xMax) { m.x = xMax; m.vx = -Math.abs(m.vx); }
+    const rr = Math.hypot(m.y, m.z);
+    if (rr > rMax) {
+      const ny = m.y / rr, nz = m.z / rr;
+      m.y = ny * rMax; m.z = nz * rMax;
+      const dot = m.vy * ny + m.vz * nz;
+      m.vy -= 2 * dot * ny; m.vz -= 2 * dot * nz;
+    }
+    tmpMat.makeTranslation(m.x, DUAL_Y + m.y, m.z);
+    mesh.setMatrixAt(i, tmpMat);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStatic();
+applyPreset('p1');
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.04, (now - lastT) / 1000);
+  lastT = now;
+
+  if (state.fxTimer > 0) {
+    state.fxTimer = Math.max(0, state.fxTimer - dt);
+    if (state.fxTimer === 0) bHitFx.visible = false;
+  }
+
+  if (state.playing) {
+    if (state.preset === 'p3') {
+      state.m = Math.min(20, state.m + dt * 3.4);
+      if (state.m >= 20) {
+        state.m = 20;
+        state.playing = false;
+        state.ended = true;
+        showToast('🎯 加沙完毕（m = 20 kg）：验证 pV = 80.0 J 恒定！');
+      }
+    } else {
+      state.T = Math.min(600, state.T + dt * 52);
+      if (state.T >= 600) {
+        state.T = 600;
+        state.playing = false;
+        state.ended = true;
+        const sol = solvePhysics();
+        showToast(`✅ 升温至 600 K 结束！末态 p = ${fmt(sol.p, 1)} kPa`);
+      }
+    }
+    syncSliders();
+    setPlayButtonLabel();
+    updateScene();
+  }
+
+  if (state.showMol) {
+    if (curSol.preset === 'p2') {
+      const fracA = curSol.LA / curSol.Ltot;
+      const xPL = D_LEFT_X + fracA * D_USABLE;
+      const xPR = xPL + D_PIST_T;
+      stepDualMolecules(dt, dMolsA, dMolMeshA, D_LEFT_X + 0.08, xPL - 0.08, curSol.T);
+      stepDualMolecules(dt, dMolsB, dMolMeshB, xPR + 0.08, D_RIGHT_X - 0.08, T0);
+    } else {
+      stepVertMolecules(dt, curSol.h, curSol.T);
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电磁仪器六大件（质谱/回旋/霍尔等） · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#0284c7; --c3:#16a34a; --c4:#ff7a1a; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#d6f1f8;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(15,28,48,.84);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.28;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.plabel.p-red{background:rgba(214,51,108,.93);color:#fff}
+.plabel.p-blue{background:rgba(2,132,199,.93);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.94);color:#fff}
+.plabel.p-aux{background:rgba(124,58,237,.93);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.93);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.94);color:#1e293b;border:1.5px solid #64748b}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 170px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:19.5px;font-weight:700;letter-spacing:1px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.85;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.5px;display:flex;flex-wrap:wrap;gap:2px 9px;opacity:.95}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:3px;vertical-align:middle}
+.readout{margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.16);font-size:12.2px;line-height:1.5;min-width:248px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.16);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:29%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.97);color:#1e293b;border:2.5px solid #0891b2;border-radius:14px;padding:9px 16px;
+  font-size:14px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.26);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.8px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#0891b2,#0284c7);border-color:#bae6fd;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.sl{display:grid;grid-template-columns:80px 1fr 64px;align-items:center;gap:5px;font-size:12.2px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.6px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.24);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.mode-caps{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;align-items:center}
+.mode-caps .mlbl{font-size:11px;color:#93c5fd;margin-right:2px;white-space:nowrap}
+.mcap{font:700 11.3px var(--hand);border:1px solid rgba(186,230,253,.28);border-radius:999px;padding:2px 8px;cursor:pointer;
+  background:rgba(255,255,255,.08);color:#dbeafe;transition:.15s;white-space:nowrap}
+.mcap:hover{background:rgba(255,255,255,.2)}
+.mcap.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:22px 22px 86px 56px;font-size:15.4px;line-height:1.62}
+.paper::before{content:"";position:absolute;left:42px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:12px}
+.head h1{font-size:25px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13px;color:#556;margin-left:8px;font-weight:400}
+.head .date{font-size:12.8px;color:#556;text-align:right;line-height:1.38;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 256px;gap:18px}
+.main section{margin-bottom:20px}
+h2{font-size:19px;color:#1a2233;display:inline-block;margin:3px 0 7px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:23px;height:23px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:6px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:3px 0 4px 3px}
+ul.pen li{position:relative;padding-left:19px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.5deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.hlb{background:linear-gradient(transparent 55%,rgba(125,211,252,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 5px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.18;white-space:nowrap;font-size:94%}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.formula{margin:6px 0 7px 3px;padding:5px 12px;display:inline-block;background:rgba(255,255,255,.74);font-size:15.5px;
+  border:2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:2px 0}
+.tip{margin:6px 0;padding:5px 10px;border:2px dashed #0891b2;border-radius:9px;background:rgba(236,254,255,.78);font-size:13.8px}
+svg.fig{display:block;width:100%;max-width:445px;height:auto;margin:4px 0 2px}
+.cap{font-size:12px;color:#6b7280;margin:-1px 0 5px}
+.demo{font:700 13px var(--hand);color:var(--ink);background:rgba(255,255,255,.88);cursor:pointer;margin:4px 5px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 9px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:5px 0 8px;padding:5px 0 4px 11px;border-left:3px solid #9fb3d1;font-size:14.4px}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f;margin-top:2px}
+.check{list-style:none;font-size:14.2px}
+.check li{margin:3px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#15803d;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:6px 0;font-size:12.6px;background:rgba(255,255,255,.78)}
+table.cmp th,table.cmp td{border:1.4px solid #7a8aa6;padding:3.5px 5px;text-align:left;vertical-align:middle}
+table.cmp th{background:rgba(186,230,253,.52)}
+
+.live{position:sticky;top:12px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:16px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.2px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:86px;height:18px;transform:translateX(-50%) rotate(-2.5deg);background:rgba(125,211,252,.72)}
+.sticky h3{font-size:15px;margin-bottom:3px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.2px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:11.8px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:5px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12px;background:rgba(255,255,255,.78);border:1.5px dashed #0284c7;color:#0c4a6e}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:14px;background:#d8f5e1;transform:rotate(-1.1deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '速度选择与质谱仪', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '回旋加速器', sections: ['s3'] },
+  { title: '霍尔·流量计·MHD', sections: ['s4'] },
+  { title: '六大公式与例题', sections: ['s5'], foldTables: true }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">电磁仪器六大件<small>选择性必修第二册 · 电磁科技应用</small></div>
+        <div class="legend">
+          <span><i style="background:#e11d48"></i>+q / 电场 E</span>
+          <span><i style="background:#0284c7"></i>−q / 磁场 B</span>
+          <span><i style="background:#16a34a"></i>v / 电流 I</span>
+          <span><i style="background:#f59e0b"></i>轨迹 / 电动势</span>
+        </div>
+        <div class="readout">
+          当前仪器：<b id="r-inst">① 速度选择器 + ② 质谱仪</b><br>
+          <span id="r-line1">筛选速度 v₀ = E/B = <b>8.0×10⁴ m/s</b></span><br>
+          <span id="r-line2">同位素半径 R₁ = <b>8.0 cm</b> ｜ R₂ = <b>10.0 cm</b> ｜ Δx = <b>4.0 cm</b></span><br>
+          <span class="muted" id="r-line3">左侧正交 E/B 筛选直线，右侧 B₂ 半圆打屏测比荷 q/m</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">📐 正视</button>
+      <button class="chip" data-view="top">🗺️ 俯视</button>
+      <label class="chip"><input type="checkbox" id="chk-b" checked> 磁场 B 标记</label>
+      <label class="chip"><input type="checkbox" id="chk-vec" checked> 受力矢量</label>
+      <label class="chip"><input type="checkbox" id="chk-lbl" checked> 极性标签</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 选择器+质谱仪</button>
+        <button class="pbtn" data-preset="p2">② 回旋加速器</button>
+        <button class="pbtn" data-preset="p3">③ 霍尔效应元件</button>
+        <button class="pbtn" data-preset="p4">④ 流量计 &amp; MHD</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span id="l-1">电场 <b>E</b></span>
+          <input type="range" id="s-1" min="20" max="80" step="2" value="40" style="--c:#f43f5e"><output id="o-1">40 kV/m</output></label>
+        <label class="sl"><span id="l-2">磁场 <b>B</b></span>
+          <input type="range" id="s-2" min="0.20" max="1.00" step="0.05" value="0.50" style="--c:#38bdf8"><output id="o-2">0.50 T</output></label>
+        <label class="sl"><span id="l-3">比荷 <b>q/m</b></span>
+          <input type="range" id="s-3" min="1.0" max="4.0" step="0.2" value="2.0" style="--c:#22c55e"><output id="o-3">2.0e6</output></label>
+        <label class="sl"><span id="l-4">速度比 <b>v/v₀</b></span>
+          <input type="range" id="s-4" min="0.50" max="1.50" step="0.05" value="1.00" style="--c:#fbbf24"><output id="o-4">1.00</output></label>
+      </div>
+      <div class="mode-caps">
+        <span class="mlbl">六件直达：</span>
+        <button class="mcap active" data-inst="sel">① 速度选择器</button>
+        <button class="mcap" data-inst="ms">② 质谱仪</button>
+        <button class="mcap" data-inst="cyc">③ 回旋加速器</button>
+        <button class="mcap" data-inst="hall">④ 霍尔元件</button>
+        <button class="mcap" data-inst="flow">⑤ 电磁流量计</button>
+        <button class="mcap" data-inst="mhd">⑥ 磁流体发电</button>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 发射粒子</button>
+        <button class="act-btn" id="b-pol">⚡ 切换粒子：+q 正离子</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>电磁仪器六大件<span>选择性必修第二册 · 电磁科技应用</span></h1>
+        <div class="date">No. 40<br>质谱·回旋·霍尔</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <!-- 第 1 页：速度选择器与质谱仪 -->
+          <section id="s1">
+            <h2><span class="no">1</span>速度选择器 + 质谱仪（同位素分离）</h2>
+            <p>六大电磁仪器本质都是<b>洛伦兹力与电场力的平衡或圆周偏转</b>。左侧正交 <span class="m">E/B</span> 极板构成<span class="hl">速度选择器</span>，右侧匀强磁场 <span class="m">B₂</span> 构成<span class="hlb">质谱仪</span>：</p>
+            <ul class="pen">
+              <li><b>速度选择器</b>：只认速度 <span class="circ">v₀ = E / B</span>，<b>与电性 q、质量 m 无关！</b>单向入缝：v &gt; v₀ 向洛伦兹力侧偏，v &lt; v₀ 向电场力侧偏（反向射入则力同向不能筛选）。</li>
+              <li><b>质谱仪</b>：过缝粒子垂直进入 B₂ 做匀速圆周运动，半径 <span class="m">R</span> = <span class="frac"><span>mv₀</span><span>qB₂</span></span>，同位素（同 q 异 m）打屏间距 <span class="circ">Δx = 2ΔR = <span class="frac"><span>2Δm·v₀</span><span>qB₂</span></span></span>。</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 165"></svg>
+            <p class="cap">图1　速度选择器（慢/匹配/快三束对比）+ 质谱仪半圆同位素打屏</p>
+            <button class="demo" data-preset="p1">▶ 演示速度选择器与质谱仪</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>统一平衡方程与实时参数代入</h2>
+            <div class="formula key">
+              <div class="row">速度平衡：<span class="m">qE = qvB</span> ⇒ <span class="m">v = E/B</span>　｜　偏转比荷：<span class="frac"><span>q</span><span>m</span></span> = <span class="frac"><span>v₀</span><span>B₂R</span></span> = <span class="frac"><span>2E</span><span>B·B₂·x</span></span></div>
+            </div>
+            <div class="tip" id="live-sub">👉 当前参数代入：正在计算…</div>
+          </section>
+
+          <!-- 第 2 页：回旋加速器 -->
+          <section id="s3">
+            <h2><span class="no">3</span>回旋加速器（高频同步 + 最大动能）</h2>
+            <p>两个拉丝金属 <b>D 形盒</b> 屏蔽盒内电场（只存在匀强 <span class="m">B</span>），狭缝接高频交变电压 <span class="m">U</span>。粒子每过狭缝一次加速 <span class="hlg">ΔEk = qU</span>，在盒内做半圆偏转：</p>
+            <div class="formula key">
+              <div class="row">同步周期：<span class="circ"><span class="frac"><span>T</span><span>2</span></span> = <span class="frac"><span>πm</span><span>qB</span></span></span>　｜　半径递推：<span class="m">Rₙ</span> = √<span class="m">n</span> · <span class="m">R₁</span></div>
+              <div class="row">最大动能：<span class="circ">E<sub>k,max</sub> = <span class="frac"><span>q²B²R²</span><span>2m</span></span></span>（<b>与加速电压 U 无关！</b>）</div>
+            </div>
+            <ul class="pen">
+              <li><b>等时性核心</b>：半径增大、速度增大，但半周期 <span class="m">T/2</span> 不变，故交流电周期恒等于粒子回旋周期。</li>
+              <li><b>电压 U 的作用</b>：提高 U 不改变最大动能，只<b>减少加速次数</b> <span class="m">N ≈ E<sub>k,max</sub>/(qU)</span> 与总运动时间 <span class="m">t = N·T/2</span>。</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 165"></svg>
+            <p class="cap">图2　双 D 形金属盒与狭缝交变电场同步翻向（Rₙ = √n·R₁ 逐圈递增）</p>
+            <button class="demo" data-preset="p2">▶ 切换回旋加速器 3D 加速</button>
+          </section>
+
+          <!-- 第 3 页：霍尔效应元件、电磁流量计与磁流体发电机 -->
+          <section id="s4">
+            <h2><span class="no">4</span>霍尔效应 · 电磁流量计 · 磁流体发电</h2>
+            <ul class="pen">
+              <li><b>霍尔元件</b>：载流子受洛伦兹力偏向上表面，上下表面电荷积累产生霍尔电场直至平衡 <span class="m">qU<sub>H</sub>/h = qvB</span>。结合 <span class="m">I = nqvhd</span> 得 <span class="circ">U<sub>H</sub> = <span class="frac"><span>BI</span><span>nqd</span></span></span>（<b>d 为沿 B 方向的厚度</b>）。切换 <span class="hl">电子(−e) vs 空穴(+e)</span> 时，偏转方向相同但<b>上下表面电势高低反转！</b></li>
+              <li><b>电磁流量计</b>：导电流体以速度 <span class="m">v</span> 通过直径 <span class="m">d</span> 圆管，正负离子分偏上下电极，平衡时 <span class="circ">U = Bdv</span>，流量 <span class="m">Q = Sv = <span class="frac"><span>πdU</span><span>4B</span></span></span>（与离子浓度/电性无关）。</li>
+              <li><b>磁流体发电机（MHD）</b>：高温等离子体高速喷入磁场，上下极板形成电源电动势 <span class="circ">E = Bdv</span>，接外电阻 <span class="m">R</span> 时 <span class="m">I = <span class="frac"><span>Bdv</span><span>R+r</span></span></span>，输出功率 <span class="m">P = I²R</span>。</li>
+            </ul>
+            <svg class="fig" id="fig-3" viewBox="0 0 440 162"></svg>
+            <p class="cap">图3　霍尔元件极性反转（电子 −e 上负下正 vs 空穴 +e 上正下负）与流量计/MHD 供电</p>
+            <button class="demo" data-preset="p3">▶ 演示霍尔元件极性反转</button>
+            <button class="demo" data-preset="p4">▶ 演示流量计与 MHD 发电</button>
+          </section>
+
+          <!-- 第 4 页：六大公式总表、例题与易错 -->
+          <section id="s5">
+            <h2><span class="no">5</span>六大核心公式总表 · 例题与易错</h2>
+            <table class="cmp">
+              <tr><th>仪器</th><th>核心公式</th><th>关键结论 / 无关量</th></tr>
+              <tr><td>① 速度选择器</td><td>v₀ = E/B</td><td>与 q、m、电性均无关；单向筛选</td></tr>
+              <tr><td>② 质谱仪</td><td>q/m = v₀/(B₂R)，Δx=2ΔR</td><td>同位素落点等差于 Δm</td></tr>
+              <tr><td>③ 回旋加速器</td><td>T=2πm/(qB)，Ek=q²B²R²/(2m)</td><td>最大动能与加速电压 U 无关</td></tr>
+              <tr><td>④ 霍尔元件</td><td>U_H = BI/(nqd)</td><td>d 沿 B 方向；电性判极性</td></tr>
+              <tr><td>⑤ 电磁流量计</td><td>U = Bdv，Q = πdU/(4B)</td><td>与浓度 n、电荷 q 无关</td></tr>
+              <tr><td>⑥ 磁流体发电</td><td>E = Bdv，I = E/(R+r)</td><td>外电路电流由 + 板流向 − 板</td></tr>
+            </table>
+
+            <div class="ex">
+              <p class="q">例1（质谱+回旋）粒子比荷 q/m = 2.0×10⁷ C/kg，在 B = 0.50 T、半径 R = 0.50 m 的回旋加速器中用 U = 50 kV 电压加速。求：(1) 交变电压周期 T；(2) 粒子最大动能 E<sub>k,max</sub>（以 keV 计）与近似加速次数 N。</p>
+              <p class="ans">解：(1) T = 2πm/(qB) = 2π/(2.0×10⁷×0.50) ≈ <span class="hl">0.628 μs</span>（半周期 0.314 μs）。<br>(2) E<sub>k,max</sub>/q = (q/m)B²R²/2 = 2.0×10⁷×0.25×0.25/2 = <span class="hl">625 kV</span>，即 <span class="hl">625 keV</span>（与 U 无关！）；过缝次数 N = ⌊625/50⌋ = <span class="hl">12 次</span>。</p>
+              <button class="demo" data-preset="p2">▶ 一键代入回旋加速器验算</button>
+            </div>
+
+            <div class="ex">
+              <p class="q">例2（流量计/MHD）内径 d = 0.20 m 的电磁流量计处于 B = 0.50 T 匀强磁场中，稳定流速 v = 2.0 m/s。求电极电压 U 与体积流量 Q。</p>
+              <p class="ans">解：平衡时 U = Bdv = 0.50×0.20×2.0 = <span class="hl">0.200 V (200 mV)</span>；流量 Q = πdU/(4B) = π×0.20×0.20/(4×0.50) = <span class="hl">0.0628 m³/s</span>（验证 Sv = π(0.10)²×2.0 = 0.0628 m³/s ✓）。</p>
+              <button class="demo" data-preset="p4">▶ 一键代入流量计/MHD 验算</button>
+            </div>
+
+            <ul class="check">
+              <li>认为增大回旋加速器电压 U 可提高最大动能　<em>→ Ek_max = q²B²R²/(2m)，只由 B、R 与粒子本身决定！</em></li>
+              <li>认为速度选择器能反向双向筛选粒子　<em>→ 反向入射时 F_E 与 F_B 同向，粒子必然打板！</em></li>
+              <li>霍尔公式 U_H = BI/(nqd) 把 d 错代成极板间距 h　<em>→ h 在 v=I/(nqhd) 与 U=Bhv 中约去，d 是沿 B 方向的厚度！</em></li>
+              <li>金属/N 型半导体霍尔电极误判为正电荷积累　<em>→ 电子向左手/右手洛伦兹力侧偏转聚集，该表面带负电、电势更低！</em></li>
+            </ul>
+            <p style="margin-top:6px" class="redpen">✔ 口诀：选速只看 E 比 B，质谱打屏二倍 R；回旋等时动能限，U 大只减加速圈；霍尔厚 d 判电性，流量发电 Bdv！</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时仪器数据卡</h3>
+            <div class="kv">
+              <span id="n-t1">筛选速度 v₀</span><b id="n-v1">8.0×10⁴ m/s</b>
+              <span id="n-t2">半径 R₁</span><b id="n-v2">8.0 cm</b>
+              <span id="n-t3">同位素 R₂</span><b id="n-v3">10.0 cm</b>
+              <span id="n-t4">打屏间距 Δx</span><b id="n-v4">4.0 cm</b>
+            </div>
+            <div class="status" id="n-status">🎯 速度匹配 v = E/B，粒子直线穿缝进入质谱仪</div>
+            <svg id="live-svg" viewBox="0 0 250 128"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>🧮 核心公式速查</h3>
+            <div class="kv">
+              <span>选择器</span><b id="n-f1">v₀ = E/B</b>
+              <span>回旋 Ek</span><b id="n-f2">q²B²R²/(2m)</b>
+              <span>霍尔电压</span><b id="n-f3">BI/(nqd)</b>
+              <span>流量/MHD</span><b id="n-f4">U = Bdv</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const BENCH_Y = -4.8;
+const E_CHG = 1.6e-19;
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 0.2, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.minDistance = 6;
+controls.maxDistance = 42;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.15));
+const sun = new THREE.DirectionalLight(0xfff7e8, 1.65);
+sun.position.set(10, 18, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 10, bottom: -10, near: 1, far: 45 });
+scene.add(sun);
+
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'cyan', scale: 1.15, centerX: 0, wallZ: -6.2, floorY: BENCH_Y,
+  width: 32, height: 15.5, boardW: 16.5, boardH: 8.6, boardY: 0.4,
+  boardStyle: 'track', label: 'EM LAB · 电磁仪器六大件'
+});
+
+const applyTex = (m, name, opts) => window.NB_ASSETS?.applyTex(THREE, m, name, opts);
+const mkMat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.36, metalness: 0.35, ...opts });
+const mMetal = mkMat('#cbd5e1', { metalness: 0.55, roughness: 0.28 }); applyTex(mMetal, 'TEX-METAL-BRUSH', { repeat: [2, 2], tint: '#e2e8f0' });
+const mRed = mkMat('#fda4af', { metalness: 0.3, roughness: 0.32 }); applyTex(mRed, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#fda4af' });
+const mBlue = mkMat('#7dd3fc', { metalness: 0.3, roughness: 0.32 }); applyTex(mBlue, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#7dd3fc' });
+const mCopper = mkMat('#fdba74', { metalness: 0.65, roughness: 0.28 }); applyTex(mCopper, 'TEX-METAL-BRUSH', { repeat: [2, 2], tint: '#fbbf24' });
+const mGlass = mkMat('#bae6fd', { transparent: true, opacity: 0.30, roughness: 0.12, metalness: 0.08, depthWrite: false }); applyTex(mGlass, 'TEX-GLASS-DIEL', { repeat: [2, 1], tint: '#e0f2fe', opacity: 0.32 });
+const mWood = mkMat('#f3ede3', { roughness: 0.72, metalness: 0.05 }); applyTex(mWood, 'TEX-WOOD-BOARD', { repeat: [2, 1], tint: '#e6c8a0' });
+const mDark = mkMat('#475569', { metalness: 0.45, roughness: 0.45 });
+const mPcb = mkMat('#bbf7d0', { roughness: 0.62, metalness: 0.15 }); applyTex(mPcb, 'TEX-PCB-BREAD', { repeat: [2, 1], tint: '#d1fae5' });
+const mWater = mkMat('#38bdf8', { transparent: true, opacity: 0.36, roughness: 0.18, depthWrite: false }); applyTex(mWater, 'TEX-WATER-RIPPLE', { repeat: [3, 1], tint: '#7dd3fc', opacity: 0.36 });
+
+function mkLbl(html, cls = 'plabel', x = 0, y = 0, z = 0, parent = scene) {
+  const el = document.createElement('div');
+  el.className = cls;
+  el.innerHTML = html;
+  const o = new CSS2DObject(el);
+  o.position.set(x, y, z);
+  parent.add(o);
+  return o;
+}
+
+function mkArr(color, r = 0.062) {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), new THREE.MeshBasicMaterial({ color }));
+  shaft.position.y = 0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 2.55, 0.38, 12), new THREE.MeshBasicMaterial({ color }));
+  head.position.y = 1.0;
+  g.add(shaft, head);
+  g.userData = { shaft, head };
+  g.visible = false;
+  return g;
+}
+const _upY = new THREE.Vector3(0, 1, 0);
+const _tmpD = new THREE.Vector3();
+function setArr(a, ox, oy, oz, dx, dy, dz, len) {
+  if (!a) return;
+  if (len < 0.06 || Math.hypot(dx, dy, dz) < 1e-6) { a.visible = false; return; }
+  a.visible = true;
+  a.position.set(ox, oy, oz);
+  _tmpD.set(dx, dy, dz).normalize();
+  a.quaternion.setFromUnitVectors(_upY, _tmpD);
+  const sh = Math.max(0.05, len - 0.32);
+  a.userData.shaft.scale.set(1, sh, 1);
+  a.userData.shaft.position.y = sh * 0.5;
+  a.userData.head.position.y = sh + 0.16;
+}
+
+function mkStand(parent, x, topY, z = 0, r = 0.16) {
+  const h = Math.max(0.2, topY - BENCH_Y);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, h, 12), mDark);
+  pole.position.set(x, BENCH_Y + h * 0.5, z);
+  pole.castShadow = true;
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(r * 5.4, 0.18, r * 6.0), mWood);
+  foot.position.set(x, BENCH_Y + 0.09, z);
+  parent.add(pole, foot);
+}
+
+function mkBCrosses(parent, xs, ys, z, color = 0x0284c7, sz = 0.18) {
+  const g = new THREE.Group();
+  const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.72 });
+  const pts = [];
+  for (const x of xs) for (const y of ys) {
+    pts.push(new THREE.Vector3(x - sz, y - sz, z), new THREE.Vector3(x + sz, y + sz, z));
+    pts.push(new THREE.Vector3(x - sz, y + sz, z), new THREE.Vector3(x + sz, y - sz, z));
+  }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  g.add(new THREE.LineSegments(geo, mat));
+  parent.add(g);
+  return g;
+}
+
+function mkParticle(r = 0.22, isPos = true, mood = 'smile') {
+  const grp = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: isPos ? '#f43f5e' : '#0284c7', roughness: 0.25, metalness: 0.12 });
+  const sph = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), mat);
+  sph.castShadow = true;
+  grp.add(sph);
+  const face = window.NB_SPRITES?.attachFace(THREE, grp, isPos ? 'charge-pos' : 'charge-neg', mood, { billboard: true, size: r * 1.9, offset: [0, 0, r + 0.03] });
+  grp.userData = { sph, mat, face };
+  return grp;
+}
+
+const gSelMs = new THREE.Group(), gCyc = new THREE.Group(), gHall = new THREE.Group(), gFlowMhd = new THREE.Group();
+scene.add(gSelMs, gCyc, gHall, gFlowMhd);
+
+// ===== ① 速度选择器 + ② 质谱仪 (gSelMs) =====
+const SEL_X0 = -7.6, SEL_X1 = -0.32, SEL_PLATE_Y = 1.65, SEL_HALF_T = 0.12, SLIT_X = 0.0, MS_FRONT_X = 0.16;
+const selTop = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.24, 2.2), mRed); selTop.position.set(-4.0, SEL_PLATE_Y, 0); selTop.castShadow = true;
+const selBot = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.24, 2.2), mBlue); selBot.position.set(-4.0, -SEL_PLATE_Y, 0); selBot.castShadow = true;
+const gunBox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.5, 1.5), mMetal); gunBox.position.set(-8.35, 0, 0);
+const gunNoz = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.55, 16).rotateZ(Math.PI / 2), mCopper); gunNoz.position.set(-7.75, 0, 0);
+const wallU = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.9, 2.6), mMetal); wallU.position.set(SLIT_X, 2.88, 0);
+const wallD = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.3, 2.6), mMetal); wallD.position.set(SLIT_X, -2.58, 0);
+const msBack = new THREE.Mesh(new THREE.BoxGeometry(6.1, 9.6, 0.24), mGlass); msBack.position.set(3.22, 0.2, -1.25);
+const msFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.1, 9.6, 2.3)), new THREE.LineBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.45 })); msFrame.position.set(3.22, 0.2, -0.1);
+const msPlate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 9.5, 1.8), mPcb); msPlate.position.set(MS_FRONT_X + 0.05, 0.2, 0);
+gSelMs.add(selTop, selBot, gunBox, gunNoz, wallU, wallD, msBack, msFrame, msPlate);
+mkStand(gSelMs, -8.35, -0.75, 0, 0.2); mkStand(gSelMs, -4.0, -SEL_PLATE_Y - SEL_HALF_T, 0, 0.17); mkStand(gSelMs, 0.0, -4.73, 0, 0.17); mkStand(gSelMs, 4.4, -4.6, -0.1, 0.19);
+const bSel = mkBCrosses(gSelMs, [-6.4, -4.8, -3.2, -1.6], [-0.9, 0, 0.9], -0.95, 0x0284c7, 0.17);
+const bMs = mkBCrosses(gSelMs, [1.2, 2.6, 4.0, 5.4], [-3.2, -1.6, 0, 1.6, 3.2], -1.05, 0x0369a1, 0.19);
+const selEArrows = new THREE.Group();
+[-6.0, -4.0, -2.0].forEach(x => { const a = mkArr(0xe11d48, 0.045); setArr(a, x, 1.38, 0, 0, -1, 0, 2.75); selEArrows.add(a); });
+gSelMs.add(selEArrows);
+const selLineMain = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b }));
+const selLineSlow = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xe11d48, dashSize: 0.2, gapSize: 0.14 }));
+const selLineFast = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0x0284c7, dashSize: 0.2, gapSize: 0.14 }));
+const msArc1 = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xe11d48 }));
+const msArc2 = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b }));
+gSelMs.add(selLineMain, selLineSlow, selLineFast, msArc1, msArc2);
+const hitDot1 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), new THREE.MeshBasicMaterial({ color: 0xe11d48 }));
+const hitDot2 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+gSelMs.add(hitDot1, hitDot2);
+const pSel1 = mkParticle(0.22, true, 'smile'), pSel2 = mkParticle(0.20, true, 'rush');
+gSelMs.add(pSel1, pSel2);
+const arrSelV = mkArr(0x16a34a), arrSelFe = mkArr(0xe11d48), arrSelFb = mkArr(0x0284c7);
+gSelMs.add(arrSelV, arrSelFe, arrSelFb);
+const lblSelTop = mkLbl('+ 极板 (E↓)', 'plabel p-red', -4.0, 2.18, 0, gSelMs);
+const lblSelBot = mkLbl('− 极板', 'plabel p-blue', -4.0, -2.18, 0, gSelMs);
+const lblMsB = mkLbl('B₂ ⊗', 'plabel p-blue', 4.6, 3.85, 0, gSelMs);
+const lblMsDx = mkLbl('Δx = 4.0 cm', 'plabel p-gold', 1.45, 2.2, 0, gSelMs);
+
+// ===== ③ 回旋加速器 (gCyc) =====
+const DEE_R = 3.85, DEE_GAP = 0.34, DEE_Y = -0.35;
+function mkDeeHalf(side) {
+  const s = new THREE.Shape();
+  const x0 = side * DEE_GAP;
+  if (side > 0) { s.absarc(0, 0, DEE_R, -Math.PI / 2, Math.PI / 2, false); s.lineTo(x0, DEE_R); s.lineTo(x0, -DEE_R); }
+  else { s.absarc(0, 0, DEE_R, Math.PI / 2, Math.PI * 1.5, false); s.lineTo(x0, -DEE_R); s.lineTo(x0, DEE_R); }
+  const gBot = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: false, curveSegments: 36 }).rotateX(Math.PI / 2);
+  const bot = new THREE.Mesh(gBot, mMetal); bot.position.y = DEE_Y - 0.34; bot.receiveShadow = true;
+  const gTop = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false, curveSegments: 36 }).rotateX(Math.PI / 2);
+  const top = new THREE.Mesh(gTop, mGlass); top.position.y = DEE_Y + 0.46;
+  const rimPts = [];
+  for (let i = 0; i <= 36; i++) {
+    const a = side > 0 ? (-Math.PI / 2 + i * Math.PI / 36) : (Math.PI / 2 + i * Math.PI / 36);
+    rimPts.push(new THREE.Vector3(Math.cos(a) * DEE_R, DEE_Y, -Math.sin(a) * DEE_R));
+  }
+  const rim = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rimPts), 36, 0.14, 10, false), mCopper);
+  const grp = new THREE.Group(); grp.add(bot, top, rim); return grp;
+}
+gCyc.add(mkDeeHalf(-1), mkDeeHalf(1));
+const cycBase = new THREE.Mesh(new THREE.CylinderGeometry(4.35, 4.55, 0.55, 36), mDark); cycBase.position.set(0, DEE_Y - 0.78, 0);
+const cycAcBox = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.3, 1.2), mWood); cycAcBox.position.set(0, DEE_Y + 0.15, -4.85);
+const cycExit = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 2.2, 14).rotateZ(Math.PI / 2), mCopper); cycExit.position.set(1.4, DEE_Y, -DEE_R - 0.35);
+const cycWireL = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.9, DEE_Y + 0.2, -4.25), new THREE.Vector3(-2.3, DEE_Y + 0.2, -3.15)]), new THREE.LineBasicMaterial({ color: 0xe11d48 }));
+const cycWireR = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0.9, DEE_Y + 0.2, -4.25), new THREE.Vector3(2.3, DEE_Y + 0.2, -3.15)]), new THREE.LineBasicMaterial({ color: 0x0284c7 }));
+gCyc.add(cycBase, cycAcBox, cycExit, cycWireL, cycWireR);
+mkStand(gCyc, 0, DEE_Y - 1.05, 0, 0.65); mkStand(gCyc, 0, DEE_Y - 0.5, -4.85, 0.22);
+const bCyc = new THREE.Group();
+[-2.4, 0, 2.4].forEach(x => [-2.0, 0, 2.0].forEach(z => { if (Math.hypot(x, z) < 3.4) { const a = mkArr(0x0284c7, 0.042); setArr(a, x, DEE_Y + 1.55, z, 0, -1, 0, 0.85); bCyc.add(a); } }));
+gCyc.add(bCyc);
+const cycSpiral = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xf59e0b }));
+const arrCycE = mkArr(0xe11d48, 0.068), arrCycV = mkArr(0x16a34a), arrCycF = mkArr(0x0284c7);
+const pCyc = mkParticle(0.18, true, 'rush');
+gCyc.add(cycSpiral, arrCycE, arrCycV, arrCycF, pCyc);
+const lblCycL = mkLbl('D₁ 盒', 'plabel p-blue', -2.4, DEE_Y + 0.85, 0, gCyc);
+const lblCycR = mkLbl('D₂ 盒', 'plabel p-red', 2.4, DEE_Y + 0.85, 0, gCyc);
+const lblCycAc = mkLbl('高频交变 U', 'plabel p-gold', 0, DEE_Y + 1.15, -4.85, gCyc);
+
+// ===== ④ 霍尔效应元件 (gHall) =====
+const hallSlabMat = mkMat('#7dd3fc', { transparent: true, opacity: 0.34, roughness: 0.14, depthWrite: false });
+const hallSlab = new THREE.Mesh(new THREE.BoxGeometry(7.2, 2.4, 1.1), hallSlabMat);
+const hallTop = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.22, 1.14), mRed); hallTop.position.y = 1.31;
+const hallBot = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.22, 1.14), mBlue); hallBot.position.y = -1.31;
+const hallVm = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 0.5), mDark); hallVm.position.set(0, 3.0, 0);
+const hallWireT = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.7, 1.42, 0), new THREE.Vector3(-0.7, 2.55, 0)]), new THREE.LineBasicMaterial({ color: 0xe11d48 }));
+const hallWireB = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0.7, -1.42, 0), new THREE.Vector3(0.7, -1.9, 0), new THREE.Vector3(3.95, -1.9, 0), new THREE.Vector3(3.95, 3.0, 0), new THREE.Vector3(1.05, 3.0, 0)]), new THREE.LineBasicMaterial({ color: 0x0284c7 }));
+const hallIArrow = mkArr(0x16a34a, 0.065); setArr(hallIArrow, -4.9, 0, 0, 1, 0, 0, 1.3);
+gHall.add(hallSlab, hallTop, hallBot, hallVm, hallWireT, hallWireB, hallIArrow);
+mkStand(gHall, -2.5, -1.42, 0, 0.17); mkStand(gHall, 2.5, -1.42, 0, 0.17);
+const bHall = mkBCrosses(gHall, [-2.4, -0.8, 0.8, 2.4], [-0.7, 0.7], -0.9, 0x0284c7, 0.18);
+const hallCarriers = Array.from({ length: 8 }, () => { const p = mkParticle(0.18, true, 'smile'); gHall.add(p); return p; });
+const arrHallV = mkArr(0x16a34a), arrHallFb = mkArr(0x0284c7), arrHallFe = mkArr(0xe11d48);
+gHall.add(arrHallV, arrHallFb, arrHallFe);
+const lblHallTop = mkLbl('+ 高电势', 'plabel p-red', -2.3, 1.85, 0, gHall);
+const lblHallBot = mkLbl('− 低电势', 'plabel p-blue', -2.3, -1.85, 0, gHall);
+const lblHallVm = mkLbl('U_H = 3.13 mV', 'plabel p-gold', 0, 3.78, 0, gHall);
+const lblHallD = mkLbl('厚度 d (沿 B)', 'plabel p-dim', 4.0, 0, 0.4, gHall);
+
+// ===== ⑤ 电磁流量计 + ⑥ 磁流体发电机 (gFlowMhd) =====
+const FLOW_X = -4.2, MHD_X = 4.2;
+const flowPipe = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 5.2, 24, 1, true).rotateZ(Math.PI / 2), mWater); flowPipe.position.set(FLOW_X, 0, 0);
+const flowElT = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.36, 16), mCopper); flowElT.position.set(FLOW_X, 1.22, 0);
+const flowElB = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.36, 16), mCopper); flowElB.position.set(FLOW_X, -1.22, 0);
+const flowMeter = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 0.45), mDark); flowMeter.position.set(FLOW_X, 2.55, 0);
+const flowWire = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(FLOW_X, 1.4, 0), new THREE.Vector3(FLOW_X, 2.12, 0)]), new THREE.LineBasicMaterial({ color: 0xe11d48 }));
+const flowRingL = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.08, 10, 24).rotateY(Math.PI / 2), mMetal); flowRingL.position.set(FLOW_X - 2.6, 0, 0);
+const flowRingR = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.08, 10, 24).rotateY(Math.PI / 2), mMetal); flowRingR.position.set(FLOW_X + 2.6, 0, 0);
+gFlowMhd.add(flowPipe, flowElT, flowElB, flowMeter, flowWire, flowRingL, flowRingR);
+mkStand(gFlowMhd, FLOW_X - 1.8, -1.05, 0, 0.16); mkStand(gFlowMhd, FLOW_X + 1.8, -1.05, 0, 0.16);
+const bFlow = mkBCrosses(gFlowMhd, [FLOW_X - 1.3, FLOW_X, FLOW_X + 1.3], [-0.55, 0.55], -1.35, 0x0284c7, 0.17);
+const flowIons = Array.from({ length: 8 }, (_, i) => { const p = mkParticle(0.16, i % 2 === 0, i % 2 === 0 ? 'smile' : 'cool'); gFlowMhd.add(p); return p; });
+const mhdDuct = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.1, 1.6), mGlass); mhdDuct.position.set(MHD_X, 0, 0);
+const mhdTop = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.22, 1.64), mRed); mhdTop.position.set(MHD_X, 1.16, 0);
+const mhdBot = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.22, 1.64), mBlue); mhdBot.position.set(MHD_X, -1.16, 0);
+const mhdLoadMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#f59e0b', emissiveIntensity: 0.45, roughness: 0.25 });
+const mhdLoad = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.72, 18), mhdLoadMat); mhdLoad.position.set(MHD_X, 2.75, 0);
+const mhdLoopPts = [new THREE.Vector3(MHD_X - 0.8, 1.27, 0), new THREE.Vector3(MHD_X - 0.8, 2.75, 0), new THREE.Vector3(MHD_X + 2.95, 2.75, 0), new THREE.Vector3(MHD_X + 2.95, -1.65, 0), new THREE.Vector3(MHD_X + 0.8, -1.65, 0), new THREE.Vector3(MHD_X + 0.8, -1.27, 0)];
+gFlowMhd.add(mhdDuct, mhdTop, mhdBot, mhdLoad, new THREE.Line(new THREE.BufferGeometry().setFromPoints(mhdLoopPts), new THREE.LineBasicMaterial({ color: 0xf59e0b })));
+mkStand(gFlowMhd, MHD_X - 1.8, -1.27, 0, 0.16); mkStand(gFlowMhd, MHD_X + 1.8, -1.27, 0, 0.16);
+const bMhd = mkBCrosses(gFlowMhd, [MHD_X - 1.3, MHD_X, MHD_X + 1.3], [-0.55, 0.55], -1.05, 0x0284c7, 0.17);
+const mhdIons = Array.from({ length: 8 }, (_, i) => { const p = mkParticle(0.16, i % 2 === 0, i % 2 === 0 ? 'zap' : 'cool'); gFlowMhd.add(p); return p; });
+const mhdBeads = Array.from({ length: 6 }, () => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfbbf24 })); gFlowMhd.add(b); return b; });
+const arrFlowV = mkArr(0x16a34a), arrMhdV = mkArr(0x16a34a);
+gFlowMhd.add(arrFlowV, arrMhdV);
+const lblFlow = mkLbl('⑤ 流量计 U=Bdv', 'plabel p-gold', FLOW_X, 3.35, 0, gFlowMhd);
+const lblMhd = mkLbl('⑥ MHD 发电 E=Bdv', 'plabel p-gold', MHD_X, 3.55, 0, gFlowMhd);
+const lblMhdP = mkLbl('负载 R', 'plabel p-green', MHD_X + 1.5, 2.75, 0, gFlowMhd);
+
+new ResizeObserver(entries => {
+  const { width: w, height: h } = entries[0].contentRect;
+  if (w > 0 && h > 0) {
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h); labelRenderer.setSize(w, h);
+  }
+}).observe(stage);
+
+// ===== 状态、滑块配置与物理求解 =====
+window.NB_STAGE_SYNC = { p1: 0, p2: 1, p3: 2, p4: 2 };
+const SL_CFG = {
+  p1: [
+    ['电场 <b>E</b>', 20, 80, 2, 40, v => `${v.toFixed(0)} kV/m`],
+    ['磁场 <b>B</b>', 0.2, 1.0, 0.05, 0.5, v => `${v.toFixed(2)} T`],
+    ['比荷 <b>q/m</b>', 1.0, 4.0, 0.2, 2.0, v => `${v.toFixed(1)}e6`],
+    ['速度比 <b>v/v₀</b>', 0.5, 1.5, 0.05, 1.0, v => v.toFixed(2)]
+  ],
+  p2: [
+    ['磁场 <b>B</b>', 0.2, 1.0, 0.05, 0.5, v => `${v.toFixed(2)} T`],
+    ['电压 <b>U</b>', 20, 100, 5, 50, v => `${v.toFixed(0)} kV`],
+    ['比荷 <b>q/m</b>', 1.0, 4.0, 0.2, 2.0, v => `${v.toFixed(1)}e7`],
+    ['盒径 <b>R</b>', 0.3, 0.7, 0.05, 0.5, v => `${v.toFixed(2)} m`]
+  ],
+  p3: [
+    ['电流 <b>I</b>', 1.0, 5.0, 0.2, 2.0, v => `${v.toFixed(1)} mA`],
+    ['磁场 <b>B</b>', 0.2, 1.0, 0.05, 0.5, v => `${v.toFixed(2)} T`],
+    ['厚度 <b>d</b>', 0.5, 2.5, 0.1, 1.0, v => `${v.toFixed(1)} mm`],
+    ['浓度 <b>n</b>', 1.0, 5.0, 0.2, 2.0, v => `${v.toFixed(1)}e21`]
+  ],
+  p4: [
+    ['流速 <b>v</b>', 1.0, 6.0, 0.2, 2.0, v => `${v.toFixed(1)} m/s`],
+    ['磁场 <b>B</b>', 0.2, 1.0, 0.05, 0.5, v => `${v.toFixed(2)} T`],
+    ['管径 <b>d</b>', 0.1, 0.4, 0.02, 0.2, v => `${v.toFixed(2)} m`],
+    ['负载 <b>R</b>', 2, 20, 1, 10, v => `${v.toFixed(0)} Ω`]
+  ]
+};
+const INST_MAP = { sel: 'p1', ms: 'p1', cyc: 'p2', hall: 'p3', flow: 'p4', mhd: 'p4' };
+const INST_NAME = { sel: '① 速度选择器', ms: '② 质谱仪', cyc: '③ 回旋加速器', hall: '④ 霍尔元件', flow: '⑤ 电磁流量计', mhd: '⑥ 磁流体发电机' };
+const st = { preset: 'p1', inst: 'sel', pol: 1, view: 'persp', vals: { p1: [40, 0.5, 2.0, 1.0], p2: [0.5, 50, 2.0, 0.5], p3: [2.0, 0.5, 1.0, 2.0], p4: [2.0, 0.5, 0.2, 10] }, playing: false, simT: 0, totalT: 4.5, done: false };
+let SOL = {}, cycSegs = [];
+
+function solve() {
+  const v = st.vals[st.preset], pol = st.pol;
+  if (st.preset === 'p1') {
+    const [EkV, B, qm6, vr] = v, v0 = (EkV * 1e3) / B, qm = qm6 * 1e6;
+    const R1 = v0 / (qm * B) * 100, R2 = R1 * 1.25, dx = 2 * (R2 - R1);
+    const pass = Math.abs(vr - 1) <= 0.04;
+    const rScale = Math.min(0.165, 2.45 / Math.max(R2, 0.1));
+    return { EkV, B, qm6, vr, v0, R1, R2, dx, pass, sR1: R1 * rScale, sR2: R2 * rScale, capped: R2 * 0.165 > 2.45 };
+  }
+  if (st.preset === 'p2') {
+    const [B, UkV, qm7, R] = v, qm = qm7 * 1e7;
+    const T_us = 2 * Math.PI / (qm * B) * 1e6, Ek_keV = 0.5 * qm * B * B * R * R / 1e3;
+    const N = Math.max(1, Math.floor(Ek_keV / UkV)), Nvis = Math.min(18, Math.max(4, N));
+    cycSegs = []; let z = 0, dir = 1, maxD = 0.1;
+    const raw = [];
+    for (let k = 1; k <= Nvis; k++) {
+      const r = Math.sqrt(k), cz = z - pol * dir * r;
+      raw.push({ k, dir, r, z0: z, cz });
+      z -= 2 * pol * dir * r;
+      maxD = Math.max(maxD, Math.abs(cz) + r);
+      dir = -dir;
+    }
+    const sc = 3.12 / maxD;
+    cycSegs = raw.map(s => ({ k: s.k, dir: s.dir, r: s.r * sc, z0: s.z0 * sc, cz: s.cz * sc }));
+    const last = cycSegs[cycSegs.length - 1];
+    const exitDir = -last.dir, exitZ = last.z0 - 2 * pol * last.dir * last.r;
+    return { B, UkV, qm7, R, T_us, Ek_keV, N, Nvis, tTot_us: N * T_us * 0.5, exitDir, exitZ };
+  }
+  if (st.preset === 'p3') {
+    const [ImA, B, dmm, n21] = v, I = ImA * 1e-3, d = dmm * 1e-3, n = n21 * 1e21;
+    const Uh_mV = B * I / (n * E_CHG * d) * 1e3, vd = I / (n * E_CHG * 4e-3 * d);
+    return { ImA, B, dmm, n21, Uh_mV, vd, dVis: 0.72 + dmm * 0.5 };
+  }
+  const [vel, B, d, R] = v, r = 2.0, U = B * d * vel, Q = Math.PI * d * U / (4 * B);
+  const I = U / (R + r), P = I * I * R, Pmax = U * U / (4 * r);
+  return { vel, B, d, R, r, U, Q, I, P, Pmax };
+}
+
+function selCurvePts(vr, pol) {
+  const pts = [], yMax = SEL_PLATE_Y - SEL_HALF_T - 0.22;
+  for (let i = 0; i <= 24; i++) {
+    const u = i / 24, x = SEL_X0 + (SEL_X1 - SEL_X0) * u;
+    let y = 0.5 * 5.8 * (vr - 1) * pol * u * u;
+    if (Math.abs(y) >= yMax) { pts.push(new THREE.Vector3(x, Math.sign(y) * yMax, 0)); break; }
+    pts.push(new THREE.Vector3(x, y, 0));
+  }
+  return pts;
+}
+
+function rebuildGeometry() {
+  const p = st.preset, pol = st.pol;
+  if (p === 'p1') {
+    selLineSlow.geometry.dispose(); selLineSlow.geometry = new THREE.BufferGeometry().setFromPoints(selCurvePts(0.7, pol)); selLineSlow.computeLineDistances();
+    selLineFast.geometry.dispose(); selLineFast.geometry = new THREE.BufferGeometry().setFromPoints(selCurvePts(1.3, pol)); selLineFast.computeLineDistances();
+    selLineMain.geometry.dispose(); selLineMain.geometry = new THREE.BufferGeometry().setFromPoints(SOL.pass ? [new THREE.Vector3(SEL_X0, 0, 0), new THREE.Vector3(MS_FRONT_X + 0.22, 0, 0)] : selCurvePts(SOL.vr, pol));
+    const arcPts = R => Array.from({ length: 37 }, (_, i) => { const a = -pol * Math.PI / 2 + pol * i * Math.PI / 36; return new THREE.Vector3(MS_FRONT_X + 0.22 + Math.cos(a) * R, pol * R + Math.sin(a) * R, 0); });
+    msArc1.visible = msArc2.visible = hitDot1.visible = hitDot2.visible = SOL.pass;
+    if (SOL.pass) {
+      msArc1.geometry.dispose(); msArc1.geometry = new THREE.BufferGeometry().setFromPoints(arcPts(SOL.sR1));
+      msArc2.geometry.dispose(); msArc2.geometry = new THREE.BufferGeometry().setFromPoints(arcPts(SOL.sR2));
+      hitDot1.position.set(MS_FRONT_X + 0.14, 2 * pol * SOL.sR1, 0);
+      hitDot2.position.set(MS_FRONT_X + 0.14, 2 * pol * SOL.sR2, 0);
+      lblMsDx.position.set(1.55, pol * (SOL.sR1 + SOL.sR2), 0);
+      lblMsDx.element.textContent = `Δx = ${SOL.dx.toFixed(1)} cm`;
+    }
+    lblMsDx.visible = SOL.pass && $('chk-lbl').checked;
+    const isPos = pol > 0;
+    [pSel1, pSel2].forEach(q => { q.userData.mat.color.set(isPos ? '#f43f5e' : '#0284c7'); q.userData.face?.setMood(isPos ? 'smile' : 'cool'); });
+    lblSelTop.element.textContent = `+ 极板 (E↓)`;
+  } else if (p === 'p2') {
+    const pts = [new THREE.Vector3(-DEE_GAP, DEE_Y, 0)];
+    cycSegs.forEach(s => {
+      pts.push(new THREE.Vector3(s.dir * DEE_GAP, DEE_Y, s.z0));
+      for (let i = 1; i <= 18; i++) {
+        const ang = (i / 18) * Math.PI;
+        pts.push(new THREE.Vector3(s.dir * DEE_GAP + s.dir * s.r * Math.sin(ang), DEE_Y, s.cz + pol * s.dir * s.r * Math.cos(ang)));
+      }
+    });
+    pts.push(new THREE.Vector3(SOL.exitDir * 2.55, DEE_Y, SOL.exitZ));
+    cycSpiral.geometry.dispose(); cycSpiral.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    cycExit.position.set(SOL.exitDir * 1.45, DEE_Y, SOL.exitZ);
+    pCyc.userData.mat.color.set(pol > 0 ? '#f43f5e' : '#0284c7');
+  } else if (p === 'p3') {
+    hallSlab.scale.set(1, 1, SOL.dVis / 1.1);
+    hallTop.scale.set(1, 1, SOL.dVis / 1.1); hallBot.scale.set(1, 1, SOL.dVis / 1.1);
+    const topPos = pol > 0;
+    hallTop.material = topPos ? mRed : mBlue; hallBot.material = topPos ? mBlue : mRed;
+    lblHallTop.element.textContent = topPos ? '+ 高电势 (空穴聚)' : '− 低电势 (电子聚)';
+    lblHallTop.element.className = topPos ? 'plabel p-red' : 'plabel p-blue';
+    lblHallBot.element.textContent = topPos ? '− 低电势' : '+ 高电势';
+    lblHallBot.element.className = topPos ? 'plabel p-blue' : 'plabel p-red';
+    lblHallVm.element.textContent = `U_H = ${topPos ? '+' : '−'}${SOL.Uh_mV.toFixed(2)} mV`;
+    hallCarriers.forEach(c => { c.userData.mat.color.set(topPos ? '#f43f5e' : '#0284c7'); c.userData.face?.setMood(topPos ? 'smile' : 'cool'); });
+  } else if (p === 'p4') {
+    const rScale = 0.72 + SOL.d * 1.65;
+    flowPipe.scale.set(1, rScale, rScale); flowRingL.scale.set(rScale, rScale, 1); flowRingR.scale.set(rScale, rScale, 1);
+    flowElT.position.y = 1.05 * rScale + 0.17; flowElB.position.y = -(1.05 * rScale + 0.17);
+    flowWire.geometry.dispose(); flowWire.geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(FLOW_X, flowElT.position.y + 0.18, 0), new THREE.Vector3(FLOW_X, 2.12, 0)]);
+    mhdLoadMat.emissiveIntensity = 0.15 + 1.35 * (SOL.P / Math.max(SOL.Pmax, 1e-6));
+    lblFlow.element.textContent = `⑤ U=${(SOL.U * 1e3).toFixed(0)}mV · Q=${SOL.Q.toFixed(3)}m³/s`;
+    lblMhd.element.textContent = `⑥ E=${(SOL.U * 1e3).toFixed(0)}mV · P=${(SOL.P * 1e3).toFixed(2)}mW`;
+    lblMhdP.element.textContent = `R=${SOL.R}Ω (I=${(SOL.I * 1e3).toFixed(1)}mA)`;
+  }
+}
+
+function updateMotion(t, dt) {
+  const showVec = $('chk-vec').checked, pol = st.pol, endReached = st.done || t >= st.totalT - 1e-6;
+  if (st.preset === 'p1') {
+    const u = Math.min(1, t / st.totalT);
+    const yMax = SEL_PLATE_Y - SEL_HALF_T - 0.22;
+    if (!SOL.pass) {
+      const selU = Math.min(1, u * 1.45), x = SEL_X0 + (SEL_X1 - SEL_X0) * selU;
+      const y = 0.5 * 5.8 * (SOL.vr - 1) * pol * selU * selU, hit = Math.abs(y) >= yMax;
+      const yc = hit ? Math.sign(y) * yMax : y, stop = hit || endReached || selU >= 1;
+      pSel1.position.set(x, yc, 0); pSel2.visible = false;
+      const vy = 5.8 * (SOL.vr - 1) * pol * selU / (SEL_X1 - SEL_X0);
+      setArr(arrSelV, x, yc, 0, 1, vy, 0, (showVec && !stop) ? 1.25 : 0);
+      setArr(arrSelFe, x, yc, 0, 0, -pol, 0, (showVec && !stop) ? 0.95 : 0);
+      setArr(arrSelFb, x, yc, 0, 0, pol, 0, (showVec && !stop) ? 0.95 * SOL.vr : 0);
+      if (hit && st.playing) finishPlay();
+    } else if (u < 0.36) {
+      const su = u / 0.36, x = SEL_X0 + (MS_FRONT_X + 0.22 - SEL_X0) * su;
+      pSel1.position.set(x, 0, 0); pSel2.visible = false;
+      setArr(arrSelV, x, 0, 0, 1, 0, 0, (showVec && !endReached) ? 1.3 : 0);
+      setArr(arrSelFe, x, 0, 0, 0, -pol, 0, (showVec && !endReached) ? 0.95 : 0);
+      setArr(arrSelFb, x, 0, 0, 0, pol, 0, (showVec && !endReached) ? 0.95 : 0);
+    } else {
+      const mu = (u - 0.36) / 0.64; pSel2.visible = true;
+      const place = (obj, R, f) => {
+        const w = Math.min(1, mu * f), a = -pol * Math.PI / 2 + pol * w * Math.PI;
+        obj.position.set(MS_FRONT_X + 0.22 + Math.cos(a) * R, pol * R + Math.sin(a) * R, 0);
+        return { w, a };
+      };
+      const m1 = place(pSel1, SOL.sR1, 1.25), m2 = place(pSel2, SOL.sR2, 1.0);
+      const tx = -Math.sin(m1.a) * pol, ty = Math.cos(m1.a) * pol;
+      setArr(arrSelV, pSel1.position.x, pSel1.position.y, 0, tx, ty, 0, (showVec && m1.w < 0.999 && !endReached) ? 1.2 : 0);
+      setArr(arrSelFb, pSel1.position.x, pSel1.position.y, 0, -Math.cos(m1.a), -Math.sin(m1.a), 0, (showVec && m1.w < 0.999 && !endReached) ? 0.95 : 0);
+      arrSelFe.visible = false;
+    }
+  } else if (st.preset === 'p2') {
+    const Nv = cycSegs.length, totalSteps = Nv + 0.6, pos = Math.min(totalSteps, (t / st.totalT) * totalSteps);
+    const idx = Math.min(Nv - 1, Math.floor(pos)), frac = pos - idx;
+    if (pos >= Nv) {
+      const eu = Math.min(1, pos - Nv);
+      const ex = SOL.exitDir * (DEE_GAP + eu * 2.2);
+      pCyc.position.set(ex, DEE_Y, SOL.exitZ);
+      setArr(arrCycV, ex, DEE_Y, SOL.exitZ, SOL.exitDir, 0, 0, (showVec && !endReached) ? 1.35 : 0);
+      arrCycE.visible = arrCycF.visible = false;
+    } else {
+      const s = cycSegs[idx];
+      if (frac < 0.14) {
+        const gu = frac / 0.14, gx = s.dir * (-DEE_GAP + 2 * DEE_GAP * gu);
+        pCyc.position.set(gx, DEE_Y, s.z0);
+        setArr(arrCycE, 0, DEE_Y + 0.32, s.z0, s.dir * pol, 0, 0, (showVec && !endReached) ? 1.15 : 0);
+        setArr(arrCycV, gx, DEE_Y, s.z0, s.dir, 0, 0, (showVec && !endReached) ? 0.9 + 0.05 * s.k : 0);
+        arrCycF.visible = false;
+      } else {
+        const ang = ((frac - 0.14) / 0.86) * Math.PI;
+        const px = s.dir * DEE_GAP + s.dir * s.r * Math.sin(ang), pz = s.cz + pol * s.dir * s.r * Math.cos(ang);
+        pCyc.position.set(px, DEE_Y, pz);
+        setArr(arrCycV, px, DEE_Y, pz, s.dir * Math.cos(ang), 0, -pol * s.dir * Math.sin(ang), (showVec && !endReached) ? 0.85 + 0.05 * s.k : 0);
+        setArr(arrCycF, px, DEE_Y, pz, -s.dir * Math.sin(ang), 0, -pol * s.dir * Math.cos(ang), (showVec && !endReached) ? 0.85 : 0);
+        setArr(arrCycE, 0, DEE_Y + 0.32, 0, s.dir * pol, 0, 0, (showVec && !endReached) ? 0.65 : 0);
+      }
+    }
+  } else if (st.preset === 'p3') {
+    const ph = (t * (0.35 + SOL.ImA * 0.08)) % 1;
+    hallCarriers.forEach((c, i) => {
+      const u = (ph + i / hallCarriers.length) % 1, dir = pol > 0 ? 1 : -1;
+      const x = dir > 0 ? (-3.2 + 6.4 * u) : (3.2 - 6.4 * u);
+      const y = (i % 3 - 1) * 0.55 + Math.sin(u * Math.PI) * 0.38 * (1 - Math.min(1, t * 0.7));
+      c.position.set(x, Math.min(0.95, Math.max(-0.95, y)), (i % 2 - 0.5) * 0.25);
+    });
+    const c0 = hallCarriers[0].position;
+    setArr(arrHallV, c0.x, c0.y, c0.z, pol > 0 ? 1 : -1, 0, 0, (showVec && !endReached) ? 1.05 : 0);
+    setArr(arrHallFb, c0.x, c0.y, c0.z, 0, 1, 0, (showVec && !endReached) ? 0.82 : 0);
+    setArr(arrHallFe, c0.x, c0.y, c0.z, 0, -1, 0, (showVec && !endReached) ? 0.82 * Math.min(1, t * 0.9 + 0.15) : 0);
+  } else {
+    const spd = 0.22 + SOL.vel * 0.08;
+    const moveIons = (list, cx, span, hLim) => list.forEach((c, i) => {
+      const u = (t * spd + i / list.length) % 1, sgn = i % 2 === 0 ? 1 : -1;
+      c.position.set(cx - span * 0.5 + span * u, sgn * Math.min(hLim, 0.22 + u * hLim * 0.82), (i % 3 - 1) * 0.14);
+    });
+    moveIons(flowIons, FLOW_X, 4.7, 0.65 * (0.72 + SOL.d * 1.65));
+    moveIons(mhdIons, MHD_X, 4.6, 0.72);
+    const loop = new THREE.CatmullRomCurve3(mhdLoopPts, false, 'catmullrom', 0.02);
+    mhdBeads.forEach((b, i) => { const u = (t * (0.15 + SOL.I * 2.5) + i / mhdBeads.length) % 1; b.position.copy(loop.getPoint(u)); b.visible = !endReached || st.playing; });
+    setArr(arrFlowV, FLOW_X - 3.3, 0, 0, 1, 0, 0, (showVec && !endReached) ? 1.1 : 0);
+    setArr(arrMhdV, MHD_X - 3.3, 0, 0, 1, 0, 0, (showVec && !endReached) ? 1.1 : 0);
+  }
+}
+
+function updateUI() {
+  const p = st.preset;
+  $('r-inst').textContent = INST_NAME[st.inst];
+  $('b-pol').textContent = p === 'p3' ? (st.pol > 0 ? '⚡ 载流子：+e 空穴' : '⚡ 载流子：−e 电子') : (st.pol > 0 ? '⚡ 切换粒子：+q 正离子' : '⚡ 切换粒子：−q 负离子');
+  const setCard = (l1, l2, l3, kvs, status, sub) => {
+    $('r-line1').innerHTML = l1; $('r-line2').innerHTML = l2; $('r-line3').textContent = l3;
+    kvs.forEach(([k, v], i) => { $('n-t' + (i + 1)).textContent = k; $('n-v' + (i + 1)).textContent = v; });
+    $('n-status').textContent = status; $('live-sub').innerHTML = sub;
+  };
+  if (p === 'p1') setCard(
+    `筛选速度 v₀ = E/B = <b>${(SOL.v0 / 1e4).toFixed(1)}×10⁴ m/s</b>`,
+    `R₁ = <b>${SOL.R1.toFixed(1)} cm</b> ｜ R₂ = <b>${SOL.R2.toFixed(1)} cm</b> ｜ Δx = <b>${SOL.dx.toFixed(1)} cm</b>`,
+    SOL.pass ? `正交 E/B 直线穿缝，右侧 B₂ 半圆打屏测同位素${SOL.capped ? '（量程已等比缩放）' : ''}` : `v ≠ v₀ 偏转打板/撞缝（v/v₀ = ${SOL.vr.toFixed(2)}）`,
+    [['筛选速度 v₀', `${(SOL.v0 / 1e4).toFixed(1)}×10⁴ m/s`], ['半径 R₁', `${SOL.R1.toFixed(1)} cm`], ['同位素 R₂', `${SOL.R2.toFixed(1)} cm`], ['打屏间距 Δx', `${SOL.dx.toFixed(1)} cm`]],
+    SOL.pass ? '🎯 速度匹配 v = E/B，粒子直线穿缝进入质谱仪' : (SOL.vr > 1 ? '↗ v > v₀，洛伦兹力占优，粒子向 F_B 侧偏转' : '↘ v < v₀，电场力占优，粒子向 F_E 侧偏转'),
+    `👉 当前参数代入：v₀ = ${SOL.EkV}k/${SOL.B.toFixed(2)} = <b>${(SOL.v0 / 1e4).toFixed(1)}×10⁴ m/s</b>，Δx = 2(R₂−R₁) = <b>${SOL.dx.toFixed(1)} cm</b>`
+  );
+  else if (p === 'p2') setCard(
+    `同步周期 T = <b>${SOL.T_us.toFixed(3)} μs</b> ｜ 半周期 <b>${(SOL.T_us / 2).toFixed(3)} μs</b>`,
+    `最大动能 E<sub>k,max</sub> = <b>${SOL.Ek_keV.toFixed(0)} keV</b> ｜ 加速次数 N = <b>${SOL.N}</b>`,
+    `Ek_max 仅由 B、R、q/m 决定，增大 U 只减少圈数与总时间 (${SOL.tTot_us.toFixed(2)} μs)`,
+    [['周期 T', `${SOL.T_us.toFixed(3)} μs`], ['最大动能 Ek', `${SOL.Ek_keV.toFixed(0)} keV`], ['加速次数 N', `${SOL.N} 次`], ['总耗时 t', `${SOL.tTot_us.toFixed(2)} μs`]],
+    `🔄 等时回旋中：半径按 √n 递增，狭缝电场同步翻向`,
+    `👉 当前代入：T = 2π/(q/m·B) = <b>${SOL.T_us.toFixed(3)} μs</b>，Ek_max/q = <b>${SOL.Ek_keV.toFixed(0)} kV</b>（与 U=${SOL.UkV}kV 无关）`
+  );
+  else if (p === 'p3') setCard(
+    `霍尔电压 U<sub>H</sub> = <b>${st.pol > 0 ? '+' : '−'}${SOL.Uh_mV.toFixed(2)} mV</b>`,
+    `漂移速度 v<sub>d</sub> = <b>${SOL.vd.toFixed(2)} m/s</b> ｜ 上表面：<b>${st.pol > 0 ? '+ 高电势' : '− 低电势'}</b>`,
+    `切换电子/空穴时偏转方向相同（均向上），但上下极板电势高低反转`,
+    [['霍尔电压 U_H', `${SOL.Uh_mV.toFixed(2)} mV`], ['漂移速度 v_d', `${SOL.vd.toFixed(2)} m/s`], ['上表面极性', st.pol > 0 ? '+ 正电' : '− 负电'], ['厚度 d (沿B)', `${SOL.dmm.toFixed(1)} mm`]],
+    st.pol > 0 ? '⊕ 空穴(+e)向上偏 → 上表面带正电(φ上 > φ下)' : '⊖ 电子(−e)同样向上偏 → 上表面带负电(φ上 < φ下)',
+    `👉 当前代入：U_H = BI/(ned) = <b>${SOL.Uh_mV.toFixed(2)} mV</b>（与极板高度 h 无关！）`
+  );
+  else setCard(
+    `电动势/电极电压 U = Bdv = <b>${(SOL.U * 1e3).toFixed(0)} mV</b>`,
+    `流量 Q = <b>${SOL.Q.toFixed(4)} m³/s</b> ｜ MHD 电流 <b>${(SOL.I * 1e3).toFixed(1)} mA</b>`,
+    `负载功率 P = ${(SOL.P * 1e3).toFixed(2)} mW（内阻 r=2Ω，R=2Ω 时 P_max=${(SOL.Pmax * 1e3).toFixed(2)} mW）`,
+    [['感应电压 Bdv', `${(SOL.U * 1e3).toFixed(0)} mV`], ['体积流量 Q', `${SOL.Q.toFixed(4)} m³/s`], ['MHD 电流 I', `${(SOL.I * 1e3).toFixed(1)} mA`], ['输出功率 P', `${(SOL.P * 1e3).toFixed(2)} mW`]],
+    SOL.R === 2 ? '⚡ R = r = 2Ω，MHD 发电机达到最大输出功率！' : '💧 流量计 Q=πdU/(4B) 与浓度/电性无关；MHD 上板为正极',
+    `👉 当前代入：U = Bdv = <b>${SOL.U.toFixed(3)} V</b>，Q = <b>${SOL.Q.toFixed(4)} m³/s</b>，P = <b>${(SOL.P * 1e3).toFixed(2)} mW</b>`
+  );
+  drawLiveSvg();
+}
+
+// ===== 手绘风 rough SVG 引擎（离线可用，零外部依赖）=====
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); parent?.appendChild(n); return n; };
+const wob = (x1, y1, x2, y2, s = 0) => { const mx = (x1 + x2) / 2 + Math.sin(x1 * 0.13 + y2 * 0.17 + s) * 1.1, my = (y1 + y2) / 2 + Math.cos(y1 * 0.19 + x2 * 0.11 + s) * 1.1; return `M${x1},${y1} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2},${y2}`; };
+const rL = (svg, x1, y1, x2, y2, c = '#1f3a6e', w = 1.6, dash = '') => { el('path', { d: wob(x1, y1, x2, y2, 0), fill: 'none', stroke: c, 'stroke-width': w, 'stroke-dasharray': dash, 'stroke-linecap': 'round' }, svg); el('path', { d: wob(x1, y1, x2, y2, 2.3), fill: 'none', stroke: c, 'stroke-width': w * 0.55, opacity: 0.45, 'stroke-dasharray': dash }, svg); };
+const rR = (svg, x, y, w, h, fill = 'none', c = '#1f3a6e', sw = 1.6) => { el('rect', { x, y, width: w, height: h, rx: 3, fill, stroke: c, 'stroke-width': sw }, svg); };
+const rT = (svg, x, y, txt, c = '#1f3a6e', sz = 11, anc = 'middle', fw = 700) => { const t = el('text', { x, y, fill: c, 'font-size': sz, 'text-anchor': anc, 'font-weight': fw, 'font-family': 'LXGW WenKai,KaiTi,serif' }, svg); t.textContent = txt; };
+const rA = (svg, x1, y1, x2, y2, c = '#1f3a6e', w = 1.6) => { rL(svg, x1, y1, x2, y2, c, w); const a = Math.atan2(y2 - y1, x2 - x1); el('polygon', { points: `${x2},${y2} ${(x2 - 6 * Math.cos(a - 0.5)).toFixed(1)},${(y2 - 6 * Math.sin(a - 0.5)).toFixed(1)} ${(x2 - 6 * Math.cos(a + 0.5)).toFixed(1)},${(y2 - 6 * Math.sin(a + 0.5)).toFixed(1)}`, fill: c }, svg); };
+
+function drawStaticFigs() {
+  const f1 = $('fig-1'); f1.innerHTML = '';
+  rR(f1, 24, 34, 145, 10, '#fda4af', '#e11d48'); rR(f1, 24, 118, 145, 10, '#7dd3fc', '#0284c7');
+  rL(f1, 185, 14, 185, 70, '#475569', 3.5); rL(f1, 185, 92, 185, 152, '#475569', 3.5);
+  rR(f1, 190, 14, 224, 138, 'rgba(186,230,253,.28)', '#0284c7', 1.2);
+  rA(f1, 10, 81, 188, 81, '#f59e0b', 2);
+  el('path', { d: 'M10,81 Q105,81 165,46', fill: 'none', stroke: '#0284c7', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, f1);
+  el('path', { d: 'M10,81 Q105,81 165,116', fill: 'none', stroke: '#e11d48', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, f1);
+  el('path', { d: 'M188,81 A28,28 0 0,0 188,25', fill: 'none', stroke: '#e11d48', 'stroke-width': 2 }, f1);
+  el('path', { d: 'M188,81 A35,35 0 0,0 188,11', fill: 'none', stroke: '#f59e0b', 'stroke-width': 2 }, f1);
+  rT(f1, 96, 25, '+ 极板 (E↓)', '#e11d48', 11); rT(f1, 96, 145, '− 极板 · B ⊗', '#0284c7', 11);
+  rT(f1, 135, 58, 'v>v₀', '#0284c7', 10); rT(f1, 135, 109, 'v<v₀', '#e11d48', 10);
+  rT(f1, 310, 56, 'B₂ ⊗  质谱仪', '#0369a1', 12); rT(f1, 256, 24, 'Δx = 2ΔR', '#d97706', 11);
+  rA(f1, 200, 12, 200, 26, '#d97706', 1.3);
+
+  const f2 = $('fig-2'); f2.innerHTML = '';
+  el('path', { d: 'M122,22 A62,62 0 0,0 122,146 Z', fill: 'rgba(125,211,252,.35)', stroke: '#0284c7', 'stroke-width': 1.8 }, f2);
+  el('path', { d: 'M140,22 A62,62 0 0,1 140,146 Z', fill: 'rgba(253,164,175,.35)', stroke: '#e11d48', 'stroke-width': 1.8 }, f2);
+  el('path', { d: 'M131,84 A10,10 0 0,1 131,64 A16,16 0 0,1 131,96 A24,24 0 0,1 131,48 A33,33 0 0,1 131,114 A42,42 0 0,1 131,30', fill: 'none', stroke: '#f59e0b', 'stroke-width': 2 }, f2);
+  rA(f2, 131, 30, 232, 30, '#16a34a', 2); rT(f2, 86, 88, 'D₁', '#0284c7', 14); rT(f2, 178, 88, 'D₂', '#e11d48', 14);
+  rT(f2, 131, 160, '高频交变 U（半周期 T/2 翻向）', '#d97706', 10.5);
+  rT(f2, 325, 58, 'Rₙ = √n · R₁', '#1f3a6e', 13); rT(f2, 325, 86, 'T = 2πm/(qB)', '#0284c7', 12); rT(f2, 325, 114, 'Ek = q²B²R²/(2m)', '#e11d48', 12);
+
+  const f3 = $('fig-3'); f3.innerHTML = '';
+  rR(f3, 18, 44, 112, 62, 'rgba(186,230,253,.35)', '#0284c7'); rR(f3, 18, 36, 112, 9, '#fda4af', '#e11d48'); rR(f3, 18, 105, 112, 9, '#7dd3fc', '#0284c7');
+  rA(f3, 30, 75, 102, 58, '#e11d48', 1.8); rT(f3, 74, 28, '空穴 +e：上 + 下 −', '#e11d48', 11); rT(f3, 74, 130, 'I→  B⊗', '#1f3a6e', 11);
+  rR(f3, 154, 44, 112, 62, 'rgba(186,230,253,.35)', '#0284c7'); rR(f3, 154, 36, 112, 9, '#7dd3fc', '#0284c7'); rR(f3, 154, 105, 112, 9, '#fda4af', '#e11d48');
+  rA(f3, 248, 75, 176, 58, '#0284c7', 1.8); rT(f3, 210, 28, '电子 −e：上 − 下 +', '#0284c7', 11); rT(f3, 210, 130, 'I→ (e−←)  B⊗', '#1f3a6e', 11);
+  rR(f3, 288, 38, 136, 86, 'rgba(254,243,199,.65)', '#d97706');
+  rT(f3, 356, 62, '流量计 / MHD', '#92400e', 12); rT(f3, 356, 86, 'U = Bdv', '#d97706', 13); rT(f3, 356, 108, 'Q = πdU/(4B)', '#16a34a', 11);
+}
+
+function drawLiveSvg() {
+  const s = $('live-svg'); s.innerHTML = '';
+  if (st.preset === 'p1') {
+    rR(s, 14, 26, 78, 8, '#fda4af', '#e11d48', 1.2); rR(s, 14, 92, 78, 8, '#7dd3fc', '#0284c7', 1.2);
+    rL(s, 102, 10, 102, 54, '#334155', 2.8); rL(s, 102, 72, 102, 116, '#334155', 2.8);
+    const dy = Math.max(-28, Math.min(28, -(SOL.vr - 1) * st.pol * 52));
+    el('path', { d: `M10,63 Q60,63 98,${(63 + dy).toFixed(1)}`, fill: 'none', stroke: SOL.pass ? '#16a34a' : '#e11d48', 'stroke-width': 2.2 }, s);
+    if (SOL.pass) {
+      const r1 = Math.min(20, 9 + SOL.sR1 * 4.5), r2 = r1 * 1.25;
+      el('path', { d: `M104,63 A${r1.toFixed(1)},${r1.toFixed(1)} 0 0,${st.pol > 0 ? 0 : 1} 104,${(63 - 2 * st.pol * r1).toFixed(1)}`, fill: 'none', stroke: '#e11d48', 'stroke-width': 1.8 }, s);
+      el('path', { d: `M104,63 A${r2.toFixed(1)},${r2.toFixed(1)} 0 0,${st.pol > 0 ? 0 : 1} 104,${(63 - 2 * st.pol * r2).toFixed(1)}`, fill: 'none', stroke: '#f59e0b', 'stroke-width': 1.8 }, s);
+    }
+    rT(s, 178, 48, `v/v₀=${SOL.vr.toFixed(2)}`, '#1f3a6e', 11); rT(s, 178, 72, `Δx=${SOL.dx.toFixed(1)}cm`, '#d97706', 11);
+  } else if (st.preset === 'p2') {
+    rA(s, 24, 108, 232, 108, '#475569', 1.4); rA(s, 24, 108, 24, 14, '#475569', 1.4);
+    let d = 'M24,108'; for (let i = 1; i <= SOL.N; i++) { const x = 24 + (i / SOL.N) * 195, y = 108 - (i / SOL.N) * 80; d += ` H${x.toFixed(1)} V${y.toFixed(1)}`; }
+    el('path', { d, fill: 'none', stroke: '#f59e0b', 'stroke-width': 2 }, s);
+    rT(s, 130, 18, `Ek_max=${SOL.Ek_keV.toFixed(0)} keV (${SOL.N}次)`, '#e11d48', 10.5); rT(s, 224, 123, 'n', '#475569', 10);
+  } else if (st.preset === 'p3') {
+    const tp = st.pol > 0;
+    rR(s, 42, 30, 166, 62, 'rgba(186,230,253,.35)', '#0284c7', 1.4);
+    rR(s, 42, 22, 166, 10, tp ? '#fda4af' : '#7dd3fc', tp ? '#e11d48' : '#0284c7', 1.2);
+    rR(s, 42, 91, 166, 10, tp ? '#7dd3fc' : '#fda4af', tp ? '#0284c7' : '#e11d48', 1.2);
+    rA(s, tp ? 64 : 186, 62, tp ? 186 : 64, 42, tp ? '#e11d48' : '#0284c7', 2);
+    rT(s, 125, 16, tp ? '上极板 +（高电势）' : '上极板 −（低电势）', tp ? '#e11d48' : '#0284c7', 10.5);
+    rT(s, 125, 118, `U_H = ${tp ? '+' : '−'}${SOL.Uh_mV.toFixed(2)} mV`, '#1f3a6e', 11);
+  } else {
+    rA(s, 26, 108, 232, 108, '#475569', 1.4); rA(s, 26, 108, 26, 16, '#475569', 1.4);
+    let d = ''; for (let R = 0.2; R <= 20; R += 0.6) { const P = R / ((R + 2) ** 2) * 8; const x = 26 + R * 9.8, y = 108 - P * 78; d += (R === 0.2 ? 'M' : 'L') + `${x.toFixed(1)},${y.toFixed(1)}`; }
+    el('path', { d, fill: 'none', stroke: '#f59e0b', 'stroke-width': 2 }, s);
+    const cx = 26 + SOL.R * 9.8, cy = 108 - (SOL.R / ((SOL.R + 2) ** 2) * 8) * 78;
+    el('circle', { cx, cy, r: 4.5, fill: '#e11d48', stroke: '#fff', 'stroke-width': 1.2 }, s);
+    rT(s, 134, 18, `P=${(SOL.P * 1e3).toFixed(2)}mW (R=${SOL.R}Ω)`, '#d97706', 10.5); rT(s, 224, 123, 'R/Ω', '#475569', 10);
+  }
+}
+
+// ===== 交互、视角与动画循环 =====
+let toastT = null;
+function showToast(msg) { $('toast').textContent = msg; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), 2200); }
+function syncSliders() {
+  const cfgs = SL_CFG[st.preset], vs = st.vals[st.preset];
+  cfgs.forEach(([lbl, mn, mx, step, , fmt], i) => {
+    const n = i + 1, inp = $('s-' + n);
+    $('l-' + n).innerHTML = lbl; inp.min = mn; inp.max = mx; inp.step = step; inp.value = vs[i]; $('o-' + n).textContent = fmt(vs[i]);
+  });
+}
+function syncVis() {
+  const sb = $('chk-b').checked, sl = $('chk-lbl').checked;
+  [bSel, bMs, bCyc, bHall, bFlow, bMhd].forEach(o => { o.visible = sb; });
+  selEArrows.visible = $('chk-vec').checked;
+  [lblSelTop, lblSelBot, lblMsB, lblCycL, lblCycR, lblCycAc, lblHallTop, lblHallBot, lblHallVm, lblHallD, lblFlow, lblMhd, lblMhdP].forEach(o => { o.visible = sl; });
+  lblMsDx.visible = sl && st.preset === 'p1' && SOL.pass;
+}
+function setView(v) {
+  st.view = v;
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  const tgt = st.inst === 'sel' ? [-3.5, 0, 0] : st.inst === 'ms' ? [2.4, 0, 0] : st.inst === 'flow' ? [FLOW_X, 0.2, 0] : st.inst === 'mhd' ? [MHD_X, 0.2, 0] : [0, st.preset === 'p2' ? -0.3 : 0.1, 0];
+  controls.target.set(...tgt);
+  if (v === 'front') camera.position.set(tgt[0], tgt[1] + 0.6, st.preset === 'p2' ? 14 : 15.8);
+  else if (v === 'top') camera.position.set(tgt[0], 16.5, 0.2);
+  else camera.position.set(tgt[0] + (st.preset === 'p3' ? 3.2 : 1.0), st.preset === 'p2' ? 9.4 : 4.2, st.preset === 'p2' ? 9.6 : st.preset === 'p3' ? 10.6 : 15.2);
+  controls.update();
+}
+function finishPlay() { st.playing = false; st.done = true; $('b-play').textContent = '▶ 重播'; updateMotion(st.simT, 0); }
+function startPlay() { if (st.done || st.simT >= st.totalT - 1e-4) { st.simT = 0; st.done = false; } st.playing = true; $('b-play').textContent = '⏸ 暂停'; }
+function applyInst(inst, doFlash = true, autoPlay = true) {
+  st.inst = inst; st.preset = INST_MAP[inst];
+  gSelMs.visible = st.preset === 'p1'; gCyc.visible = st.preset === 'p2'; gHall.visible = st.preset === 'p3'; gFlowMhd.visible = st.preset === 'p4';
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === st.preset));
+  document.querySelectorAll('.mcap').forEach(b => b.classList.toggle('active', b.dataset.inst === inst));
+  syncSliders(); SOL = solve(); st.totalT = st.preset === 'p2' ? 5.6 : st.preset === 'p1' ? 4.4 : 6.0;
+  st.simT = 0; st.done = false; rebuildGeometry(); updateUI(); syncVis(); setView(st.view);
+  if (autoPlay) startPlay(); else { st.playing = false; $('b-play').textContent = '▶ 发射粒子'; updateMotion(0, 0); }
+  if (doFlash) { stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 280); showToast(`已切换：${INST_NAME[inst]}`); }
+}
+
+['s-1', 's-2', 's-3', 's-4'].forEach((id, i) => $(id).addEventListener('input', e => {
+  const val = parseFloat(e.target.value); st.vals[st.preset][i] = val;
+  $('o-' + (i + 1)).textContent = SL_CFG[st.preset][i][5](val);
+  SOL = solve(); rebuildGeometry(); updateUI(); syncVis();
+  if (!st.playing) updateMotion(st.simT, 0);
+}));
+['chk-b', 'chk-vec', 'chk-lbl'].forEach(id => $(id).addEventListener('change', () => { syncVis(); updateMotion(st.simT, 0); }));
+$('b-play').addEventListener('click', () => st.playing ? (st.playing = false, $('b-play').textContent = '▶ 继续') : startPlay());
+$('b-reset').addEventListener('click', () => { st.playing = false; st.simT = 0; st.done = false; $('b-play').textContent = '▶ 发射粒子'; updateMotion(0, 0); });
+$('b-pol').addEventListener('click', () => { st.pol = -st.pol; SOL = solve(); rebuildGeometry(); updateUI(); syncVis(); st.simT = 0; st.done = false; startPlay(); showToast(st.preset === 'p3' ? (st.pol > 0 ? '空穴 +e：上表面变为 + 高电势！' : '电子 −e：仍向上偏，上表面反转为 − 低电势！') : (st.pol > 0 ? '已切换：+q 正离子' : '已切换：−q 负离子')); });
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyInst({ p1: 'sel', p2: 'cyc', p3: 'hall', p4: 'flow' }[b.dataset.preset], true, true)));
+document.querySelectorAll('.mcap').forEach(b => b.addEventListener('click', () => { applyInst(b.dataset.inst, true, true); window.NB_GO_PAGE?.(window.NB_STAGE_SYNC[INST_MAP[b.dataset.inst]]); }));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyInst({ p1: 'sel', p2: 'cyc', p3: 'hall', p4: 'flow' }[b.dataset.preset], true, true)));
+
+let prevT = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - prevT) / 1000); prevT = now;
+  if (st.playing) { st.simT += dt; if (st.simT >= st.totalT) { st.simT = st.totalT; finishPlay(); } else updateMotion(st.simT, dt); }
+  controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera);
+}
+
+drawStaticFigs();
+applyInst('sel', false, true);
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

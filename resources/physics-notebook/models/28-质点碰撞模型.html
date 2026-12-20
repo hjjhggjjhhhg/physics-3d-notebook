@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>质点碰撞模型 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cce6fa}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.28;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.94);color:#1e293b;border:1.5px solid #94a3b8}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 175px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:19.5px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.2px;opacity:.85;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.4px;line-height:1.55;min-width:255px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.84;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.97);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:8px 16px;
+  font-size:14.8px;font-weight:700;box-shadow:0 12px 30px rgba(0,0,0,.28);transition:.25s;text-align:center;max-width:84%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12px;font-weight:400;color:#475569;margin-top:2px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.85);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.6px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.sl{display:grid;grid-template-columns:72px 1fr 56px;align-items:center;gap:5px;font-size:12px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.4px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.tog{display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:3px 9px;border-radius:8px;
+  background:rgba(255,255,255,.12);user-select:none;color:#fde68a;margin-left:auto}
+.tog input{accent-color:#f59e0b;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:15.8px;line-height:1.7}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:26px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.8px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:18px}
+.main section{margin-bottom:22px}
+h2{font-size:20px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 6px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.formula{margin:7px 0 7px 4px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.72);font-size:15.5px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.16)}
+.formula .row{margin:2px 0}
+.tip{margin:7px 0;padding:6px 10px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:14px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+.note-aside{margin:5px 0 8px;padding:5px 10px;font-size:13.8px;color:var(--red);display:block;border-left:3px solid var(--red);background:rgba(255,240,245,.78)}
+svg.fig{display:block;width:100%;max-width:450px;height:auto;margin:5px 0 3px}
+.cap{font-size:12px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.2px var(--hand);color:var(--ink);background:rgba(255,255,255,.88);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f;margin-top:2px}
+.check{list-style:none;margin:6px 0}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.4px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.52)}
+.ev-log{margin:6px 0;padding:6px 10px;background:rgba(255,255,255,.72);border:1.5px solid #94a3b8;border-radius:8px;font:12.6px/1.6 ui-monospace,Menlo,monospace;color:#1e293b}
+
+/* 便利贴 */
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:16px 12px 10px;transform:rotate(0.8deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.5px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:86px;height:18px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.2px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.4px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.2px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:14px;background:#d8f5e1;transform:rotate(-1deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+.sticky2 .evs{margin-top:4px;font:11.6px/1.45 ui-monospace,Menlo,monospace;color:#1e3a5f}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '碰撞分类与三原则', sections: ['s1'] },
+  { title: '弹性 vs 非弹性',   sections: ['s2'], foldTables: true },
+  { title: '含右墙多次碰撞',   sections: ['s3'] },
+  { title: '例题与易错清单',   sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">质点碰撞模型<small>选择性必修第一册 · 动量守恒定律</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>球₁ m₁（橙）</span>
+          <span><i style="background:var(--c2)"></i>球₂ m₂（蓝）</span>
+          <span><i style="background:var(--c4)"></i>弹性墙 x=6.5m</span>
+          <span><i style="background:var(--c3)"></i>速度矢量 v</span>
+        </div>
+        <div class="readout">
+          时刻 t = <b id="r-t">0.00</b> s　已碰撞 <b id="r-cnt">0</b> 次（总 <b id="r-tot">1</b> 次）<br>
+          v₁ = <b id="r-v1">6.00</b> m/s　v₂ = <b id="r-v2">0.00</b> m/s<br>
+          p = <b id="r-p">12.00</b> kg·m/s　E<sub>k</sub> = <b id="r-ek">36.00</b> J<br>
+          状态：<b id="r-st">接近中，准备第一次碰撞</b><br>
+          <span class="muted" id="r-info">冰面无摩擦 · 精确事件驱动求解，零穿球！</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip" id="b-view">🎥 正视</button>
+      <label class="chip"><input type="checkbox" id="c-labels" checked> 显示标签</label>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 弹性等质交换</button>
+        <button class="pbtn" data-preset="p2">② 弹性轻碰重反弹</button>
+        <button class="pbtn" data-preset="p3">③ 完全非弹性粘合</button>
+        <button class="pbtn" data-preset="p4">④ 右墙多次碰撞</button>
+        <label class="tog"><input type="checkbox" id="s-wall"> 右弹性墙 x=6.5m</label>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">质量 <b>m₁</b></span>
+          <input type="range" id="s-m1" min="0.5" max="6" step="0.5" value="2" style="--c:#ff7a1a"><output id="o-m1">2.0 kg</output></label>
+        <label class="sl"><span class="nm">质量 <b>m₂</b></span>
+          <input type="range" id="s-m2" min="0.5" max="6" step="0.5" value="2" style="--c:#1e88e5"><output id="o-m2">2.0 kg</output></label>
+        <label class="sl"><span class="nm">初速 <b>v₁₀</b></span>
+          <input type="range" id="s-v10" min="2" max="10" step="0.5" value="6" style="--c:#16a34a"><output id="o-v10">6.0 m/s</output></label>
+        <label class="sl"><span class="nm">恢复系数 <b>e</b></span>
+          <input type="range" id="s-e" min="0" max="1" step="0.05" value="1" style="--c:#e11d48"><output id="o-e">1.00</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>质点碰撞模型<span>选择性必修第一册 · 动量守恒 · 碰撞三大类</span></h1>
+        <div class="date">No. 28<br>选择性必修一</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>碰撞通式与「合法碰撞三原则」</h2>
+            <p>光滑轨道上两球对心正碰（v₂₀=0），只需<b>动量守恒 + 恢复系数 e</b> 即可通解所有碰撞：</p>
+            <div class="formula key">
+              <div class="row">m₁v₁ + m₂v₂ = m₁v₁′ + m₂v₂′　　e = (v₂′ − v₁′) / (v₁ − v₂)</div>
+              <div class="row">ΔE<sub>k</sub> = ½ · m₁m₂/(m₁+m₂) · (1 − e²) · (v₁ − v₂)²</div>
+            </div>
+            <ul class="pen">
+              <li><b>① 动量守恒</b>：碰撞瞬间内力 ≫ 外力，两球系统总动量严格保持 p<sub>前</sub> = p<sub>后</sub>。</li>
+              <li><b>② 动能不增</b>：E<sub>k后</sub> ≤ E<sub>k前</sub>（ΔE<sub>k</sub> ≥ 0），e=1 时零损失，e=0 时损失最大！</li>
+              <li><b>③ 位置不穿</b>：后球速度不可能大于前球，即 <span class="circ">v₁′ ≤ v₂′</span>（否则穿透）。</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 155"></svg>
+            <p class="cap">图1　对心正碰前后速度与动量守恒示意图（球半径按 m<sup>1/3</sup> 缩放，绝不穿球）</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+            <button class="demo" data-preset="p1">▶ 演示：弹性等质量速度交换</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>三大碰撞类型与质量比结论对照表</h2>
+            <table class="cmp">
+              <tr><th>碰撞类型 / 恢复系数</th><th>碰后速度规律（v₂₀=0）</th><th>动能损失 ΔE<sub>k</sub></th></tr>
+              <tr><td><b>完全弹性</b>（e = 1）</td><td>v₁′ = (m₁−m₂)v₁₀/(m₁+m₂)<br>v₂′ = 2m₁v₁₀/(m₁+m₂)</td><td><span class="hl">ΔE<sub>k</sub> = 0</span>（机械能守恒）</td></tr>
+              <tr><td><b>一般非弹性</b>（0 &lt; e &lt; 1）</td><td>分离速度 = e × 接近速度</td><td>0 &lt; ΔE<sub>k</sub> &lt; ΔE<sub>k,max</sub></td></tr>
+              <tr><td><b>完全非弹性</b>（e = 0）</td><td>共速粘合 v<sub>共</sub> = m₁v₁₀/(m₁+m₂)</td><td>损失<b>最大</b> = ½μ<sub>约</sub>v₁₀²</td></tr>
+            </table>
+            <ul class="pen">
+              <li><b>e=1 三大推论</b>：m₁=m₂ ⇒ <b>速度交换</b>(0, v₁₀)；m₁&lt;m₂ ⇒ <b>轻碰重反弹</b>(v₁′&lt;0)；m₁&gt;m₂ ⇒ <b>同向齐行</b>(0&lt;v₁′&lt;v₂′)。</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 148"></svg>
+            <p class="cap">图2　弹性反弹（v₁′&lt;0）与完全非弹性粘合共速（e=0）对比</p>
+            <button class="demo" data-preset="p2">▶ 演示：弹性轻碰重反弹</button>
+            <button class="demo" data-preset="p3">▶ 演示：完全非弹性共速粘合</button>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>含右弹性墙（x = 6.5 m）多次碰撞</h2>
+            <p>打开右弹性墙后，球₂ 撞墙时<b>仅自身速度等大反向</b>（v₂ → −v₂，墙质量 ∞），系统动量不再守恒，但每次球-球碰撞仍严格守恒！</p>
+            <div class="note-aside">⚠️ 高考经典临界：预设 ④ 中 m₁=1, m₂=3, v₁₀=6, e=1 ⇒ 首碰后 v₁′=−3、v₂′=+3，球₂ 撞墙反弹后 v₂″=−3 = v₁′（<b>m₂=3m₁ 恰好追不上！</b>）。拖滑块将 m₁ 调到 2 kg（或 m₂ 调到 2 kg），立即触发第 3 次二次追撞！</div>
+            <svg class="fig" id="fig-3" viewBox="0 0 440 152"></svg>
+            <p class="cap">图3　右墙反弹与二次追撞判据：仅当 |v₂′| &gt; |v₁′|（即 m₂ &lt; 3m₁）才会追撞</p>
+            <div class="ev-log" id="ev-list">事件时间戳加载中…</div>
+            <button class="demo" data-preset="p4">▶ 演示：含右弹性墙多次碰撞</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>口算例题与考场避坑清单</h2>
+            <div class="ex">
+              <p class="q">例 1：光滑冰面上 m₁=1 kg 以 v₁₀=8 m/s 弹性正碰静止的 m₂=3 kg，求碰后速度。</p>
+              <p class="ans"><b>解：</b>v₁′ = (1−3)/(1+3)×8 = <b>−4 m/s</b>（反弹）；v₂′ = 2×1/(1+3)×8 = <b>+4 m/s</b>。验算：p前=8，p后=−4+12=8；Ek前=32 J，Ek后=8+24=32 J ✓</p>
+            </div>
+            <div class="ex">
+              <p class="q">例 2：m₁=2 kg 以 v₁₀=6 m/s 完全非弹性碰撞静止的 m₂=4 kg，求共速与损失动能。</p>
+              <p class="ans"><b>解：</b>v<sub>共</sub> = (2×6)/(2+4) = <b>2 m/s</b>；ΔE<sub>k</sub> = ½×2×6² − ½×6×2² = 36 − 12 = <b>24 J</b>（或直接 ½×(2×4/6)×6² = 24 J）。</p>
+            </div>
+            <ul class="check">
+              <li>只列动量守恒就判断碰撞是否可能：<em>必须同时验算<b>动能不增</b>与<b>不穿透 v₁′≤v₂′</b>！</em></li>
+              <li>把 m₁=m₂ 速度交换套用到非弹性碰撞：<em>仅 <b>e=1</b> 的完全弹性正碰才严格交换速度！</em></li>
+              <li>撞墙后仍套用两球总动量守恒：<em>墙对球有冲量，<b>撞墙瞬间系统总动量改变</b>，仅动能守恒（弹性墙）。</em></li>
+              <li>忽略反弹速度的负号：<em>一维正碰必须先规定正方向，<b>v₁′&lt;0 负号丢了必算错</b>！</em></li>
+            </ul>
+            <p class="redpen">📌 考场口诀：一守动量二看能，三判速度防穿球；等质弹性换速度，轻重临界记 1 比 3！</p>
+          </section>
+        </div>
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 守恒条与实时 v–t 图</h3>
+            <div class="kv">
+              <span>当前动量 p</span><b id="st-p">12.00 kg·m/s</b>
+              <span>当前动能 E<sub>k</sub></span><b id="st-ek">36.00 J</b>
+              <span>累计损能 ΔE<sub>k</sub></span><b id="st-dek">0.00 J</b>
+              <span>碰撞次数</span><b id="st-cnt">0 / 1</b>
+            </div>
+            <div class="status" id="st-msg">✅ 三原则通过：p守恒 · ΔEk≥0 · 无穿透</div>
+            <svg id="live-svg" viewBox="0 0 210 152"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 碰撞事件时间戳</h3>
+            <div class="evs" id="st-evs">等待计算事件…</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const WALL_X = 6.5, X1_0 = -2.0, X2_0 = 1.2;
+const ballR = m => 0.42 * Math.cbrt(m);
+const P = { m1: 2, m2: 2, v10: 6, e: 1, wall: false };
+let simT = 0, playing = false, lastEvShown = -1, toastTimer = null;
+let viewMode = 0; // 0: 正视, 1: 斜视, 2: 俯视
+let sim = { segments: [], events: [], tEnd: 2.6, p0: 12, ek0: 36, principles: { pOk: true, eOk: true, xOk: true } };
+
+/* ================= Three.js 舞台初始化 ================= */
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdcf0fc);
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'sky', centerX: 0.5, wallZ: -4.2, floorY: -0.3, width: 58, height: 12.2,
+  boardW: 16.0, boardH: 7.2, boardY: 4.1, boardStyle: 'track',
+  label: 'PHYSICS LAB · 动量守恒碰撞轨道', addFloor: false, longTrack: true
+});
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+camera.position.set(0.6, 3.8, 16.2);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0.6, 0.9, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.05));
+const dl = new THREE.DirectionalLight(0xffffff, 0.85);
+dl.position.set(10, 16, 12);
+scene.add(dl);
+
+// 实验室底面 + 冰面轨道（顶面严格位于 y = 0）
+const labFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(76, 30),
+  new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.92 })
+);
+labFloor.rotation.x = -Math.PI / 2;
+labFloor.position.set(0.5, -0.305, 0);
+scene.add(labFloor);
+window.NB_ASSETS?.applyTex(THREE, labFloor, 'TEX-LAB-FLOOR', { repeat: [16, 6], tint: '#f3f6fa', roughness: 0.9 });
+
+const track = new THREE.Mesh(
+  new THREE.BoxGeometry(24, 0.3, 3.6),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.08 })
+);
+track.position.set(0.5, -0.15, 0);
+scene.add(track);
+window.NB_ASSETS?.applyTex(THREE, track, 'TEX-ICE-SMOOTH', { repeat: [8, 1], tint: '#eaf6ff', roughness: 0.22, metalness: 0.08 });
+
+// 导轨边框与标尺刻度
+const railMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.45, metalness: 0.35 });
+[-1.88, 1.88].forEach(z => {
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(24, 0.22, 0.16), railMat);
+  rail.position.set(0.5, 0.11, z);
+  scene.add(rail);
+});
+const tickMat = new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.45 });
+for (let x = -8; x <= 6; x += 2) {
+  const t = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 3.2), tickMat);
+  t.rotation.x = -Math.PI / 2;
+  t.position.set(x, 0.005, 0);
+  scene.add(t);
+  const el = document.createElement('div');
+  el.className = 'plabel p-dim';
+  el.style.fontSize = '10.5px';
+  el.style.padding = '1px 4px';
+  el.textContent = `${x}m`;
+  const lbl = new CSS2DObject(el);
+  lbl.position.set(x, 0.08, 1.98);
+  scene.add(lbl);
+}
+const wallLine = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.08, 3.45),
+  new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.72 })
+);
+wallLine.rotation.x = -Math.PI / 2;
+wallLine.position.set(WALL_X, 0.007, 0);
+scene.add(wallLine);
+
+// 右侧弹性砖墙（内撞面严格位于 x = WALL_X = 6.5）
+const wallGroup = new THREE.Group();
+const bumper = new THREE.Mesh(
+  new THREE.BoxGeometry(0.08, 2.4, 3.4),
+  new THREE.MeshStandardMaterial({ color: 0xdce8f5, roughness: 0.35, metalness: 0.55 })
+);
+bumper.position.set(WALL_X + 0.04, 1.2, 0);
+window.NB_ASSETS?.applyTex(THREE, bumper, 'TEX-METAL-BRUSH', { repeat: [1, 2], tint: '#e2eef8', roughness: 0.35, metalness: 0.5 });
+const brickWall = new THREE.Mesh(
+  new THREE.BoxGeometry(0.84, 2.8, 3.6),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 })
+);
+brickWall.position.set(WALL_X + 0.50, 1.4, 0);
+window.NB_ASSETS?.applyTex(THREE, brickWall, 'TEX-BRICK-WALL', { repeat: [1.5, 2], tint: '#f3d5c8', roughness: 0.88 });
+const wallLblEl = document.createElement('div');
+wallLblEl.className = 'plabel p-red';
+wallLblEl.textContent = '弹性墙 x=6.5m';
+const wallLbl = new CSS2DObject(wallLblEl);
+wallLbl.position.set(WALL_X + 0.45, 3.22, 0);
+wallGroup.add(bumper, brickWall, wallLbl);
+scene.add(wallGroup);
+
+// 接触阴影圆片
+const shadowGeo = new THREE.CircleGeometry(1, 24);
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.20, depthWrite: false });
+const sh1 = new THREE.Mesh(shadowGeo, shadowMat), sh2 = new THREE.Mesh(shadowGeo, shadowMat);
+sh1.rotation.x = sh2.rotation.x = -Math.PI / 2;
+sh1.position.y = sh2.position.y = 0.002;
+scene.add(sh1, sh2);
+
+// 两颗可按质量立方根缩放的 ball-mech 表情球（Group 不缩放，确保 billboard pushR=R+0.02 精确贴合球面）
+const g1 = new THREE.Group(), g2 = new THREE.Group();
+scene.add(g1, g2);
+const bState = { m1: -1, m2: -1, mesh1: null, mesh2: null, face1: null, face2: null, R1: 0.5, R2: 0.5 };
+
+function rebuildBall(idx, mass) {
+  const is1 = idx === 1;
+  const grp = is1 ? g1 : g2;
+  const oldMesh = is1 ? bState.mesh1 : bState.mesh2;
+  const oldFace = is1 ? bState.face1 : bState.face2;
+  if (oldMesh) { grp.remove(oldMesh); oldMesh.geometry.dispose(); oldMesh.material.dispose(); }
+  if (oldFace) { grp.remove(oldFace.mesh); oldFace.mesh.material.dispose(); }
+  const R = ballR(mass);
+  const mat = new THREE.MeshStandardMaterial({ color: is1 ? 0xffa85c : 0x6ebeff, roughness: 0.32, metalness: 0.16 });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 24), mat);
+  window.NB_ASSETS?.applyTex(THREE, mesh, 'TEX-METAL-BRUSH', {
+    repeat: [2, 1], tint: is1 ? '#ffb26b' : '#78c6ff', roughness: 0.34, metalness: 0.14
+  });
+  grp.add(mesh);
+  const face = window.NB_SPRITES?.attachFace(THREE, grp, 'ball-mech', 'idle', {
+    billboard: true, size: R * 1.42, offset: [0, 0, R + 0.02]
+  });
+  if (is1) { bState.m1 = mass; bState.mesh1 = mesh; bState.face1 = face; bState.R1 = R; }
+  else { bState.m2 = mass; bState.mesh2 = mesh; bState.face2 = face; bState.R2 = R; }
+}
+
+// 悬于球顶的速度箭头（避免穿球/挡脸）与标签
+const arrV1 = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, 0xff7a1a, 0.34, 0.22);
+const arrV2 = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, 0x1e88e5, 0.34, 0.22);
+scene.add(arrV1, arrV2);
+
+const mkLbl = cls => {
+  const el = document.createElement('div');
+  el.className = `plabel ${cls}`;
+  const o = new CSS2DObject(el);
+  scene.add(o);
+  return { obj: o, el };
+};
+const lbl1 = mkLbl('p-gold');
+const lbl2 = mkLbl('p-aux');
+const fxHit = window.NB_SPRITES?.makeBadge(CSS2DObject, 'fx-badge', '碰撞！', { mood: 'hit' });
+if (fxHit) { fxHit.visible = false; scene.add(fxHit); }
+
+/* ================= 精确事件驱动碰撞求解器 ================= */
+function solveCollisions() {
+  const { m1, m2, v10, e, wall } = P;
+  const R1 = ballR(m1), R2 = ballR(m2);
+  let t = 0, x1 = X1_0, x2 = X2_0, v1 = v10, v2 = 0;
+  const segments = [], events = [];
+  const tLimit = 6.0, EPS = 1e-9;
+
+  for (let iter = 0; iter < 24 && t < tLimit - EPS; iter++) {
+    let dtBall = Infinity, dtWall = Infinity;
+    if (v1 - v2 > EPS) dtBall = Math.max(0, ((x2 - x1) - (R1 + R2)) / (v1 - v2));
+    if (wall && v2 > EPS) dtWall = Math.max(0, ((WALL_X - R2) - x2) / v2);
+    const dtNext = Math.min(dtBall, dtWall);
+    if (!isFinite(dtNext) || t + dtNext > tLimit) {
+      segments.push({ t0: t, t1: tLimit, x10: x1, x20: x2, v1, v2 });
+      break;
+    }
+    const tNext = t + dtNext;
+    segments.push({ t0: t, t1: tNext, x10: x1, x20: x2, v1, v2 });
+    x1 += v1 * dtNext;
+    x2 += v2 * dtNext;
+    t = tNext;
+
+    if (dtBall <= dtWall + 1e-8) {
+      // 球-球对心碰撞：严格恢复系数通解
+      const v1b = v1, v2b = v2;
+      const pB = m1 * v1b + m2 * v2b;
+      const ekB = 0.5 * (m1 * v1b * v1b + m2 * v2b * v2b);
+      const v1a = (m1 * v1b + m2 * v2b - m2 * e * (v1b - v2b)) / (m1 + m2);
+      const v2a = (m1 * v1b + m2 * v2b + m1 * e * (v1b - v2b)) / (m1 + m2);
+      const pA = m1 * v1a + m2 * v2a;
+      const ekA = 0.5 * (m1 * v1a * v1a + m2 * v2a * v2a);
+      if (x2 - x1 < R1 + R2) x2 = x1 + R1 + R2;
+      events.push({
+        idx: events.length + 1, t, type: 'ball', x: x1 + R1,
+        v1b, v2b, v1a, v2a, pDiff: Math.abs(pA - pB), dEk: ekB - ekA,
+        nonPen: v1a <= v2a + 1e-8
+      });
+      v1 = v1a; v2 = v2a;
+    } else {
+      // 球₂ 撞右弹性墙（墙质量 ∞，v₂ 等大反向）
+      const v2b = v2;
+      x2 = WALL_X - R2;
+      const v2a = -v2b;
+      events.push({ idx: events.length + 1, t, type: 'wall', x: WALL_X, v1b: v1, v2b, v1a: v1, v2a, pDiff: 0, dEk: 0, nonPen: true });
+      v2 = v2a;
+    }
+  }
+  if (!segments.length || segments[segments.length - 1].t1 < tLimit - EPS) {
+    segments.push({ t0: t, t1: tLimit, x10: x1, x20: x2, v1, v2 });
+  }
+
+  // 计算合理播放终点 tEnd：保证所有事件播完并有足够展示余量，但不跑飞出轨道
+  const lastEvT = events.length ? events[events.length - 1].t : 0;
+  let tEnd = Math.min(5.2, Math.max(2.3, lastEvT + 1.25));
+  for (let tt = Math.max(1.8, lastEvT + 0.75); tt < tEnd; tt += 0.05) {
+    const st = sampleStateFrom(segments, tt);
+    if (st.x1 < -10.2 || st.x2 > 10.6) { tEnd = tt; break; }
+  }
+  const ballEvs = events.filter(ev => ev.type === 'ball');
+  const principles = {
+    pOk: ballEvs.every(ev => ev.pDiff < 1e-7),
+    eOk: ballEvs.every(ev => ev.dEk >= -1e-7),
+    xOk: ballEvs.every(ev => ev.nonPen)
+  };
+  sim = { segments, events, tEnd, p0: m1 * v10, ek0: 0.5 * m1 * v10 * v10, principles };
+}
+
+function sampleStateFrom(segments, t) {
+  let seg = segments[segments.length - 1];
+  for (let i = 0; i < segments.length; i++) {
+    if (t <= segments[i].t1 + 1e-12) { seg = segments[i]; break; }
+  }
+  const dt = Math.max(0, Math.min(t, seg.t1) - seg.t0);
+  return { x1: seg.x10 + seg.v1 * dt, x2: seg.x20 + seg.v2 * dt, v1: seg.v1, v2: seg.v2 };
+}
+
+/* ================= 教学示意图（rough.js 动态导入 + 纯 SVG 降级） ================= */
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (p, tag, attrs, txt) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (txt !== undefined) e.textContent = txt;
+  p.appendChild(e);
+  return e;
+};
+let roughLib = null;
+
+function drawFigures() {
+  const f1 = $('fig-1'), f2 = $('fig-2'), f3 = $('fig-3');
+  [f1, f2, f3].forEach(s => { s.innerHTML = ''; });
+  const rc = s => roughLib ? roughLib.svg(s) : null;
+  const line = (s, x1, y1, x2, y2, stroke, sw = 2, dash = '') => {
+    const r = rc(s);
+    if (r) {
+      const node = r.line(x1, y1, x2, y2, { stroke, strokeWidth: sw, roughness: 0.9, strokeLineDash: dash ? dash.split(' ').map(Number) : undefined });
+      s.appendChild(node);
+    } else svgEl(s, 'line', { x1, y1, x2, y2, stroke, 'stroke-width': sw, 'stroke-dasharray': dash });
+  };
+  const circ = (s, cx, cy, d, fill, stroke = '#1f3a6e') => {
+    const r = rc(s);
+    if (r) s.appendChild(r.circle(cx, cy, d, { fill, fillStyle: 'hachure', hachureGap: 5, stroke, strokeWidth: 2, roughness: 0.8 }));
+    else svgEl(s, 'circle', { cx, cy, r: d / 2, fill, stroke, 'stroke-width': 2 });
+  };
+
+  // 图1：正碰前后速度与守恒
+  line(f1, 20, 62, 420, 62, '#64748b', 2);
+  line(f1, 20, 134, 420, 134, '#64748b', 2);
+  circ(f1, 95, 42, 34, '#ff9a3c'); circ(f1, 235, 38, 44, '#60a5fa');
+  line(f1, 118, 42, 185, 42, '#ff7a1a', 2.8);
+  svgEl(f1, 'polygon', { points: '190,42 178,36 178,48', fill: '#ff7a1a' });
+  svgEl(f1, 'text', { x: 132, y: 31, fill: '#ea580c', 'font-size': 12.5, 'font-weight': 700 }, 'v₁₀');
+  svgEl(f1, 'text', { x: 25, y: 24, fill: '#334155', 'font-size': 12, 'font-weight': 700 }, '碰前：v₂₀=0');
+  circ(f1, 178, 114, 34, '#ff9a3c'); circ(f1, 224, 110, 44, '#60a5fa');
+  line(f1, 250, 110, 340, 110, '#1e88e5', 2.8);
+  svgEl(f1, 'polygon', { points: '346,110 334,104 334,116', fill: '#1e88e5' });
+  svgEl(f1, 'text', { x: 25, y: 96, fill: '#d6336c', 'font-size': 12, 'font-weight': 700 }, '碰后：p前=p后 · Ek后≤Ek前 · v₁′≤v₂′');
+  svgEl(f1, 'text', { x: 280, y: 98, fill: '#1e88e5', 'font-size': 12.5, 'font-weight': 700 }, 'v₂′');
+
+  // 图2：弹性反弹 vs 完全非弹性粘合
+  line(f2, 20, 62, 420, 62, '#64748b', 1.8);
+  line(f2, 20, 130, 420, 130, '#64748b', 1.8);
+  circ(f2, 115, 44, 28, '#ff9a3c'); circ(f2, 235, 38, 44, '#60a5fa');
+  line(f2, 95, 44, 48, 44, '#ff7a1a', 2.5);
+  svgEl(f2, 'polygon', { points: '42,44 54,38 54,50', fill: '#ff7a1a' });
+  line(f2, 260, 38, 325, 38, '#1e88e5', 2.5);
+  svgEl(f2, 'polygon', { points: '331,38 319,32 319,44', fill: '#1e88e5' });
+  svgEl(f2, 'text', { x: 22, y: 20, fill: '#d6336c', 'font-size': 12, 'font-weight': 700 }, 'e=1 轻碰重反弹：v₁′<0, ΔEk=0');
+  circ(f2, 165, 110, 34, '#ff9a3c'); circ(f2, 205, 106, 44, '#60a5fa');
+  line(f2, 232, 108, 315, 108, '#9333ea', 2.8);
+  svgEl(f2, 'polygon', { points: '321,108 309,102 309,114', fill: '#9333ea' });
+  svgEl(f2, 'text', { x: 22, y: 88, fill: '#9333ea', 'font-size': 12, 'font-weight': 700 }, 'e=0 完全非弹性：粘合共速 v共，ΔEk 最大');
+
+  // 图3：右墙反弹追撞 v-t 示意
+  line(f3, 42, 78, 412, 78, '#334155', 1.6, '4 3');
+  line(f3, 42, 16, 42, 140, '#334155', 1.8);
+  line(f3, 42, 28, 128, 28, '#ff7a1a', 2.4);
+  line(f3, 128, 28, 128, 104, '#ff7a1a', 1.6, '3 2');
+  line(f3, 128, 104, 295, 104, '#ff7a1a', 2.4);
+  line(f3, 42, 78, 128, 78, '#1e88e5', 2.4);
+  line(f3, 128, 78, 128, 42, '#1e88e5', 1.6, '3 2');
+  line(f3, 128, 42, 228, 42, '#1e88e5', 2.4);
+  line(f3, 228, 42, 228, 122, '#e11d48', 2.2, '4 2');
+  line(f3, 228, 122, 295, 122, '#1e88e5', 2.4);
+  line(f3, 295, 104, 295, 130, '#9333ea', 1.5, '2 2');
+  svgEl(f3, 'text', { x: 18, y: 82, fill: '#334155', 'font-size': 11 }, '0');
+  svgEl(f3, 'text', { x: 46, y: 24, fill: '#ea580c', 'font-size': 11 }, 'v₁₀');
+  svgEl(f3, 'text', { x: 136, y: 36, fill: '#1e88e5', 'font-size': 11 }, 'v₂′');
+  svgEl(f3, 'text', { x: 234, y: 136, fill: '#e11d48', 'font-size': 11, 'font-weight': 700 }, '撞墙 v₂″=−v₂′');
+  svgEl(f3, 'text', { x: 300, y: 108, fill: '#9333ea', 'font-size': 11, 'font-weight': 700 }, '|v₂′|>|v₁′| 追撞!');
+}
+
+/* ================= 实时便利贴 SVG（动量/动能条 + 实时 v-t 图） ================= */
+function drawLiveSVG(curState) {
+  const svg = $('live-svg');
+  svg.innerHTML = '';
+  const pCur = P.m1 * curState.v1 + P.m2 * curState.v2;
+  const ekCur = 0.5 * (P.m1 * curState.v1 * curState.v1 + P.m2 * curState.v2 * curState.v2);
+  const dEk = Math.max(0, sim.ek0 - ekCur);
+  const pMax = Math.max(1, Math.abs(sim.p0) * 1.15);
+  const ekMax = Math.max(1, sim.ek0 * 1.05);
+
+  // 上半部：动量与动能对比条
+  svgEl(svg, 'text', { x: 4, y: 13, fill: '#334155', 'font-size': 9.8, 'font-weight': 700 }, '动量 p (基准/当前)');
+  svgEl(svg, 'rect', { x: 4, y: 17, width: 198, height: 9, rx: 4, fill: 'rgba(15,23,42,.12)' });
+  svgEl(svg, 'rect', { x: 4, y: 17, width: (Math.abs(sim.p0) / pMax) * 198, height: 4, rx: 2, fill: '#94a3b8' });
+  svgEl(svg, 'rect', { x: 4, y: 22, width: (Math.max(0, Math.abs(pCur)) / pMax) * 198, height: 4, rx: 2, fill: pCur >= -1e-6 ? '#1e88e5' : '#e11d48' });
+
+  svgEl(svg, 'text', { x: 4, y: 40, fill: '#334155', 'font-size': 9.8, 'font-weight': 700 }, `动能 Ek (当前 ${ekCur.toFixed(1)}J / 损 ${dEk.toFixed(1)}J)`);
+  svgEl(svg, 'rect', { x: 4, y: 44, width: 198, height: 10, rx: 4, fill: 'rgba(15,23,42,.12)' });
+  const wEk = (ekCur / ekMax) * 198;
+  const wLoss = (dEk / ekMax) * 198;
+  svgEl(svg, 'rect', { x: 4, y: 44, width: wEk, height: 10, rx: 4, fill: '#16a34a' });
+  if (wLoss > 0.5) svgEl(svg, 'rect', { x: 4 + wEk, y: 44, width: Math.min(198 - wEk, wLoss), height: 10, rx: 2, fill: '#f43f5e', opacity: 0.78 });
+
+  // 下半部：实时 v-t 阶梯曲线
+  const top = 66, bot = 140, left = 24, right = 200;
+  let maxV = Math.max(P.v10, 4);
+  sim.segments.forEach(s => { maxV = Math.max(maxV, Math.abs(s.v1), Math.abs(s.v2)); });
+  maxV *= 1.12;
+  const px = t => left + (Math.min(t, sim.tEnd) / sim.tEnd) * (right - left);
+  const py = v => (top + bot) * 0.5 - (v / maxV) * ((bot - top) * 0.46);
+  svgEl(svg, 'rect', { x: left, y: top, width: right - left, height: bot - top, rx: 3, fill: 'rgba(255,255,255,.55)', stroke: '#cbd5e1' });
+  svgEl(svg, 'line', { x1: left, y1: py(0), x2: right, y2: py(0), stroke: '#64748b', 'stroke-width': 1, 'stroke-dasharray': '3 2' });
+  svgEl(svg, 'text', { x: 2, y: top + 9, fill: '#475569', 'font-size': 8.8 }, `+${maxV.toFixed(0)}`);
+  svgEl(svg, 'text', { x: 8, y: py(0) + 3, fill: '#475569', 'font-size': 8.8 }, '0');
+  svgEl(svg, 'text', { x: 2, y: bot - 2, fill: '#475569', 'font-size': 8.8 }, `-${maxV.toFixed(0)}`);
+
+  let d1 = '', d2 = '';
+  sim.segments.forEach((s, i) => {
+    if (s.t0 > sim.tEnd) return;
+    const tEndSeg = Math.min(s.t1, sim.tEnd);
+    d1 += `${i === 0 ? 'M' : 'L'}${px(s.t0).toFixed(1)},${py(s.v1).toFixed(1)} L${px(tEndSeg).toFixed(1)},${py(s.v1).toFixed(1)} `;
+    d2 += `${i === 0 ? 'M' : 'L'}${px(s.t0).toFixed(1)},${py(s.v2).toFixed(1)} L${px(tEndSeg).toFixed(1)},${py(s.v2).toFixed(1)} `;
+  });
+  svgEl(svg, 'path', { d: d1, fill: 'none', stroke: '#ff7a1a', 'stroke-width': 2 });
+  svgEl(svg, 'path', { d: d2, fill: 'none', stroke: '#1e88e5', 'stroke-width': 2 });
+  sim.events.forEach(ev => {
+    if (ev.t <= sim.tEnd) svgEl(svg, 'line', { x1: px(ev.t), y1: top, x2: px(ev.t), y2: bot, stroke: ev.type === 'wall' ? '#e11d48' : '#9333ea', 'stroke-width': 1, 'stroke-dasharray': '2 2', opacity: 0.7 });
+  });
+  svgEl(svg, 'line', { x1: px(simT), y1: top, x2: px(simT), y2: bot, stroke: '#d6336c', 'stroke-width': 1.5 });
+  svgEl(svg, 'text', { x: right - 44, y: 150, fill: '#475569', 'font-size': 8.8 }, `t=0~${sim.tEnd.toFixed(1)}s`);
+}
+
+/* ================= 同步 3D 与界面读数 ================= */
+function updateStaticSummary() {
+  const bEvs = sim.events.filter(ev => ev.type === 'ball');
+  const firstBall = bEvs[0];
+  if (firstBall) {
+    $('live-sub').innerHTML = `👉 当前代入：m₁=${P.m1}kg, m₂=${P.m2}kg, v₁₀=${P.v10}m/s, e=${P.e.toFixed(2)} ⇒ 首碰后 <b>v₁′=${firstBall.v1a.toFixed(2)}</b>, <b>v₂′=${firstBall.v2a.toFixed(2)}</b> m/s，ΔE<sub>k</sub>=<b>${firstBall.dEk.toFixed(2)} J</b>`;
+  }
+  const evLines = sim.events.length
+    ? sim.events.map(ev => ev.type === 'ball'
+      ? `#${ev.idx} t=${ev.t.toFixed(3)}s 球-球：(${ev.v1b.toFixed(1)},${ev.v2b.toFixed(1)})→(${ev.v1a.toFixed(1)},${ev.v2a.toFixed(1)}) ΔEk=${ev.dEk.toFixed(1)}J`
+      : `#${ev.idx} t=${ev.t.toFixed(3)}s 撞右墙：v₂ ${ev.v2b.toFixed(1)}→${ev.v2a.toFixed(1)} m/s`)
+    : ['无碰撞事件'];
+  $('ev-list').innerHTML = evLines.join('<br>');
+  $('st-evs').innerHTML = evLines.slice(0, 5).join('<br>') + (P.wall && Math.abs(P.m2 - 3 * P.m1) < 0.01 && Math.abs(P.e - 1) < 0.01 ? '<br>⚡ 恰好 m₂=3m₁，撞墙后 v₂″=v₁′ 平行不追撞！' : '');
+  const ok = sim.principles.pOk && sim.principles.eOk && sim.principles.xOk;
+  $('st-msg').textContent = ok
+    ? (P.wall ? '✅ 球碰守恒 · 墙碰动能守恒 · 无穿球' : '✅ 三原则通过：p守恒 · ΔEk≥0 · 无穿透')
+    : '⚠️ 检测到数值越界，请检查参数';
+}
+
+function showToast(title, sub) {
+  const el = $('toast');
+  el.innerHTML = `${title}<small>${sub}</small>`;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+function sync() {
+  if (bState.m1 !== P.m1) rebuildBall(1, P.m1);
+  if (bState.m2 !== P.m2) rebuildBall(2, P.m2);
+  wallGroup.visible = P.wall;
+
+  const st = sampleStateFrom(sim.segments, simT);
+  const R1 = bState.R1, R2 = bState.R2;
+  let x1 = st.x1, x2 = st.x2;
+  // 双保险几何防穿模
+  if (x2 - x1 < R1 + R2) x2 = x1 + R1 + R2;
+  if (P.wall && x2 > WALL_X - R2) x2 = WALL_X - R2;
+
+  g1.position.set(x1, R1, 0); g2.position.set(x2, R2, 0);
+  sh1.position.set(x1, 0.002, 0); sh1.scale.setScalar(R1 * 0.92);
+  sh2.position.set(x2, 0.002, 0); sh2.scale.setScalar(R2 * 0.92);
+
+  // 最近碰撞事件检测：触发 panic 表情 + fx-badge hit 弹射
+  let recentEv = null, passedCnt = 0;
+  for (const ev of sim.events) {
+    if (simT >= ev.t - 1e-6) {
+      passedCnt++;
+      if (simT - ev.t < 0.58) recentEv = ev;
+    }
+  }
+  const glued = P.e < 0.01 && passedCnt > 0 && Math.abs(st.v1 - st.v2) < 0.05 && Math.abs(x2 - x1 - (R1 + R2)) < 0.08;
+  const moodFor = (v, isWallTarget) => {
+    if (recentEv && (recentEv.type === 'ball' || isWallTarget)) return 'panic';
+    if (glued) return 'happy';
+    if (Math.abs(v) >= 4) return 'rush';
+    if (Math.abs(v) < 0.05) return 'cool';
+    return 'idle';
+  };
+  bState.face1?.setMood(moodFor(st.v1, false));
+  bState.face2?.setMood(moodFor(st.v2, true));
+
+  if (fxHit) {
+    if (recentEv) {
+      fxHit.visible = true;
+      fxHit.setLabel(recentEv.type === 'wall' ? '撞墙反弹!' : 'BANG! 碰撞');
+      fxHit.position.set(recentEv.x, Math.max(R1, R2) + 1.15, 0);
+    } else fxHit.visible = false;
+  }
+
+  // 速度矢量箭头（停稳/零速自动隐藏！）
+  const syncArrow = (arr, x, R, v) => {
+    const show = Math.abs(v) > 0.05;
+    arr.visible = show;
+    if (show) {
+      arr.setDirection(new THREE.Vector3(v >= 0 ? 1 : -1, 0, 0));
+      arr.position.set(x, 2 * R + 0.32, 0);
+      arr.setLength(Math.min(2.6, Math.max(0.65, Math.abs(v) * 0.34)), 0.32, 0.2);
+    }
+  };
+  syncArrow(arrV1, x1, R1, st.v1);
+  syncArrow(arrV2, x2, R2, st.v2);
+
+  const showLbl = $('c-labels').checked;
+  lbl1.obj.visible = lbl2.obj.visible = showLbl;
+  wallLbl.visible = P.wall && showLbl;
+  lbl1.el.textContent = `m₁=${P.m1}kg · ${st.v1.toFixed(1)}m/s`;
+  lbl2.el.textContent = `m₂=${P.m2}kg · ${st.v2.toFixed(1)}m/s`;
+  lbl1.obj.position.set(x1, 2 * R1 + 0.72, 0);
+  lbl2.obj.position.set(x2, 2 * R2 + 0.72, 0);
+
+  // 实时 HUD 与便利贴读数
+  const pCur = P.m1 * st.v1 + P.m2 * st.v2;
+  const ekCur = 0.5 * (P.m1 * st.v1 * st.v1 + P.m2 * st.v2 * st.v2);
+  const dEk = Math.max(0, sim.ek0 - ekCur);
+  $('r-t').textContent = simT.toFixed(2);
+  $('r-cnt').textContent = String(passedCnt);
+  $('r-tot').textContent = String(sim.events.length);
+  $('r-v1').textContent = st.v1.toFixed(2);
+  $('r-v2').textContent = st.v2.toFixed(2);
+  $('r-p').textContent = pCur.toFixed(2);
+  $('r-ek').textContent = ekCur.toFixed(2);
+  $('r-st').textContent = recentEv
+    ? (recentEv.type === 'wall' ? '💥 球₂ 撞击右弹性墙反弹！' : '💥 两球发生正碰（瞬时冲量）！')
+    : (glued ? '🤝 完全非弹性粘合共速同行' : (passedCnt === 0 ? '接近中，等待首次碰撞' : '碰后匀速运动'));
+  $('r-info').textContent = P.wall && Math.abs(P.m2 - 3 * P.m1) < 0.01 && Math.abs(P.e - 1) < 0.01
+    ? '提示：m₂=3m₁ 撞墙后 v₂″=v₁′ 等速平行！将 m₁ 或 m₂ 调为 2kg 可触发第 3 次追撞！'
+    : '冰面无摩擦 · 精确事件驱动求解，零穿球！';
+
+  $('st-p').textContent = `${pCur.toFixed(2)} kg·m/s`;
+  $('st-ek').textContent = `${ekCur.toFixed(2)} J`;
+  $('st-dek').textContent = `${dEk.toFixed(2)} J`;
+  $('st-cnt').textContent = `${passedCnt} / ${sim.events.length}`;
+  drawLiveSVG(st);
+}
+
+/* ================= 预设与交互控制 ================= */
+const PRESETS = {
+  p1: { m1: 2, m2: 2, v10: 6, e: 1.00, wall: false },
+  p2: { m1: 1, m2: 3, v10: 8, e: 1.00, wall: false },
+  p3: { m1: 2, m2: 4, v10: 6, e: 0.00, wall: false },
+  p4: { m1: 1, m2: 3, v10: 6, e: 1.00, wall: true }
+};
+
+function applyPreset(k, auto = true) {
+  Object.assign(P, PRESETS[k]);
+  $('s-m1').value = P.m1; $('o-m1').textContent = `${P.m1.toFixed(1)} kg`;
+  $('s-m2').value = P.m2; $('o-m2').textContent = `${P.m2.toFixed(1)} kg`;
+  $('s-v10').value = P.v10; $('o-v10').textContent = `${P.v10.toFixed(1)} m/s`;
+  $('s-e').value = P.e; $('o-e').textContent = P.e.toFixed(2);
+  $('s-wall').checked = P.wall;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === k));
+  simT = 0; lastEvShown = -1; solveCollisions(); updateStaticSummary(); sync();
+  playing = auto;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+}
+
+[['s-m1', 'm1', 'o-m1', ' kg', 1], ['s-m2', 'm2', 'o-m2', ' kg', 1], ['s-v10', 'v10', 'o-v10', ' m/s', 1], ['s-e', 'e', 'o-e', '', 2]]
+  .forEach(([sid, key, oid, unit, dig]) => {
+    $(sid).addEventListener('input', ev => {
+      P[key] = parseFloat(ev.target.value);
+      $(oid).textContent = `${P[key].toFixed(dig)}${unit}`;
+      simT = 0; lastEvShown = -1; solveCollisions(); updateStaticSummary(); sync();
+    });
+  });
+$('s-wall').addEventListener('change', ev => {
+  P.wall = ev.target.checked;
+  simT = 0; lastEvShown = -1; solveCollisions(); updateStaticSummary(); sync();
+});
+$('c-labels').addEventListener('change', () => sync());
+$('b-play').onclick = () => {
+  if (simT >= sim.tEnd) { simT = 0; lastEvShown = -1; }
+  playing = !playing;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+};
+$('b-reset').onclick = () => {
+  simT = 0; lastEvShown = -1; playing = false;
+  $('b-play').textContent = '▶ 播放';
+  sync();
+};
+$('b-view').onclick = () => {
+  viewMode = (viewMode + 1) % 3;
+  const views = [
+    ['🎥 正视', [0.6, 3.8, 16.2], [0.6, 0.9, 0]],
+    ['🎥 斜视', [-8.5, 6.2, 13.5], [1.2, 0.8, 0]],
+    ['🎥 俯视', [0.6, 16.8, 4.5], [0.6, 0, 0]]
+  ];
+  $('b-view').textContent = views[viewMode][0];
+  camera.position.set(...views[viewMode][1]);
+  controls.target.set(...views[viewMode][2]);
+};
+document.querySelectorAll('.pbtn, .demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (w > 0 && h > 0) {
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    labelRenderer.setSize(w, h);
+  }
+}
+new ResizeObserver(resize).observe(stage);
+function buildRings() {
+  const b = $('binding');
+  b.innerHTML = '';
+  for (let i = 0; i < Math.ceil(innerHeight / 33) + 1; i++) {
+    b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+  }
+}
+addEventListener('resize', buildRings);
+
+let prev = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+  if (playing) {
+    simT = Math.min(sim.tEnd, simT + dt);
+    sim.events.forEach(ev => {
+      if (simT >= ev.t - 1e-6 && ev.idx > lastEvShown) {
+        lastEvShown = ev.idx;
+        showToast(
+          ev.type === 'wall' ? `🧱 第 ${ev.idx} 次：球₂ 撞右墙反弹` : `💥 第 ${ev.idx} 次：两球对心碰撞`,
+          ev.type === 'wall' ? `t=${ev.t.toFixed(2)}s · v₂ → ${ev.v2a.toFixed(2)} m/s` : `t=${ev.t.toFixed(2)}s · v₁′=${ev.v1a.toFixed(2)}, v₂′=${ev.v2a.toFixed(2)} m/s · ΔEk=${ev.dEk.toFixed(2)}J`
+        );
+      }
+    });
+    if (simT >= sim.tEnd) {
+      playing = false;
+      $('b-play').textContent = '▶ 重播';
+    }
+    sync();
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+resize();
+buildRings();
+drawFigures();
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js').then(m => {
+  roughLib = m.default;
+  drawFigures();
+}).catch(() => {});
+applyPreset('p1', false);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

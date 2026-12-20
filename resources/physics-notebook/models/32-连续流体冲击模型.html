@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>连续流体冲击模型（水柱/风力/光子流）· 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#0284c7; --c2:#ea580c; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#d8f1fa;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(15,28,48,.82);padding:2px 8px;border-radius:7px;white-space:nowrap;text-align:center;line-height:1.3;box-shadow:0 2px 8px rgba(0,0,0,.22)}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.94);color:#1e293b;border:1.5px solid #94a3b8}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 195px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:19.5px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.85;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.5px;line-height:1.55;min-width:262px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.86;font-size:11.3px;color:#cbd5e1}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+label.chip input{accent-color:#9333ea;cursor:pointer}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #9333ea;border-radius:14px;padding:9px 16px;
+  font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.28s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12.2px;font-weight:400;color:#475569;margin-top:3px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.85);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.6px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 10px}
+.sl{display:grid;grid-template-columns:68px 1fr 62px;align-items:center;gap:4px;font-size:11.8px}
+.sl.disabled{opacity:.48}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.2px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+input[type=range]:disabled::-webkit-slider-thumb{cursor:not-allowed;background:#94a3b8}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:16px;line-height:1.7}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:26px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:14px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:24px}
+h2{font-size:20px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:25px;height:25px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:3px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.5deg);font-weight:700;margin-top:6px}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.2;white-space:nowrap;font-size:.94em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.72);font-size:16px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:2px 0}
+.note-aside{margin:5px 0 8px;padding:5px 10px;font-size:14px;color:var(--red);display:inline-block;border-left:3px solid var(--red);background:rgba(255,240,245,.72)}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:14.2px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:450px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.5px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 5px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f;margin-top:3px}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16.5px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.5px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.48)}
+
+/* 侧面悬浮便利贴 */
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:14px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.5px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.6px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.2px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.2px;background:rgba(255,255,255,.75);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '柱状微元法建模', sections: ['s1'] },
+  { title: '反弹系数与斜射', sections: ['s2'] },
+  { title: '风力功率与光压', sections: ['s3'], foldTables: true },
+  { title: '高考例题与避坑', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">连续流体冲击模型<small>选必一 · 动量定理微元法</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>连续流体束</span>
+          <span><i style="background:var(--aux)"></i>微元柱 Δm=ρSvΔt</span>
+          <span><i style="background:var(--c4)"></i>法向冲击力 F<sub>n</sub></span>
+          <span><i style="background:var(--c3)"></i>测力计 F<sub>x</sub></span>
+        </div>
+        <div class="readout">
+          <span id="r-line1">微元 (Δt=0.10 s)：L = <b id="r-L">1.00 m</b>　Δm = <b id="r-dm">0.200 kg</b></span><br>
+          <span id="r-line2">法向力 F<sub>n</sub> = <b id="r-Fn">20.0 N</b>　测力计 F<sub>x</sub> = <b id="r-Fx">20.0 N</b>　冲量 FΔt = <b id="r-imp">2.00 N·s</b></span><br>
+          <span id="r-line3">状态：<b id="r-st">高压水柱 · 完全不反弹 (k = 1.00)</b></span><br>
+          <span class="muted" id="r-info">动量定理：FΔt = Δp = (1+α)ρSv²Δt，流体冲击力与速度平方 v² 成正比！</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" id="b-view-iso">🎥 斜视</button>
+      <button class="chip" id="b-view-front">📐 正视</button>
+      <button class="chip" id="b-view-top">🦅 俯视</button>
+      <label class="chip"><input type="checkbox" id="c-elem" checked> 微元柱 Δm</label>
+      <label class="chip"><input type="checkbox" id="c-vec" checked> 力矢量</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 水柱冲墙·不反弹 (20 N)</button>
+        <button class="pbtn" data-preset="p2">② 水柱原速反弹·双倍 (40 N)</button>
+        <button class="pbtn" data-preset="p3">③ 风力发电机 (6000 W)</button>
+        <button class="pbtn" data-preset="p4">④ 激光光子流光压 (P/c vs 2P/c)</button>
+      </div>
+      <div class="sliders">
+        <label class="sl" id="wrap-v"><span id="nm-v">流速 <b>v</b></span>
+          <input type="range" id="s-v" min="4" max="20" step="1" value="10" style="--c:#0284c7"><output id="o-v">10 m/s</output></label>
+        <label class="sl"><span id="nm-S">面积 <b>S</b></span>
+          <input type="range" id="s-S" min="1" max="10" step="0.5" value="2" style="--c:#9333ea"><output id="o-S">2.0 cm²</output></label>
+        <label class="sl"><span id="nm-rhoP">密度 <b>ρ</b></span>
+          <input type="range" id="s-rhoP" min="600" max="2000" step="100" value="1000" style="--c:#ea580c"><output id="o-rhoP">1000 kg/m³</output></label>
+        <label class="sl"><span>反射 <b>α</b></span>
+          <input type="range" id="s-alpha" min="0" max="1" step="0.05" value="0" style="--c:#e11d48"><output id="o-alpha">0.00 (k=1.0)</output></label>
+        <label class="sl"><span>倾角 <b>θ</b></span>
+          <input type="range" id="s-theta" min="0" max="60" step="5" value="0" style="--c:#16a34a"><output id="o-theta">0°</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>连续流体冲击模型<span>选择性必修第一册 · 动量定理微元法</span></h1>
+        <div class="date">No. 32<br>选必第一册</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <!-- 第 1 页：柱状微元法三步建模 -->
+          <section id="s1">
+            <h2><span class="no">1</span>柱状微元法「三步建模铁律」</h2>
+            <p>面对水流、气流、沙粒流、粒子束等<b>连续流体冲击</b>问题，无法追踪单个分子，高考唯一通用大招就是<b>「截一段 Δt 柱状微元」</b>：</p>
+            <ul class="pen">
+              <li><b>① 截取柱状微元</b>：在极短时间 Δt 内，射向墙面的流体形成一段长 <span class="hl">L = vΔt</span>、截面积 S 的圆柱体，其质量为 <span class="circ">Δm = ρV = ρSvΔt</span>。</li>
+              <li><b>② 对微元列动量定理</b>：以该微元为对象，取初速度方向为正；若垂直撞墙后速度降为 0，墙对微元的作用力 F' 满足 −F'Δt = 0 − Δm·v。</li>
+              <li><b>③ 牛三转冲击力</b>：流体对墙面的冲击力 F = F'，消去 Δt 即可秒出结果：</li>
+            </ul>
+            <div class="formula key">
+              <div class="row">Δm = ρ S v Δt　⇒　F = <span class="frac"><span>Δp</span><span>Δt</span></span> = ρ S v²　（<b>与流速平方 v² 成正比！</b>）</div>
+            </div>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 155"></svg>
+            <p class="cap">图1　紫色高亮柱体为 Δt 内撞击靶板的微元 Δm = ρSvΔt，冲量 FΔt 与动量变化 Δp 严格相等</p>
+            <button class="demo" data-preset="p1">▶ 演示：① 高压水柱垂直冲墙（不反弹 20 N）</button>
+          </section>
+
+          <!-- 第 2 页：吸收 vs 反弹与斜射投影 -->
+          <section id="s2">
+            <h2><span class="no">2</span>吸收 vs 反弹（系数 α）与斜射投影</h2>
+            <p>撞击后流体沿靶面法线方向的末速度决定冲击力倍数 <span class="circ">k = 1 + α</span>（其中反射系数 α ∈ [0, 1]）：</p>
+            <ul class="pen">
+              <li><b>完全吸收 / 顺壁流走（α = 0，k = 1）</b>：法向末速 v'<sub>n</sub> = 0，Δv<sub>n</sub> = v<sub>n</sub> ⇒ <b>F = ρSv²</b>。</li>
+              <li><b>原速弹性反弹（α = 1，k = 2）</b>：法向末速 v'<sub>n</sub> = −v<sub>n</sub>，Δv<sub>n</sub> = 2v<sub>n</sub> ⇒ <b>F = 2ρSv²</b>（<span class="red">双倍冲击！</span>）。</li>
+              <li><b>斜射靶板（入射角 θ 为流速与板法线夹角）</b>：
+                <br>· <b>宽流场（风场/太阳帆）打定面积靶板 S</b>：有效迎流截面缩为 S<sub>⊥</sub> = S cosθ，法向分速 v<sub>n</sub> = v cosθ，双重投影得 <b>F<sub>n</sub> = (1+α)ρSv² cos²θ</b>！
+                <br>· <b>细射流全部打在宽大光滑斜板上</b>：全部质量 Δm = ρSvΔt 均撞板，法向力 F<sub>n</sub> = (1+α)ρSv² cosθ，水平测力计分力 <b>F<sub>x</sub> = F<sub>n</sub> cosθ = (1+α)ρSv² cos²θ</b>！
+              </li>
+            </ul>
+            <div class="formula key">
+              <div class="row">一般形式：F<sub>n</sub> = (1 + α) ρ S v² cos²θ（宽流）　｜　F<sub>x</sub> = (1 + α) ρ S v² cos²θ（细射流水平分力）</div>
+            </div>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 158"></svg>
+            <p class="cap">图2　顺壁滑开 (α=0) 与镜像反弹 (α=1) 对比，以及斜靶面法线投影角 θ 分解</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+            <button class="demo" data-preset="p2">▶ 演示：② 水柱原速垂直反弹（双倍 40 N）</button>
+          </section>
+
+          <!-- 第 3 页：风力功率 ∝ v³ 与光压 F=P/c -->
+          <section id="s3">
+            <h2><span class="no">3</span>风力功率 ∝ v³ 与激光光子流光压</h2>
+            <p>同一根柱状微元 Δm = ρSvΔt，<b>求力用动量定理（∝ v²），求功率用动能定理（∝ v³）</b>，把介质换成光子流则秒推光压公式：</p>
+            <ul class="pen">
+              <li><b>风力发电机微元法</b>：Δt 内扫过叶轮面积 S（偏航角 θ 时 S<sub>⊥</sub>=S cosθ）的空气动能 ΔE<sub>k</sub> = ½Δm·v² = ½ρSv³Δt·cosθ，风动能功率 <span class="hlg">P = ½ρSv³</span>（风速加倍，功率暴增 <b>8 倍</b>！实际电功率 P<sub>电</sub> = η·½ρSv³）。</li>
+              <li><b>激光光子流光压</b>：功率 P 的激光在 Δt 内发射能量 ΔE = PΔt，由爱因斯坦光量子动量 p = E/c，入射总动量 p<sub>in</sub> = PΔt/c，故垂直照射光压推力：</li>
+            </ul>
+            <div class="formula key">
+              <div class="row">风动能功率：P<sub>风</sub> = <span class="frac"><span>1</span><span>2</span></span> ρ S v³　　｜　　光压推力：F = (1 + α) <span class="frac"><span>P</span><span>c</span></span>（全吸 P/c，全反 2P/c）</div>
+            </div>
+            <table class="cmp">
+              <tr><th>物理情景</th><th>Δt 微元载体</th><th>核心公式（θ=0°）</th><th>关键幂次 / 倍数</th></tr>
+              <tr><td><b>高压水柱冲墙</b></td><td>Δm = ρ S v Δt</td><td>F = (1 + α) ρ S v²</td><td>F ∝ <b>v²</b>；反弹 = 2×吸收</td></tr>
+              <tr><td><b>风力发电机</b></td><td>Δm = ρ<sub>空</sub> S v Δt</td><td>P = ½ ρ<sub>空</sub> S v³</td><td>P ∝ <b>v³</b>；风速×2 ⇒ P×<b>8</b></td></tr>
+              <tr><td><b>激光光子流</b></td><td>ΔE = P Δt，p = ΔE/c</td><td>F = (1 + α) P / c</td><td>F ∝ <b>P</b>；全反(k=2) = 2×全吸(k=1)</td></tr>
+            </table>
+            <button class="demo" data-preset="p3">▶ 演示：③ 风力发电机微元法（6000 W）</button>
+            <button class="demo" data-preset="p4">▶ 演示：④ 激光光子流光压（P/c vs 2P/c）</button>
+          </section>
+
+          <!-- 第 4 页：高考例题与避坑清单 -->
+          <section id="s4">
+            <h2><span class="no">4</span>高考高频例题与避坑清单</h2>
+            <div class="ex">
+              <div class="q">例 1（高压水柱冲击与反弹）：水枪喷口截面积 S = 2 cm²，水流速度 v = 10 m/s 垂直射向竖直墙面（ρ = 1000 kg/m³）。求：(1) 撞墙后水顺墙流下时的冲击力 F₁；(2) 若水原速垂直反弹时的冲击力 F₂。</div>
+              <p class="ans"><b>解：</b>换算面积 S = 2×10⁻⁴ m²，截取 Δt 内水柱微元 Δm = ρSvΔt。<br>
+              (1) 顺墙流走（α = 0，k = 1）：F₁ = ρSv² = 1000 × 2×10⁻⁴ × 10² = <b>20 N</b>。<br>
+              (2) 原速反弹（α = 1，k = 2）：速度改变量 |Δv| = |−v − v| = 2v，故 F₂ = 2ρSv² = <b>40 N</b>。</p>
+            </div>
+            <div class="ex">
+              <div class="q">例 2（风力发电与光子光压）：(1) 空气密度 ρ = 1.2 kg/m³，风力机叶轮扫风面积 S = 10 m²，风速 v = 10 m/s，求风动能功率 P；若风速翻倍至 20 m/s，功率变为多大？(2) 功率 P = 300 W 的激光垂直照射全反射太阳帆（c = 3×10⁸ m/s），求光压推力 F。</div>
+              <p class="ans"><b>解：</b>(1) P = ½ρSv³ = 0.5 × 1.2 × 10 × 10³ = <b>6000 W</b>（6 kW）；风速翻倍后功率变为 2³ = <b>8 倍</b>，即 <b>48 kW</b>。<br>
+              (2) 全反射（α = 1，k = 2）：F = 2P/c = 600 / (3×10⁸) = <b>2.0×10⁻⁶ N</b>（2.0 μN；若全吸收则为 1.0 μN）。</p>
+            </div>
+            <ul class="check">
+              <li>截面积 cm² 换算成 m² 少除 100：<em>1 cm² = <b>10⁻⁴ m²</b>（不是 10⁻² m²！），水柱冲墙题最常在此错一万倍！</em></li>
+              <li>原速反弹把速度变化算成 Δv = v − v = 0：<em>动量是矢量！取初速为正，末速是 <b>−v</b>，Δp = −mv − mv = −2mv，冲击力翻倍！</em></li>
+              <li>把风力功率误记为 ∝ v²：<em>质量流量 ρSv 已带一个 v，算冲击力再乘 v 得 <b>v²</b>，算风能功率再乘 ½v² 得 <b>v³</b>！</em></li>
+              <li>斜射墙面胡乱乘 cosθ 或 cos²θ：<em>先判断截获面积变不变！宽流打定面积板面积缩为 S cosθ，法向力含 <b>cos²θ</b>；细射流全打宽板时法向力含 <b>cosθ</b>、水平测力计分力含 <b>cos²θ</b>！</em></li>
+            </ul>
+            <p class="redpen">🎯 考场绝杀口诀：微元先截 ρSvΔt，求力看 v² 求功看 v³；吸收乘 1 反弹乘 2，光压记住 (1+α)P/c！</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时微元 &amp; F–v 抛物线</h3>
+            <div class="kv">
+              <span id="lk-1">微元质量 Δm</span><b id="st-dm">0.200 kg</b>
+              <span id="lk-2">微元柱长 L</span><b id="st-L">1.00 m</b>
+              <span id="lk-3">法向冲击 F<sub>n</sub></span><b id="st-Fn">20.0 N</b>
+              <span id="lk-4">动量变化 Δp</span><b id="st-dp">2.00 N·s</b>
+            </div>
+            <div class="status" id="st-msg">F = 20.0 N (k = 1.00，v² 规律)</div>
+            <svg id="live-svg" viewBox="0 0 210 118"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 幂次 &amp; 倍数速记</h3>
+            <p><b>流体冲击力：</b>F = (1+α)ρSv²（<b>∝ v²</b>）<br>
+               <b>风动能功率：</b>P = ½ρSv³（<b>∝ v³</b>）<br>
+               <b>激光光压：</b>F = (1+α)P/c（<b>k=1 vs 2</b>）</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const C_LIGHT = 3e8;
+const DT_ELEM = 0.10; // 教学标准微元时间 Δt = 0.10 s
+const T_END = 8.0;    // 单轮演示周期时长（结束后停稳并切换「▶ 重播」）
+
+// ================= 1. 物理状态与严格解析求解 =================
+const P = {
+  mode: 'water', // 'water' | 'wind' | 'laser'
+  v: 10,         // m/s (water/wind)
+  S: 2.0,        // cm² (water/laser) 或 m² (wind)
+  rho: 1000,     // kg/m³ (water/wind)
+  power: 300,    // W (laser)
+  alpha: 0.0,    // 反射系数 0=完全吸收/顺壁流走, 1=完全弹性反弹/全反射
+  theta: 0       // 入射倾角 deg (0~60°)
+};
+
+let simT = 0;
+let playing = false;
+let toastDone = false;
+let springAnim = 1.0; // 平滑动态压缩响应（0->1 含轻微阻尼过冲）
+
+function computePhysics() {
+  const rad = P.theta * Math.PI / 180;
+  const cosT = Math.cos(rad);
+  const sinT = Math.sin(rad);
+  const k = 1 + P.alpha;
+
+  if (P.mode === 'water') {
+    const Sm2 = P.S * 1e-4; // cm² -> m²
+    const L = P.v * DT_ELEM;
+    const dm = P.rho * Sm2 * L;
+    const mdot = P.rho * Sm2 * P.v;
+    // 细射流全部撞击宽靶板：法向冲击力 Fn = (1+α)ρSv²cosθ，水平测力计分力 Fx = Fn·cosθ = (1+α)ρSv²cos²θ
+    const Fn = k * P.rho * Sm2 * P.v * P.v * cosT;
+    const Fx = Fn * cosT;
+    const dp = Fn * DT_ELEM;
+    const Pk = 0.5 * P.rho * Sm2 * P.v * P.v * P.v;
+    return { mode: 'water', k, rad, cosT, sinT, Sm2, L, dm, mdot, Fn, Fx, dp, Pk, F_abs: P.rho * Sm2 * P.v * P.v * cosT, F_ref: 2 * P.rho * Sm2 * P.v * P.v * cosT };
+  }
+  if (P.mode === 'wind') {
+    const Sm2 = P.S; // m²
+    const L = P.v * DT_ELEM;
+    // 宽风场扫过面积为 S 的叶轮/靶板（偏航角 θ 截获面积 S⊥ = S cosθ）
+    const Seff = Sm2 * cosT;
+    const dm = P.rho * Seff * L;
+    const mdot = P.rho * Seff * P.v;
+    const Pwind = 0.5 * P.rho * Seff * P.v * P.v * P.v;
+    const Fn = k * P.rho * Sm2 * P.v * P.v * cosT * cosT;
+    const Fx = Fn * cosT;
+    const dp = Fn * DT_ELEM;
+    return { mode: 'wind', k, rad, cosT, sinT, Sm2, Seff, L, dm, mdot, Pwind, Fn, Fx, dp };
+  }
+  // laser 光子流模式
+  const Sm2 = P.S * 1e-4;
+  const L = C_LIGHT * DT_ELEM;
+  const dE = P.power * DT_ELEM;
+  const pIn = dE / C_LIGHT;
+  const F_abs = (P.power / C_LIGHT) * cosT;
+  const F_ref = (2 * P.power / C_LIGHT) * cosT;
+  const Fn = k * (P.power / C_LIGHT) * cosT;
+  const Fx = Fn * cosT;
+  const dp = Fn * DT_ELEM;
+  const pressure = Fn / Sm2; // 光压强 Pa
+  return { mode: 'laser', k, rad, cosT, sinT, Sm2, L, dE, pIn, F_abs, F_ref, Fn, Fx, dp, pressure };
+}
+
+function fmtForce(f, isLaser) {
+  if (isLaser) return `${(f * 1e6).toFixed(2)} μN`;
+  if (f >= 1000) return `${f.toFixed(0)} N`;
+  if (f >= 100) return `${f.toFixed(1)} N`;
+  return `${f.toFixed(1)} N`;
+}
+function fmtImpulse(imp, isLaser) {
+  if (isLaser) return `${(imp * 1e7).toFixed(2)}×10⁻⁷ N·s`;
+  return `${imp.toFixed(2)} N·s`;
+}
+
+// ================= 2. Three.js 3D 场景与零穿模精密装配 =================
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdcf2fb);
+
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'cyan',
+  centerX: 0.4,
+  wallZ: -4.6,
+  floorY: 0,
+  width: 34,
+  height: 13.8,
+  boardW: 15.2,
+  boardH: 7.4,
+  boardY: 4.5,
+  boardStyle: 'track',
+  label: 'PHYSICS LAB · 连续流体微元冲击台',
+  addFloor: false
+});
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 180);
+camera.position.set(0.7, 4.3, 11.4);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0.5, 2.25, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.05));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+dirLight.position.set(8, 16, 12);
+scene.add(dirLight);
+const rimLight = new THREE.DirectionalLight(0xbae6fd, 0.45);
+rimLight.position.set(-10, 6, -6);
+scene.add(rimLight);
+
+// 实验室台面（TEX-LAB-FLOOR）+ 光学实验导轨（零 Z-fighting）
+const floorMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 22),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86 })
+);
+floorMesh.rotation.x = -Math.PI / 2;
+floorMesh.position.set(0.4, 0, 2.0);
+scene.add(floorMesh);
+window.NB_ASSETS?.applyTex(THREE, floorMesh, 'TEX-LAB-FLOOR', { repeat: [10, 6], tint: '#ffffff', roughness: 0.86 });
+
+const benchMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(12.8, 0.26, 2.7),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.28 })
+);
+benchMesh.position.set(0.4, 0.14, 0);
+scene.add(benchMesh);
+window.NB_ASSETS?.applyTex(THREE, benchMesh, 'TEX-METAL-BRUSH', { repeat: [4, 1], tint: '#e2eaf3', roughness: 0.42, metalness: 0.25 });
+
+// 导轨槽条（精准置于 bench 顶面 y = 0.27）
+const railMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.55, roughness: 0.35 });
+[-0.68, 0.68].forEach(rz => {
+  const rBar = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.03, 0.12), railMat);
+  rBar.position.set(0.4, 0.285, rz);
+  scene.add(rBar);
+});
+
+// 关键 3D 几何常量（严格保证各倾角 θ∈[0,60°] 与满量程压缩下 0 穿模）
+const Y_AXIS = 2.45;
+const X_NOZZLE = -3.80;
+const X_PLATE_0 = 1.80;      // F = 0 时靶板转轴位置
+const MAX_COMP = 1.32;       // 弹簧最大压缩行程（严格限位防撞后支架）
+const PLATE_T = 0.16;        // 靶板厚度（半厚 0.08）
+const PLATE_H = 2.36;        // 靶板高度（半高 1.18，底部 y >= 1.27，远高于导轨 0.28）
+const PLATE_W = 2.16;        // 靶板宽度（半宽 1.08）
+const YOKE_BACK = 1.38;      // 叉形万向架后横梁距转轴距离 (> 1.18*sin60° + 0.08*cos60° = 1.06，永不碰板！)
+const X_WALL = 5.75;         // 固定后支架中心 x（前面在 x = 5.57，满压时横梁在 1.80+1.32+1.38 = 4.50，弹簧余长 1.07 > 0）
+
+// ---------- 左侧发射装置（金属喷嘴 / 风筒 / 激光头） ----------
+const metalBrightMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.45, roughness: 0.32 });
+window.NB_ASSETS?.applyTex(THREE, metalBrightMat, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#eaf2fa', metalness: 0.45, roughness: 0.32 });
+const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.55, roughness: 0.38 });
+const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.26 });
+
+const emitterGroup = new THREE.Group();
+scene.add(emitterGroup);
+
+// 发射台底座 + 立柱（牢牢坐在导轨 y = 0.27 上）
+const emitBase = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.36, 1.55), metalBrightMat);
+emitBase.position.set(-4.85, 0.45, 0);
+const emitCol = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, Y_AXIS - 0.63, 20), metalBrightMat);
+emitCol.position.set(-4.85, 0.63 + (Y_AXIS - 0.63) / 2, 0);
+emitterGroup.add(emitBase, emitCol);
+
+// 1) 高压水柱喷嘴 headWater（出口严格位于 x = X_NOZZLE = -3.80）
+const headWater = new THREE.Group();
+const wBody = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 1.35, 24), metalBrightMat);
+wBody.rotation.z = -Math.PI / 2;
+wBody.position.set(-4.90, Y_AXIS, 0);
+const wCone = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.46, 0.44, 24), brassMat);
+wCone.rotation.z = -Math.PI / 2;
+wCone.position.set(-4.02, Y_AXIS, 0);
+const wRing = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.045, 12, 24), darkMetalMat);
+wRing.rotation.y = Math.PI / 2;
+wRing.position.set(X_NOZZLE, Y_AXIS, 0);
+// 压力表
+const gaugeStem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.28, 12), brassMat);
+gaugeStem.position.set(-4.85, Y_AXIS + 0.60, 0);
+const gaugeDial = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.10, 24), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 }));
+gaugeDial.rotation.x = Math.PI / 2;
+gaugeDial.position.set(-4.85, Y_AXIS + 0.85, 0);
+const gaugeRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 10, 24), darkMetalMat);
+gaugeRim.position.set(-4.85, Y_AXIS + 0.85, 0);
+headWater.add(wBody, wCone, wRing, gaugeStem, gaugeDial, gaugeRim);
+emitterGroup.add(headWater);
+
+// 2) 风洞鼓风筒 headWind（出口位于 x = -3.80，内置旋转扇叶）
+const headWind = new THREE.Group();
+const windDuct = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, 1.85, 28, 1, true), metalBrightMat);
+windDuct.material = metalBrightMat.clone();
+windDuct.material.side = THREE.DoubleSide;
+windDuct.rotation.z = -Math.PI / 2;
+windDuct.position.set(-4.72, Y_AXIS, 0);
+const windFrontRim = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.055, 12, 28), darkMetalMat);
+windFrontRim.rotation.y = Math.PI / 2;
+windFrontRim.position.set(X_NOZZLE, Y_AXIS, 0);
+const windRearRim = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.06, 12, 28), darkMetalMat);
+windRearRim.rotation.y = Math.PI / 2;
+windRearRim.position.set(-5.64, Y_AXIS, 0);
+const blowerFan = new THREE.Group();
+blowerFan.position.set(-4.45, Y_AXIS, 0);
+const fanHub = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.22, 16), brassMat);
+fanHub.rotation.z = Math.PI / 2;
+blowerFan.add(fanHub);
+const bladeMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.2 });
+for (let i = 0; i < 4; i++) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.50, 0.16), bladeMat);
+  const a = (i * Math.PI) / 2;
+  b.position.set(0, Math.cos(a) * 0.34, Math.sin(a) * 0.34);
+  b.rotation.x = a;
+  b.rotation.y = 0.28;
+  blowerFan.add(b);
+}
+headWind.add(windDuct, windFrontRim, windRearRim, blowerFan);
+headWind.visible = false;
+emitterGroup.add(headWind);
+
+// 3) 光学激光头 headLaser（出口位于 x = -3.80）
+const headLaser = new THREE.Group();
+const lChassis = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.72, 0.78), metalBrightMat);
+lChassis.position.set(-4.85, Y_AXIS, 0);
+const lNose = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.34, 20), darkMetalMat);
+lNose.rotation.z = -Math.PI / 2;
+lNose.position.set(-3.97, Y_AXIS, 0);
+const lLens = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20),
+  new THREE.MeshStandardMaterial({ color: 0xff2a55, emissive: 0xff1e4d, emissiveIntensity: 1.4, roughness: 0.1 })
+);
+lLens.rotation.z = -Math.PI / 2;
+lLens.position.set(X_NOZZLE, Y_AXIS, 0);
+for (let i = 0; i < 5; i++) {
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.80, 0.84), darkMetalMat);
+  fin.position.set(-5.35 + i * 0.24, Y_AXIS, 0);
+  headLaser.add(fin);
+}
+headLaser.add(lChassis, lNose, lLens);
+headLaser.visible = false;
+emitterGroup.add(headLaser);
+
+// ---------- 右侧可倾转金属靶板 + 叉形万向架 + 滑动底座 + 水平弹簧测力计 ----------
+const carriageGroup = new THREE.Group();
+carriageGroup.position.set(X_PLATE_0, 0, 0);
+scene.add(carriageGroup);
+
+// 叉形万向架（左右双臂位于 z = ±1.20，严密绕开靶板 z∈[-1.08, +1.08]，任意倾角零穿模！）
+const yokeArmGeo = new THREE.BoxGeometry(YOKE_BACK + 0.16, 0.14, 0.12);
+[-1.20, 1.20].forEach(az => {
+  const arm = new THREE.Mesh(yokeArmGeo, darkMetalMat);
+  arm.position.set(YOKE_BACK / 2, Y_AXIS, az);
+  carriageGroup.add(arm);
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 16), brassMat);
+  pin.rotation.x = Math.PI / 2;
+  pin.position.set(0, Y_AXIS, az > 0 ? 1.15 : -1.15);
+  carriageGroup.add(pin);
+});
+// 万向架后横梁（位于局部 x = YOKE_BACK = 1.38）
+const yokeBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 2.54), metalBrightMat);
+yokeBar.position.set(YOKE_BACK, Y_AXIS, 0);
+carriageGroup.add(yokeBar);
+
+// 支撑立柱 + 导轨滑车（滑车正面贴可爱 SVG 精灵脸 blk-blue！）
+const carCol = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, Y_AXIS - 0.99, 18), metalBrightMat);
+carCol.position.set(YOKE_BACK, 0.99 + (Y_AXIS - 0.99) / 2, 0);
+const carBlock = new THREE.Mesh(
+  new THREE.BoxGeometry(0.96, 0.72, 1.12),
+  new THREE.MeshStandardMaterial({ color: 0x60a5fa, roughness: 0.48 })
+);
+carBlock.position.set(YOKE_BACK, 0.63, 0); // 底面严格在 y = 0.27 紧贴导轨顶面
+carriageGroup.add(carCol, carBlock);
+const carFace = window.NB_SPRITES?.attachFace(THREE, carBlock, 'blk-blue', 'calm', {
+  size: [0.68, 0.56],
+  offset: [0, 0.02, 0.575],
+  billboard: false
+});
+
+// 测力计红色游标指针（随滑车移动指向标尺）
+const ptrStem = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.08), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.3 }));
+ptrStem.position.set(YOKE_BACK, Y_AXIS + 0.35, 0);
+const ptrTip = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.22, 12), new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.3 }));
+ptrTip.position.set(YOKE_BACK, Y_AXIS + 0.68, 0);
+carriageGroup.add(ptrStem, ptrTip);
+
+// 可倾转金属靶板（位于 carriageGroup 局部原点 (0, Y_AXIS, 0)，绕 Z 轴倾转 -θ）
+const plateGroup = new THREE.Group();
+plateGroup.position.set(0, Y_AXIS, 0);
+carriageGroup.add(plateGroup);
+
+const plateMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.48, roughness: 0.28 });
+window.NB_ASSETS?.applyTex(THREE, plateMat, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#f1f5f9', metalness: 0.48, roughness: 0.28 });
+const plateMesh = new THREE.Mesh(new THREE.BoxGeometry(PLATE_T, PLATE_H, PLATE_W), plateMat);
+plateGroup.add(plateMesh);
+
+// 靶板正面同心标靶环（微偏置至局部 x = -0.083，防 Z-fighting）
+const bullOuter = new THREE.Mesh(
+  new THREE.RingGeometry(0.46, 0.54, 32),
+  new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+);
+bullOuter.rotation.y = -Math.PI / 2;
+bullOuter.position.x = -PLATE_T / 2 - 0.004;
+const bullInner = new THREE.Mesh(
+  new THREE.RingGeometry(0.18, 0.24, 24),
+  new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+);
+bullInner.rotation.y = -Math.PI / 2;
+bullInner.position.x = -PLATE_T / 2 - 0.005;
+plateGroup.add(bullOuter, bullInner);
+
+// 风力发电机三叶片叶轮（仅在 wind 模式显露，严格位于靶板前方 x = -0.15，半径 1.02 < 半高 1.18，永不穿模！）
+const windRotor = new THREE.Group();
+windRotor.position.x = -PLATE_T / 2 - 0.09;
+const rHub = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.30, 18), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.2 }));
+rHub.rotation.z = Math.PI / 2;
+rHub.position.x = -0.06;
+windRotor.add(rHub);
+const turbineBladeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.15 });
+const turbineTipMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.35 });
+for (let i = 0; i < 3; i++) {
+  const bGrp = new THREE.Group();
+  bGrp.rotation.x = (i * Math.PI * 2) / 3;
+  const bMain = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.84, 0.15), turbineBladeMat);
+  bMain.position.set(0, 0.48, 0);
+  bMain.rotation.y = 0.22;
+  const bTip = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.18, 0.12), turbineTipMat);
+  bTip.position.set(0, 0.96, 0);
+  bTip.rotation.y = 0.22;
+  bGrp.add(bMain, bTip);
+  windRotor.add(bGrp);
+}
+const sweptRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.04, 0.025, 10, 48),
+  new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.5 })
+);
+sweptRing.rotation.y = Math.PI / 2;
+windRotor.add(sweptRing);
+windRotor.visible = false;
+plateGroup.add(windRotor);
+
+// 激光吸收/反射热光斑（仅在 laser 模式显露于正面）
+const laserSpot = new THREE.Mesh(
+  new THREE.CircleGeometry(0.32, 28),
+  new THREE.MeshBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+);
+laserSpot.rotation.y = -Math.PI / 2;
+laserSpot.position.x = -PLATE_T / 2 - 0.008;
+laserSpot.visible = false;
+plateGroup.add(laserSpot);
+
+// ---------- 固定后支架 + 水平弹簧测力计 + 刻度标尺 ----------
+const rearWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.38, 2.2), metalBrightMat);
+rearWall.position.set(X_WALL, 0.27 + 3.38 / 2, 0); // 底面紧贴导轨 y = 0.27
+scene.add(rearWall);
+const rearBrace = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.28, 2.2), darkMetalMat);
+rearBrace.position.set(X_WALL + 0.35, 0.41, 0);
+scene.add(rearBrace);
+
+// 水平导向心轴（伸缩套筒严格位于横梁后表面与后支架前表面之间，绝不前突穿板！）
+const springGuide = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.0, 14), railMat);
+springGuide.rotation.z = Math.PI / 2;
+springGuide.position.set(4.42, Y_AXIS, 0);
+scene.add(springGuide);
+
+// 顶部标尺横梁（严格齐平后支架前表面 x = 5.57）
+const scaleBar = new THREE.Mesh(
+  new THREE.BoxGeometry(2.47, 0.14, 0.16),
+  new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 })
+);
+scaleBar.position.set(4.335, Y_AXIS + 0.86, 0);
+scene.add(scaleBar);
+for (let i = 0; i <= 10; i++) {
+  const tick = new THREE.Mesh(new THREE.BoxGeometry(0.025, i % 5 === 0 ? 0.18 : 0.11, 0.18), darkMetalMat);
+  tick.position.set(3.18 + i * 0.22, Y_AXIS + 0.86, 0);
+  scene.add(tick);
+}
+
+// 动态螺旋弹簧（严格连接于横梁后表面 xCollar+0.09 至后支架前表面 X_WALL-0.18，绝不穿模）
+const springMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, metalness: 0.55, roughness: 0.28 });
+let springMesh = null;
+let lastSpringLen = -1;
+function updateSpring(xCollarBack, xWallFront) {
+  const len = Math.max(0.55, xWallFront - xCollarBack);
+  springGuide.scale.set(1, len, 1);
+  springGuide.position.set(xCollarBack + len * 0.5, Y_AXIS, 0);
+  if (Math.abs(len - lastSpringLen) < 0.004 && springMesh) {
+    springMesh.position.set(xCollarBack, Y_AXIS, 0);
+    return;
+  }
+  lastSpringLen = len;
+  const pts = [];
+  const turns = 8;
+  const segs = 112;
+  const rCoil = 0.22;
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const x = u * len;
+    const env = Math.min(1, u * 16, (1 - u) * 16);
+    const ang = u * turns * Math.PI * 2;
+    pts.push(new THREE.Vector3(x, Math.cos(ang) * rCoil * env, Math.sin(ang) * rCoil * env));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const newGeo = new THREE.TubeGeometry(curve, 112, 0.036, 7, false);
+  if (springMesh) {
+    springMesh.geometry.dispose();
+    springMesh.geometry = newGeo;
+  } else {
+    springMesh = new THREE.Mesh(newGeo, springMat);
+    scene.add(springMesh);
+  }
+  springMesh.position.set(xCollarBack, Y_AXIS, 0);
+}
+
+// ---------- 连续半透明流柱（右端按斜靶面精准斜切，绝不穿板！） ----------
+const STREAM_RAD_SEG = 24;
+const STREAM_LEN_SEG = 10;
+const streamGeo = new THREE.BufferGeometry();
+{
+  const vertCount = (STREAM_LEN_SEG + 1) * (STREAM_RAD_SEG + 1);
+  const positions = new Float32Array(vertCount * 3);
+  const uvs = new Float32Array(vertCount * 2);
+  const indices = [];
+  for (let i = 0; i <= STREAM_LEN_SEG; i++) {
+    for (let j = 0; j <= STREAM_RAD_SEG; j++) {
+      const idx = i * (STREAM_RAD_SEG + 1) + j;
+      uvs[idx * 2] = i / STREAM_LEN_SEG;
+      uvs[idx * 2 + 1] = j / STREAM_RAD_SEG;
+    }
+  }
+  for (let i = 0; i < STREAM_LEN_SEG; i++) {
+    for (let j = 0; j < STREAM_RAD_SEG; j++) {
+      const a = i * (STREAM_RAD_SEG + 1) + j;
+      const b = (i + 1) * (STREAM_RAD_SEG + 1) + j;
+      const c = (i + 1) * (STREAM_RAD_SEG + 1) + j + 1;
+      const d = i * (STREAM_RAD_SEG + 1) + j + 1;
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+  streamGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  streamGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  streamGeo.setIndex(indices);
+}
+const streamMat = new THREE.MeshStandardMaterial({
+  color: 0x38bdf8,
+  transparent: true,
+  opacity: 0.34,
+  roughness: 0.18,
+  metalness: 0.05,
+  depthWrite: false,
+  side: THREE.DoubleSide
+});
+const waterTex = window.NB_ASSETS?.applyTex(THREE, streamMat, 'TEX-WATER-RIPPLE', { repeat: [3, 1], tint: '#7dd3fc', roughness: 0.18 });
+const streamMesh = new THREE.Mesh(streamGeo, streamMat);
+streamMesh.renderOrder = 2;
+scene.add(streamMesh);
+
+// 激光专属高能芯柱 + 反射光柱（仅 laser 模式显示）
+const laserCoreMat = new THREE.MeshBasicMaterial({ color: 0xffeff2, transparent: true, opacity: 0.88, depthWrite: false });
+const laserCoreMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1, 16), laserCoreMat);
+laserCoreMesh.rotation.z = Math.PI / 2;
+laserCoreMesh.visible = false;
+scene.add(laserCoreMesh);
+
+const laserReflMat = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.65, depthWrite: false });
+const laserReflMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 4.2, 16), laserReflMat);
+laserReflMesh.geometry.translate(0, 2.1, 0); // 底部原点精准对齐撞击点
+laserReflMesh.visible = false;
+scene.add(laserReflMesh);
+
+function updateStreamGeometry(xPlate, Rjet, thetaRad) {
+  const pos = streamGeo.attributes.position.array;
+  const tanT = Math.tan(thetaRad);
+  const offsetFront = (PLATE_T / 2 + 0.015) / Math.cos(thetaRad);
+  for (let i = 0; i <= STREAM_LEN_SEG; i++) {
+    const u = i / STREAM_LEN_SEG;
+    for (let j = 0; j <= STREAM_RAD_SEG; j++) {
+      const ang = (j / STREAM_RAD_SEG) * Math.PI * 2;
+      const ly = Math.cos(ang) * Rjet;
+      const lz = Math.sin(ang) * Rjet;
+      const xHit = xPlate + ly * tanT - offsetFront;
+      const x = X_NOZZLE + u * Math.max(0.25, xHit - X_NOZZLE);
+      const idx = (i * (STREAM_RAD_SEG + 1) + j) * 3;
+      pos[idx] = x;
+      pos[idx + 1] = Y_AXIS + ly;
+      pos[idx + 2] = lz;
+    }
+  }
+  streamGeo.attributes.position.needsUpdate = true;
+  streamGeo.computeVertexNormals();
+}
+
+// ---------- 高亮紫色半透明微元柱 Δm = ρSvΔt ----------
+const elemGroup = new THREE.Group();
+const elemCyl = new THREE.Mesh(
+  new THREE.CylinderGeometry(1, 1, 1, 28, 1, false),
+  new THREE.MeshStandardMaterial({
+    color: 0x9333ea,
+    emissive: 0x7e22ce,
+    emissiveIntensity: 0.35,
+    transparent: true,
+    opacity: 0.44,
+    roughness: 0.25,
+    depthWrite: false
+  })
+);
+elemCyl.rotation.z = Math.PI / 2;
+const elemRingMat = new THREE.MeshBasicMaterial({ color: 0xa855f7 });
+const elemRingL = new THREE.Mesh(new THREE.TorusGeometry(1, 0.032, 10, 32), elemRingMat);
+elemRingL.rotation.y = Math.PI / 2;
+const elemRingR = new THREE.Mesh(new THREE.TorusGeometry(1, 0.032, 10, 32), elemRingMat);
+elemRingR.rotation.y = Math.PI / 2;
+elemGroup.add(elemCyl, elemRingL, elemRingR);
+elemGroup.position.set(-1.5, Y_AXIS, 0);
+elemGroup.renderOrder = 3;
+scene.add(elemGroup);
+
+const elemLabelEl = document.createElement('div');
+elemLabelEl.className = 'plabel p-aux';
+elemLabelEl.textContent = '微元柱 Δm=0.20kg · L=1.00m';
+const elemLabelObj = new CSS2DObject(elemLabelEl);
+scene.add(elemLabelObj);
+
+// ---------- 高速连续粒子束（InstancedMesh 220 粒子，零穿板保证） ----------
+const PTCL_COUNT = 220;
+const ptclGeo = new THREE.SphereGeometry(1, 10, 8);
+const ptclMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.3, roughness: 0.22 });
+const ptclMesh = new THREE.InstancedMesh(ptclGeo, ptclMat, PTCL_COUNT);
+ptclMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(ptclMesh);
+
+const ptcls = [];
+for (let i = 0; i < PTCL_COUNT; i++) {
+  const radFrac = Math.sqrt(((i * 73) % 100) / 100) * 0.90;
+  const ang = ((i * 137.5) % 360) * Math.PI / 180;
+  const splashAng = ((i * 97.3) % 360) * Math.PI / 180;
+  ptcls.push({
+    phase: i / PTCL_COUNT,
+    ryNorm: Math.cos(ang) * radFrac,
+    rzNorm: Math.sin(ang) * radFrac,
+    splashAng,
+    jitter: (((i * 29) % 100) / 100 - 0.5) * 0.14
+  });
+}
+const _dummy = new THREE.Object3D();
+
+function updateParticles(dtMove, xPlate, Rjet, thetaRad) {
+  const cosT = Math.cos(thetaRad);
+  const sinT = Math.sin(thetaRad);
+  const tanT = Math.tan(thetaRad);
+  // 靶面外法向量（指向来流侧）与切向量（沿板上斜方向）
+  const nx = -cosT, ny = sinT;
+  const tx = sinT, ty = cosT;
+  const isLaser = P.mode === 'laser';
+  const isWind = P.mode === 'wind';
+  const pRad = isLaser ? 0.055 : (isWind ? 0.068 : 0.062);
+  const hitMargin = (PLATE_T / 2 + pRad + 0.01) / cosT;
+  const speedVis = isLaser ? 13.0 : (3.2 + P.v * 0.45);
+  const totalPath = 8.4;
+
+  for (let i = 0; i < PTCL_COUNT; i++) {
+    const pt = ptcls[i];
+    if (dtMove > 0) {
+      pt.phase = (pt.phase + (dtMove * speedVis) / totalPath) % 1;
+    }
+    const ry = pt.ryNorm * Rjet;
+    const rz = pt.rzNorm * Rjet;
+    const xHit = xPlate + ry * tanT - hitMargin;
+    const sHit = Math.max(0.35, xHit - X_NOZZLE);
+    const s = pt.phase * totalPath;
+
+    let x, y, z, sc = pRad;
+    if (s < sHit) {
+      // 入射段
+      x = X_NOZZLE + s;
+      y = Y_AXIS + ry;
+      z = rz;
+      if (isLaser) sc = pRad * 1.1;
+    } else {
+      // 撞击后段：数学保证 d_n >= PLATE_T/2 + pRad，绝不穿板而过！
+      const ds = s - sHit;
+      if (isLaser) {
+        // 激光光子：按反射系数 α 决定反射比例，其余被吸收消失
+        const reflected = (i / PTCL_COUNT) < P.alpha;
+        if (!reflected || ds > 3.6) {
+          sc = 0.0001;
+          x = xHit; y = Y_AXIS + ry; z = rz;
+        } else {
+          // 严格镜像反射方向 (-cos2θ, sin2θ, 0)，其与外法线点积 = cosθ > 0
+          const rdx = -Math.cos(2 * thetaRad);
+          const rdy = Math.sin(2 * thetaRad);
+          x = xHit + rdx * ds;
+          y = Y_AXIS + ry + rdy * ds;
+          z = rz;
+          sc = pRad * Math.max(0.2, 1 - ds / 3.8);
+        }
+      } else {
+        // 水柱 / 风力粒子：法向反弹 α·cosθ + 沿板滑开（严格留在靶板正面！）
+        const vn = P.alpha * cosT;
+        const vt = sinT;
+        const spread = (1 - P.alpha) * 0.58 * cosT;
+        const radT = Math.cos(pt.splashAng);
+        const radZ = Math.sin(pt.splashAng);
+        // 微弱反弹散射，仅当 α > 0.25 时使回弹水珠在视觉上与入射水柱可分辨
+        const rebSpread = P.alpha * 0.16;
+        const dx = vn * nx + (vt + spread * radT + rebSpread * pt.jitter) * tx;
+        const dy = vn * ny + (vt + spread * radT + rebSpread * pt.jitter) * ty;
+        const dz = spread * radZ + rebSpread * Math.sin(pt.splashAng) * 0.5;
+
+        const maxDs = P.alpha > 0.3 ? 3.2 : 1.75;
+        if (ds > maxDs) {
+          sc = 0.0001;
+          x = xHit; y = Y_AXIS + ry; z = rz;
+        } else {
+          x = xHit + dx * ds;
+          y = Y_AXIS + ry + dy * ds;
+          z = rz + dz * ds;
+          // 水柱轻微重力微垂（仅限不穿板方向：沿板面或离板后）
+          if (P.mode === 'water' && P.alpha > 0.15) {
+            const drop = 0.06 * ds * ds;
+            // 确保重力微垂不把粒子压进斜板内部
+            const candY = y - drop;
+            const signedD = (x - xPlate) * nx + (candY - Y_AXIS) * ny;
+            if (signedD >= PLATE_T / 2 + pRad + 0.01) y = candY;
+          }
+          // 严禁跌穿导轨台面
+          if (y < 0.35) { y = 0.35; sc = 0.0001; }
+          else {
+            const fade = Math.max(0.18, 1 - ds / (maxDs * 1.05));
+            sc = pRad * fade;
+          }
+        }
+      }
+    }
+    _dummy.position.set(x, y, z);
+    _dummy.scale.setScalar(sc);
+    _dummy.updateMatrix();
+    ptclMesh.setMatrixAt(i, _dummy.matrix);
+  }
+  ptclMesh.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- 3D 力矢量箭头 + 可爱 SVG 精灵贴纸牌 ----------
+const arrFn = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.6, 0xe11d48, 0.38, 0.24);
+const arrFx = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1.5, 0x16a34a, 0.36, 0.22);
+const arrRefl = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1.4, 0xf59e0b, 0.32, 0.20);
+scene.add(arrFn, arrFx, arrRefl);
+
+const badgeFn = window.NB_SPRITES?.makeBadge(CSS2DObject, 'force-pull', '法向冲击 F_n', { color: '#e11d48' });
+const badgeFx = window.NB_SPRITES?.makeBadge(CSS2DObject, 'force-spring', '测力计 F_x', { color: '#16a34a', mood: 'push' });
+const badgeMode = window.NB_SPRITES?.makeBadge(CSS2DObject, 'fx-badge', '2倍冲击！弹性反弹', { mood: 'hit' });
+[badgeFn, badgeFx, badgeMode].forEach(b => { if (b) scene.add(b); });
+
+// ================= 3. rough.js 手绘教学图与实时 F–v 曲线 =================
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 9) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 0.85, bowing: 0.65, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.7;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    rect(x, y, w, h, o = {}) {
+      if (rc) return add(rc.rectangle(x, y, w, h, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('rect', { x, y, width: w, height: h, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 7, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)];
+      const p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.35 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1[0]},${p1[1]} ${p2[0]},${p2[1]}`, fill: c });
+    },
+    path(d, o = {}) {
+      return plain('path', { d, fill: 'none', stroke: o.c || '#e11d48', 'stroke-width': o.w || 2.1, ...(o.dash ? { 'stroke-dasharray': '4 3' } : {}) });
+    },
+    text(x, y, s, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 12, 'font-family': 'LXGW WenKai,Kaiti SC,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.textContent = s; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawStatic() {
+  // 图 1：柱状微元法示意图
+  const p1 = pen($('fig-1'), 17); p1.clear();
+  // 喷嘴
+  p1.rect(20, 56, 54, 42, { c: '#334155', fill: '#e2e8f0', w: 1.8 });
+  p1.text(47, 81, '喷嘴', { a: 'middle', b: true, s: 12 });
+  // 流体柱
+  p1.rect(74, 62, 238, 30, { c: '#0284c7', fill: 'rgba(56,189,248,0.22)', w: 1.5 });
+  // 高亮紫色微元柱 Δm = ρSvΔt
+  p1.rect(166, 59, 118, 36, { c: '#9333ea', fill: 'rgba(147,51,234,0.24)', w: 2.2 });
+  p1.text(225, 81, 'Δm = ρSvΔt', { a: 'middle', c: '#6b21a8', b: true, s: 12.5 });
+  // 长度标尺 L = vΔt
+  p1.line(166, 108, 284, 108, { c: '#9333ea', w: 1.5 });
+  p1.line(166, 101, 166, 114, { c: '#9333ea', w: 1.5 });
+  p1.line(284, 101, 284, 114, { c: '#9333ea', w: 1.5 });
+  p1.text(225, 125, 'L = v·Δt（截面积 S）', { a: 'middle', c: '#7e22ce', b: true, s: 11.8 });
+  // 速度箭头
+  p1.arrow(90, 44, 150, 44, { c: '#0284c7', w: 2 });
+  p1.text(120, 36, 'v', { a: 'middle', c: '#0284c7', b: true, s: 13 });
+  // 右侧靶板与冲击力
+  p1.rect(312, 22, 16, 110, { c: '#334155', fill: '#cbd5e1', w: 2 });
+  p1.arrow(330, 77, 405, 77, { c: '#e11d48', w: 2.4 });
+  p1.text(368, 66, '冲击力 F', { a: 'middle', c: '#e11d48', b: true, s: 12.5 });
+  p1.text(368, 96, '= ρSv²', { a: 'middle', c: '#d6336c', b: true, s: 12.5 });
+  // 顺壁滑开水花箭头
+  p1.arrow(304, 62, 304, 28, { c: '#0284c7', w: 1.6, h: 6 });
+  p1.arrow(304, 92, 304, 126, { c: '#0284c7', w: 1.6, h: 6 });
+
+  // 图 2：吸收 vs 反弹 & 斜射角 θ 分解
+  const p2 = pen($('fig-2'), 31); p2.clear();
+  // 左半：吸收 vs 反弹对比
+  p2.text(98, 20, '垂直撞击：α=0 vs α=1', { a: 'middle', b: true, s: 12.5, c: '#1a2233' });
+  p2.rect(148, 30, 12, 108, { c: '#334155', fill: '#cbd5e1' });
+  p2.arrow(34, 58, 144, 58, { c: '#0284c7', w: 2.2 });
+  p2.text(85, 50, '来流 v', { a: 'middle', c: '#0284c7', b: true });
+  p2.arrow(140, 58, 140, 32, { c: '#16a34a', w: 1.8, h: 6 });
+  p2.text(106, 39, 'α=0 滑开', { a: 'middle', c: '#16a34a', s: 11, b: true });
+  p2.arrow(142, 98, 48, 98, { c: '#e11d48', w: 2.2 });
+  p2.text(92, 115, 'α=1 反弹 (−v) ⇒ 2倍力', { a: 'middle', c: '#e11d48', s: 11.2, b: true });
+  p2.line(214, 16, 214, 144, { c: '#94a3b8', w: 1.2, dash: true });
+  // 右半：斜射倾角 θ
+  p2.text(328, 20, '斜靶面法向投影（角 θ）', { a: 'middle', b: true, s: 12.5, c: '#1a2233' });
+  // 倾斜靶板
+  p2.line(326, 134, 398, 36, { c: '#334155', w: 5.5 });
+  // 入射水平来流
+  p2.arrow(235, 85, 355, 85, { c: '#0284c7', w: 2.3 });
+  p2.text(266, 77, '来流 v', { c: '#0284c7', b: true });
+  // 靶板法线 n（垂直斜板指向左上方）
+  p2.line(362, 85, 294, 35, { c: '#9333ea', w: 1.6, dash: true });
+  p2.text(286, 33, '法线 n', { c: '#9333ea', b: true, s: 11.5 });
+  p2.text(312, 74, 'θ', { c: '#d6336c', b: true, s: 13 });
+  // 法向冲击力 Fn
+  p2.arrow(364, 86, 418, 125, { c: '#e11d48', w: 2.3 });
+  p2.text(404, 142, 'F_n ⊥ 板面', { a: 'middle', c: '#e11d48', b: true, s: 11.5 });
+  // 反弹/滑行箭
+  p2.arrow(356, 82, 338, 38, { c: '#f59e0b', w: 1.8, h: 6 });
+}
+
+function drawLiveChart(c) {
+  const svg = $('live-svg');
+  const p = pen(svg, 5);
+  p.clear();
+  const ox = 28, oy = 96, W = 168, H = 76;
+  p.arrow(ox - 4, oy, ox + W + 6, oy, { c: '#475569', w: 1.3, h: 5 });
+  p.arrow(ox, oy + 4, ox, oy - H - 6, { c: '#475569', w: 1.3, h: 5 });
+
+  if (P.mode === 'laser') {
+    p.text(ox + 5, oy - H + 1, 'F (μN)', { s: 10, c: '#1f3a6e', b: true });
+    p.text(ox + W + 2, oy + 13, 'P (W)', { a: 'end', s: 9.8, c: '#475569' });
+    const pMax = 1500;
+    const fMax = (2 * pMax / C_LIGHT) * 1e6; // 10 μN
+    const sx = val => ox + (val / pMax) * W;
+    const sy = f_uN => oy - (f_uN / fMax) * (H - 6);
+    // k=1 (全吸收) & k=2 (全反射) 两条对比参考线
+    p.line(sx(0), sy(0), sx(pMax), sy((pMax / C_LIGHT) * 1e6), { c: '#0284c7', w: 1.4, dash: true });
+    p.line(sx(0), sy(0), sx(pMax), sy((2 * pMax / C_LIGHT) * 1e6), { c: '#ea580c', w: 1.4, dash: true });
+    // 当前 α, θ 实际直线
+    const fEndCur = ((1 + P.alpha) * (pMax / C_LIGHT) * c.cosT) * 1e6;
+    p.line(sx(0), sy(0), sx(pMax), sy(fEndCur), { c: '#e11d48', w: 2.2 });
+    const cx = sx(P.power), cy = sy(c.Fn * 1e6);
+    p.line(cx, oy, cx, cy, { c: '#9333ea', w: 1.1, dash: true });
+    p.circle(cx, cy, 4.0, { c: '#e11d48', fill: '#e11d48' });
+    p.text(sx(pMax) - 2, sy((2 * pMax / C_LIGHT) * 1e6) + 9, '2P/c', { a: 'end', s: 9.2, c: '#ea580c', b: true });
+    p.text(sx(pMax) - 2, sy((pMax / C_LIGHT) * 1e6) + 9, 'P/c', { a: 'end', s: 9.2, c: '#0284c7', b: true });
+    p.text(Math.min(ox + W - 4, cx + 6), Math.max(18, cy - 6), `${(c.Fn * 1e6).toFixed(2)}μN`, { s: 9.8, c: '#d6336c', b: true });
+    return;
+  }
+
+  // 水柱 / 风力模式：绘制 F–v 抛物线（展示 F ∝ v² 平方暴增！）
+  p.text(ox + 5, oy - H + 1, 'F_n (N) ∝ v²', { s: 10, c: '#1f3a6e', b: true });
+  p.text(ox + W + 2, oy + 13, 'v (m/s)', { a: 'end', s: 9.8, c: '#475569' });
+  const vMax = 20;
+  const geomPow = P.mode === 'wind' ? (c.cosT * c.cosT) : c.cosT;
+  const coeffRef = 2 * P.rho * c.Sm2 * geomPow; // k=2 曲线上限作标尺
+  const coeffCur = c.k * P.rho * c.Sm2 * geomPow;
+  const fTop = Math.max(1e-3, coeffRef * vMax * vMax);
+  const sx = v => ox + (v / vMax) * W;
+  const sy = f => oy - (f / fTop) * (H - 6);
+
+  // k=2 与 k=1 参考抛物线
+  let dK2 = '', dK1 = '', dCur = '';
+  for (let i = 0; i <= 32; i++) {
+    const vv = (i / 32) * vMax;
+    const x = sx(vv).toFixed(1);
+    dK2 += (i === 0 ? 'M' : ' L') + `${x},${sy(coeffRef * vv * vv).toFixed(1)}`;
+    dK1 += (i === 0 ? 'M' : ' L') + `${x},${sy(0.5 * coeffRef * vv * vv).toFixed(1)}`;
+    dCur += (i === 0 ? 'M' : ' L') + `${x},${sy(coeffCur * vv * vv).toFixed(1)}`;
+  }
+  p.path(dK2, { c: '#f59e0b', w: 1.2, dash: true });
+  p.path(dK1, { c: '#0284c7', w: 1.2, dash: true });
+  p.path(dCur, { c: '#e11d48', w: 2.3 });
+
+  const cx = sx(P.v), cy = sy(c.Fn);
+  p.line(cx, oy, cx, cy, { c: '#9333ea', w: 1.1, dash: true });
+  p.line(ox, cy, cx, cy, { c: '#9333ea', w: 1.1, dash: true });
+  p.circle(cx, cy, 4.2, { c: '#e11d48', fill: '#e11d48' });
+  p.text(ox + W - 2, oy - H + 11, 'k=2', { a: 'end', s: 9.2, c: '#d97706', b: true });
+  p.text(ox + W - 2, sy(0.5 * fTop) + 9, 'k=1', { a: 'end', s: 9.2, c: '#0284c7', b: true });
+  p.text(Math.min(ox + W - 34, cx + 5), Math.max(20, cy - 6), `(${P.v}, ${c.Fn >= 100 ? c.Fn.toFixed(0) : c.Fn.toFixed(1)}N)`, { s: 9.6, c: '#d6336c', b: true });
+}
+
+// ================= 4. 场景同步与 UI 联动 =================
+function sync(dtMove = 0) {
+  const c = computePhysics();
+  const isLaser = P.mode === 'laser';
+  const isWind = P.mode === 'wind';
+
+  // 1) 发射头与靶板特效按模式切换
+  headWater.visible = P.mode === 'water';
+  headWind.visible = isWind;
+  headLaser.visible = isLaser;
+  windRotor.visible = isWind;
+  laserCoreMesh.visible = isLaser;
+  laserSpot.visible = isLaser;
+
+  // 靶板反射率材质视觉反馈（激光模式下 α=0 暗黑吸收体 → α=1 银亮反射镜）
+  if (isLaser) {
+    const shade = Math.round(75 + P.alpha * 175);
+    plateMat.color.setRGB(shade / 255, (shade + 5) / 255, Math.min(255, shade + 12) / 255);
+    plateMat.metalness = 0.25 + P.alpha * 0.65;
+    plateMat.roughness = 0.65 - P.alpha * 0.55;
+  } else {
+    plateMat.color.set('#f1f5f9');
+    plateMat.metalness = 0.48;
+    plateMat.roughness = 0.28;
+  }
+
+  // 2) 流束半径与弹簧测力计压缩量（严格限位 <= MAX_COMP，永不撞后支架！）
+  const Rjet = isLaser ? 0.16 : (isWind ? Math.min(0.64, 0.28 + 0.115 * Math.sqrt(P.S)) : Math.min(0.42, 0.14 + 0.085 * Math.sqrt(P.S)));
+  let forceNorm = 0;
+  if (P.mode === 'water') forceNorm = Math.min(1, c.Fx / 120);
+  else if (isWind) forceNorm = Math.min(1, c.Fx / 3600);
+  else forceNorm = Math.min(1, (c.Fx * 1e6) / 6.0);
+
+  const compEq = Math.min(MAX_COMP, (0.10 + 0.90 * Math.pow(forceNorm, 0.72)) * MAX_COMP * (c.Fx > 1e-12 ? 1 : 0));
+  const compNow = Math.min(MAX_COMP, Math.max(0, compEq * springAnim));
+  const xPlate = X_PLATE_0 + compNow;
+  const xCollarBack = xPlate + YOKE_BACK + 0.09;
+
+  carriageGroup.position.x = xPlate;
+  plateGroup.rotation.z = -c.rad;
+  updateSpring(xCollarBack, X_WALL - 0.18);
+
+  // 滑车表情小精灵根据受冲击强度动态换表情！
+  if (carFace) {
+    if (forceNorm > 0.75) carFace.setMood('panic');
+    else if (forceNorm > 0.42) carFace.setMood('sweat');
+    else if (forceNorm > 0.15) carFace.setMood('push');
+    else carFace.setMood('calm');
+  }
+
+  // 风机与叶轮旋转
+  if (isWind && dtMove > 0) {
+    blowerFan.rotation.x += dtMove * (2.5 + P.v * 0.45);
+    windRotor.rotation.x += dtMove * (1.8 + P.v * 0.36) * c.cosT;
+  }
+
+  // 3) 流柱材质、斜切流柱网格 & 激光反射光束
+  if (P.mode === 'water') {
+    streamMat.color.set('#38bdf8');
+    streamMat.opacity = 0.35;
+    ptclMat.color.set('#0284c7');
+    ptclMat.emissive.set('#0369a1');
+    if (waterTex && dtMove > 0) waterTex.offset.x = (waterTex.offset.x - dtMove * (0.4 + P.v * 0.08)) % 1;
+  } else if (isWind) {
+    streamMat.color.set('#67e8f9');
+    streamMat.opacity = 0.16;
+    ptclMat.color.set('#06b6d4');
+    ptclMat.emissive.set('#0891b2');
+  } else {
+    streamMat.color.set('#fb7185');
+    streamMat.opacity = 0.34;
+    ptclMat.color.set('#ffe4e6');
+    ptclMat.emissive.set('#ff1e4d');
+  }
+  updateStreamGeometry(xPlate, Rjet, c.rad);
+
+  if (isLaser) {
+    const xHitCenter = xPlate - (PLATE_T / 2 + 0.015) / c.cosT;
+    const coreLen = Math.max(0.3, xHitCenter - X_NOZZLE);
+    laserCoreMesh.scale.set(1, coreLen, 1);
+    laserCoreMesh.position.set(X_NOZZLE + coreLen / 2, Y_AXIS, 0);
+    // 反射光柱（仅 α > 0.03 时显示，精确沿镜像反射角 -cos2θ, sin2θ 射出）
+    laserReflMesh.visible = P.alpha > 0.03;
+    if (laserReflMesh.visible) {
+      laserReflMat.opacity = 0.18 + 0.65 * P.alpha;
+      laserReflMesh.position.set(xHitCenter, Y_AXIS, 0);
+      const rDir = new THREE.Vector3(-Math.cos(2 * c.rad), Math.sin(2 * c.rad), 0).normalize();
+      laserReflMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), rDir);
+    }
+  } else {
+    laserReflMesh.visible = false;
+  }
+
+  // 4) 紫色高亮微元柱 Δm = ρSvΔt（严格限位在斜板前沿之外，永不穿板！）
+  const showElem = $('c-elem').checked;
+  elemGroup.visible = showElem;
+  elemLabelObj.visible = showElem;
+  if (showElem) {
+    const elemLen = isLaser ? 1.30 : Math.min(1.85, Math.max(0.62, 0.42 + P.v * 0.072));
+    const elemR = Rjet * 1.13;
+    elemCyl.scale.set(elemR, elemLen, elemR);
+    elemRingL.scale.set(elemR, elemR, 1);
+    elemRingR.scale.set(elemR, elemR, 1);
+    elemRingL.position.x = -elemLen / 2;
+    elemRingR.position.x = elemLen / 2;
+
+    // 计算微元柱最右允许中心，保证即使下边缘也绝不触碰斜靶面或风力叶轮
+    const frontClearance = isWind ? (PLATE_T / 2 + 0.24) : (PLATE_T / 2 + 0.06);
+    const xSafeRight = xPlate - Rjet * Math.tan(c.rad) - frontClearance / c.cosT;
+    const xStartC = X_NOZZLE + elemLen / 2 + 0.18;
+    const xEndC = Math.max(xStartC + 0.25, xSafeRight - elemLen / 2);
+    const cycleFrac = playing ? ((simT * (isLaser ? 0.52 : (0.18 + P.v * 0.022))) % 1) : 0.52;
+    const xElem = xStartC + cycleFrac * (xEndC - xStartC);
+    elemGroup.position.set(xElem, Y_AXIS, 0);
+    elemLabelObj.position.set(xElem, Y_AXIS - elemR - 0.36, 0.1);
+    elemLabelEl.textContent = isLaser
+      ? `光子微元 ΔE=${c.dE.toFixed(1)}J · L=cΔt`
+      : `微元 Δm=${c.dm.toFixed(2)}kg · L=${c.L.toFixed(2)}m`;
+  }
+
+  // 5) 连续高速粒子束更新
+  updateParticles(dtMove, xPlate, Rjet, c.rad);
+
+  // 6) 3D 力矢量箭头与精灵贴纸（零力/零反弹时严格隐藏防幽灵标签）
+  const showVec = $('c-vec').checked;
+  const hasForce = c.Fn > 1e-12;
+  arrFn.visible = showVec && hasForce;
+  arrFx.visible = showVec && hasForce;
+  if (badgeFn) badgeFn.visible = showVec && hasForce;
+  if (badgeFx) badgeFx.visible = showVec && hasForce;
+
+  if (showVec && hasForce) {
+    // 法向冲击力箭头：箭头尖端触及靶板正面偏上处，箭身完全留在正面，零穿板！
+    const fLen = 0.85 + 1.35 * forceNorm;
+    const dirFn = new THREE.Vector3(c.cosT, -c.sinT, 0).normalize();
+    const tipY = Y_AXIS + 0.72;
+    const tipX = xPlate + 0.72 * Math.tan(c.rad) - (PLATE_T / 2 + 0.05) / c.cosT;
+    const tailPos = new THREE.Vector3(tipX, tipY, 0.35).addScaledVector(dirFn, -fLen);
+    arrFn.position.copy(tailPos);
+    arrFn.setDirection(dirFn);
+    arrFn.setLength(fLen, 0.34, 0.21);
+    if (badgeFn) {
+      badgeFn.setLabel(`法向冲击 F_n=${fmtForce(c.Fn, isLaser)}`);
+      badgeFn.position.set(tailPos.x - 0.15, tailPos.y + 0.48, 0.35);
+    }
+
+    // 测力计弹簧水平弹力（与 Fx 平衡，位于横梁上方指向 -x）
+    const fxLen = 0.80 + 1.25 * forceNorm;
+    arrFx.position.set(xCollarBack + 0.10, Y_AXIS + 1.25, 0);
+    arrFx.setDirection(new THREE.Vector3(-1, 0, 0));
+    arrFx.setLength(fxLen, 0.32, 0.20);
+    if (badgeFx) {
+      badgeFx.setLabel(`测力计 F_x=${fmtForce(c.Fx, isLaser)}`);
+      badgeFx.position.set(xCollarBack + 0.10 - fxLen * 0.5, Y_AXIS + 1.66, 0);
+    }
+  }
+
+  // 反弹速度提示箭头（仅 α > 0.05 且开启力矢量时显示）
+  const showReflArr = showVec && P.alpha > 0.05;
+  arrRefl.visible = showReflArr;
+  if (showReflArr) {
+    const rDir = new THREE.Vector3(-Math.cos(2 * c.rad), Math.sin(2 * c.rad), 0).normalize();
+    const rOrigX = xPlate - (PLATE_T / 2 + 0.16) / c.cosT;
+    arrRefl.position.set(rOrigX, Y_AXIS + 0.28, 0.42);
+    arrRefl.setDirection(rDir);
+    arrRefl.setLength(0.75 + 0.95 * P.alpha, 0.28, 0.17);
+  }
+
+  // 模式/双倍冲击徽章
+  if (badgeMode) {
+    if (!showVec) {
+      badgeMode.visible = false;
+    } else if (isWind) {
+      badgeMode.visible = true;
+      badgeMode.setMood('sync');
+      badgeMode.setLabel(`风动能功率 P=${c.Pwind >= 1000 ? (c.Pwind / 1000).toFixed(2) + ' kW' : c.Pwind.toFixed(0) + ' W'}`);
+      badgeMode.position.set(xPlate, Y_AXIS + 1.68, 0);
+    } else if (P.alpha >= 0.95) {
+      badgeMode.visible = true;
+      badgeMode.setMood('hit');
+      badgeMode.setLabel(isLaser ? '全反射 k=2：F=2P/c！' : '原速反弹 k=2：双倍冲击！');
+      badgeMode.position.set(xPlate - 0.15, Y_AXIS + 1.68, 0);
+    } else if (P.alpha <= 0.05) {
+      badgeMode.visible = true;
+      badgeMode.setMood('smoke');
+      badgeMode.setLabel(isLaser ? '全吸收 k=1：F=P/c' : '顺壁滑开 k=1：不反弹');
+      badgeMode.position.set(xPlate - 0.15, Y_AXIS + 1.68, 0);
+    } else {
+      badgeMode.visible = false;
+    }
+  }
+
+  // 7) 同步 HUD、便利贴、实时 .tip 代入条与 F–v 抛物线
+  if (isLaser) {
+    $('r-line1').innerHTML = `微元 (Δt=0.10 s)：L = <b id="r-L">3.0×10⁷ m</b>　ΔE = <b id="r-dm">${c.dE.toFixed(1)} J</b>`;
+    $('r-line2').innerHTML = `光压 F<sub>n</sub> = <b id="r-Fn">${fmtForce(c.Fn, true)}</b>（全吸 <b>${fmtForce(c.F_abs, true)}</b> vs 全反 <b>${fmtForce(c.F_ref, true)}</b>）　Δp = <b id="r-imp">${fmtImpulse(c.dp, true)}</b>`;
+    $('r-st').textContent = `激光光子流 · P=${P.power} W，k = ${c.k.toFixed(2)}（${P.alpha >= 0.95 ? '全反射 2P/c' : (P.alpha <= 0.05 ? '全吸收 P/c' : '部分反射')}）`;
+    $('r-info').textContent = `全吸收 F=P/c=${fmtForce(c.F_abs, true)}，全反射 F=2P/c=${fmtForce(c.F_ref, true)}；光强压强 p=F/S=${(c.pressure * 1e3).toFixed(2)} mPa`;
+    $('lk-1').textContent = '微元能量 ΔE';
+    $('st-dm').textContent = `${c.dE.toFixed(1)} J`;
+    $('lk-2').textContent = '光压对比';
+    $('st-L').textContent = `${(c.F_abs * 1e6).toFixed(2)} / ${(c.F_ref * 1e6).toFixed(2)} μN`;
+    $('lk-3').textContent = '当前光压 F_n';
+    $('st-Fn').textContent = fmtForce(c.Fn, true);
+    $('lk-4').textContent = '冲量 FΔt';
+    $('st-dp').textContent = fmtImpulse(c.dp, true);
+    $('st-msg').textContent = `F = (1+α)P/c·cosθ = ${fmtForce(c.Fn, true)} (k=${c.k.toFixed(2)})`;
+    $('live-sub').innerHTML = `👉 当前代入（激光）：P = <b>${P.power} W</b>，α = <b>${P.alpha.toFixed(2)}</b> (k=${c.k.toFixed(2)})，θ = <b>${P.theta}°</b> ⇒ F<sub>n</sub> = <b>${fmtForce(c.Fn, true)}</b>（全吸 ${fmtForce(c.F_abs, true)} vs 全反 ${fmtForce(c.F_ref, true)}）`;
+  } else if (isWind) {
+    $('r-line1').innerHTML = `微元 (Δt=0.10 s)：L = <b id="r-L">${c.L.toFixed(2)} m</b>　Δm = <b id="r-dm">${c.dm.toFixed(2)} kg</b>　风功率 P = <b>${c.Pwind.toFixed(0)} W</b>`;
+    $('r-line2').innerHTML = `法向力 F<sub>n</sub> = <b id="r-Fn">${fmtForce(c.Fn, false)}</b>　测力计 F<sub>x</sub> = <b id="r-Fx">${fmtForce(c.Fx, false)}</b>　冲量 FΔt = <b id="r-imp">${fmtImpulse(c.dp, false)}</b>`;
+    $('r-st').textContent = simT >= T_END ? '✅ 稳态风力发电演示完成（点重播再看）' : `风力发电机 · P = ½ρSv³cosθ = ${c.Pwind.toFixed(0)} W (${(c.Pwind / 1000).toFixed(2)} kW)`;
+    $('r-info').textContent = `风速加倍至 ${(P.v * 2)} m/s 时，风动能功率将暴增 8 倍至 ${(c.Pwind * 8 / 1000).toFixed(1)} kW（∝ v³）！`;
+    $('lk-1').textContent = '微元质量 Δm';
+    $('st-dm').textContent = `${c.dm.toFixed(2)} kg`;
+    $('lk-2').textContent = '风动能功率 P';
+    $('st-L').textContent = `${c.Pwind.toFixed(0)} W`;
+    $('lk-3').textContent = '法向冲击 F_n';
+    $('st-Fn').textContent = fmtForce(c.Fn, false);
+    $('lk-4').textContent = '冲量 FΔt';
+    $('st-dp').textContent = fmtImpulse(c.dp, false);
+    $('st-msg').textContent = `P = ½ρSv³cosθ = ${c.Pwind.toFixed(0)} W（∝ v³）`;
+    $('live-sub').innerHTML = `👉 当前代入（风力）：ρ = <b>${P.rho.toFixed(1)} kg/m³</b>，S = <b>${P.S.toFixed(1)} m²</b>，v = <b>${P.v} m/s</b>，θ = <b>${P.theta}°</b> ⇒ P<sub>风</sub> = <b>${c.Pwind.toFixed(0)} W</b>，F<sub>n</sub> = <b>${fmtForce(c.Fn, false)}</b>`;
+  } else {
+    $('r-line1').innerHTML = `微元 (Δt=0.10 s)：L = <b id="r-L">${c.L.toFixed(2)} m</b>　Δm = <b id="r-dm">${c.dm.toFixed(3)} kg</b>　流量 = <b>${c.mdot.toFixed(2)} kg/s</b>`;
+    $('r-line2').innerHTML = `法向力 F<sub>n</sub> = <b id="r-Fn">${fmtForce(c.Fn, false)}</b>　测力计 F<sub>x</sub> = <b id="r-Fx">${fmtForce(c.Fx, false)}</b>　冲量 FΔt = <b id="r-imp">${fmtImpulse(c.dp, false)}</b>`;
+    $('r-st').textContent = simT >= T_END
+      ? '✅ 稳态冲击平衡（演示完成，点「重播」再次观察）'
+      : `高压水柱 · ${P.alpha >= 0.95 ? '原速反弹双倍冲击' : (P.alpha <= 0.05 ? '顺壁流走不反弹' : '部分弹性反弹')} (k = ${c.k.toFixed(2)})`;
+    $('r-info').textContent = `v = ${P.v} m/s 时 F_n = ${c.Fn.toFixed(1)} N；若流速加倍至 ${P.v * 2} m/s，冲击力将暴增 4 倍至 ${(c.Fn * 4).toFixed(1)} N！`;
+    $('lk-1').textContent = '微元质量 Δm';
+    $('st-dm').textContent = `${c.dm.toFixed(3)} kg`;
+    $('lk-2').textContent = '微元柱长 L';
+    $('st-L').textContent = `${c.L.toFixed(2)} m`;
+    $('lk-3').textContent = '法向冲击 F_n';
+    $('st-Fn').textContent = fmtForce(c.Fn, false);
+    $('lk-4').textContent = '动量变 Δp';
+    $('st-dp').textContent = fmtImpulse(c.dp, false);
+    $('st-msg').textContent = `F_n = ${c.Fn.toFixed(1)} N，F_x = ${c.Fx.toFixed(1)} N (k=${c.k.toFixed(2)})`;
+    $('live-sub').innerHTML = `👉 当前代入（水柱）：ρ = <b>${P.rho} kg/m³</b>，S = <b>${P.S.toFixed(1)} cm²</b>，v = <b>${P.v} m/s</b>，α = <b>${P.alpha.toFixed(2)}</b>，θ = <b>${P.theta}°</b> ⇒ F<sub>n</sub> = <b>${c.Fn.toFixed(1)} N</b>，测力计 F<sub>x</sub> = <b>${c.Fx.toFixed(1)} N</b>（Δp = ${c.dp.toFixed(2)} N·s）`;
+  }
+
+  drawLiveChart(c);
+}
+
+// ================= 5. 预设与滑块事件绑定 =================
+const PRESETS = {
+  p1: { mode: 'water', v: 10, S: 2.0, rho: 1000, power: 300, alpha: 0.0, theta: 0 },
+  p2: { mode: 'water', v: 10, S: 2.0, rho: 1000, power: 300, alpha: 1.0, theta: 0 },
+  p3: { mode: 'wind',  v: 10, S: 10.0, rho: 1.2, power: 300, alpha: 0.0, theta: 0 },
+  p4: { mode: 'laser', v: 10, S: 2.0, rho: 1000, power: 300, alpha: 1.0, theta: 0 }
+};
+
+function configureSlidersForMode() {
+  const sV = $('s-v'), sS = $('s-S'), sRP = $('s-rhoP'), wrapV = $('wrap-v');
+  if (P.mode === 'water') {
+    wrapV.classList.remove('disabled');
+    sV.disabled = false;
+    $('nm-v').innerHTML = '流速 <b>v</b>';
+    $('nm-S').innerHTML = '截面 <b>S</b>';
+    $('nm-rhoP').innerHTML = '密度 <b>ρ</b>';
+    sRP.min = '600'; sRP.max = '2000'; sRP.step = '100'; sRP.value = String(P.rho);
+    $('o-v').textContent = `${P.v} m/s`;
+    $('o-S').textContent = `${P.S.toFixed(1)} cm²`;
+    $('o-rhoP').textContent = `${P.rho} kg/m³`;
+  } else if (P.mode === 'wind') {
+    wrapV.classList.remove('disabled');
+    sV.disabled = false;
+    $('nm-v').innerHTML = '风速 <b>v</b>';
+    $('nm-S').innerHTML = '叶轮 <b>S</b>';
+    $('nm-rhoP').innerHTML = '空气 <b>ρ</b>';
+    sRP.min = '0.8'; sRP.max = '1.6'; sRP.step = '0.1'; sRP.value = String(P.rho);
+    $('o-v').textContent = `${P.v} m/s`;
+    $('o-S').textContent = `${P.S.toFixed(1)} m²`;
+    $('o-rhoP').textContent = `${P.rho.toFixed(1)} kg/m³`;
+  } else {
+    wrapV.classList.add('disabled');
+    sV.disabled = true;
+    $('nm-v').innerHTML = '光速 <b>c</b>';
+    $('nm-S').innerHTML = '光斑 <b>S</b>';
+    $('nm-rhoP').innerHTML = '功率 <b>P</b>';
+    sRP.min = '100'; sRP.max = '1500'; sRP.step = '50'; sRP.value = String(P.power);
+    $('o-v').textContent = '3×10⁸ m/s';
+    $('o-S').textContent = `${P.S.toFixed(1)} cm²`;
+    $('o-rhoP').textContent = `${P.power} W`;
+  }
+  sV.value = String(P.v);
+  sS.value = String(P.S);
+  $('s-alpha').value = String(P.alpha);
+  $('o-alpha').textContent = `${P.alpha.toFixed(2)} (k=${(1 + P.alpha).toFixed(1)})`;
+  $('s-theta').value = String(P.theta);
+  $('o-theta').textContent = `${P.theta}°`;
+}
+
+function showToast(title, sub) {
+  const el = $('toast');
+  el.innerHTML = `${title}<small>${sub}</small>`;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function applyPreset(key, autoPlay = true) {
+  Object.assign(P, PRESETS[key]);
+  configureSlidersForMode();
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+  simT = 0;
+  toastDone = false;
+  springAnim = autoPlay ? 0.15 : 1.0;
+  playing = autoPlay;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+  sync(0);
+}
+
+$('s-v').addEventListener('input', e => {
+  P.v = parseFloat(e.target.value);
+  $('o-v').textContent = `${P.v} m/s`;
+  springAnim = 1.0;
+  sync(0);
+});
+$('s-S').addEventListener('input', e => {
+  P.S = parseFloat(e.target.value);
+  $('o-S').textContent = P.mode === 'wind' ? `${P.S.toFixed(1)} m²` : `${P.S.toFixed(1)} cm²`;
+  springAnim = 1.0;
+  sync(0);
+});
+$('s-rhoP').addEventListener('input', e => {
+  const val = parseFloat(e.target.value);
+  if (P.mode === 'laser') {
+    P.power = val;
+    $('o-rhoP').textContent = `${P.power} W`;
+  } else {
+    P.rho = val;
+    $('o-rhoP').textContent = P.mode === 'wind' ? `${P.rho.toFixed(1)} kg/m³` : `${P.rho} kg/m³`;
+  }
+  springAnim = 1.0;
+  sync(0);
+});
+$('s-alpha').addEventListener('input', e => {
+  P.alpha = parseFloat(e.target.value);
+  $('o-alpha').textContent = `${P.alpha.toFixed(2)} (k=${(1 + P.alpha).toFixed(1)})`;
+  springAnim = 1.0;
+  sync(0);
+});
+$('s-theta').addEventListener('input', e => {
+  P.theta = parseFloat(e.target.value);
+  $('o-theta').textContent = `${P.theta}°`;
+  springAnim = 1.0;
+  sync(0);
+});
+
+$('c-elem').addEventListener('change', () => sync(0));
+$('c-vec').addEventListener('change', () => sync(0));
+
+$('b-play').onclick = () => {
+  if (simT >= T_END) {
+    simT = 0;
+    toastDone = false;
+    springAnim = 0.15;
+  }
+  playing = !playing;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+};
+$('b-reset').onclick = () => {
+  simT = 0;
+  toastDone = false;
+  playing = false;
+  springAnim = 1.0;
+  $('b-play').textContent = '▶ 播放';
+  sync(0);
+};
+
+// 右上角视角切换按钮（绝不含播放/重置）
+const viewBtns = [$('b-view-iso'), $('b-view-front'), $('b-view-top')];
+function setView(activeBtn, pos, tgt) {
+  viewBtns.forEach(b => b.classList.toggle('on', b === activeBtn));
+  camera.position.set(pos[0], pos[1], pos[2]);
+  controls.target.set(tgt[0], tgt[1], tgt[2]);
+  controls.update();
+}
+$('b-view-iso').onclick = () => setView($('b-view-iso'), [0.7, 4.3, 11.4], [0.5, 2.25, 0]);
+$('b-view-front').onclick = () => setView($('b-view-front'), [0.5, 2.45, 11.8], [0.5, 2.45, 0]);
+$('b-view-top').onclick = () => setView($('b-view-top'), [0.5, 11.6, 3.6], [0.5, 2.2, 0]);
+
+document.querySelectorAll('.pbtn, .demo').forEach(b =>
+  b.addEventListener('click', () => applyPreset(b.dataset.preset, true))
+);
+
+// ================= 6. 自适应缩放、线圈装订与主动画循环 =================
+function resize() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  if (w > 0 && h > 0) {
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    labelRenderer.setSize(w, h);
+  }
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding');
+  b.innerHTML = '';
+  for (let i = 0; i < Math.ceil(innerHeight / 33) + 1; i++) {
+    b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+  }
+}
+addEventListener('resize', buildRings);
+
+let prevTime = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prevTime) / 1000);
+  prevTime = now;
+
+  if (playing) {
+    const oldT = simT;
+    simT = Math.min(T_END, simT + dt);
+    // 弹簧测力计柔和阻尼压缩曲线（前 0.55 s 压缩至平衡位置并微微稳住）
+    if (simT < 0.75) {
+      const u = simT / 0.75;
+      springAnim = 1 - Math.exp(-5.2 * u) * Math.cos(6.5 * u);
+    } else {
+      springAnim = 1.0;
+    }
+
+    if (!toastDone && oldT < 1.35 && simT >= 1.35) {
+      toastDone = true;
+      const c = computePhysics();
+      if (P.mode === 'laser') {
+        showToast('💡 光子流稳态光压！', `F = (1+α)P/c = ${fmtForce(c.Fn, true)}（全吸 ${fmtForce(c.F_abs, true)} vs 全反 ${fmtForce(c.F_ref, true)}）`);
+      } else if (P.mode === 'wind') {
+        showToast('🌬️ 风力发电机微元法！', `扫风功率 P = ½ρSv³cosθ = ${c.Pwind.toFixed(0)} W（∝ v³）`);
+      } else {
+        showToast('⚡ 微元柱撞击稳态平衡！', `Δm = ${c.dm.toFixed(3)} kg，冲量 FΔt = Δp = ${c.dp.toFixed(2)} N·s`);
+      }
+    }
+
+    if (simT >= T_END) {
+      playing = false;
+      springAnim = 1.0;
+      $('b-play').textContent = '▶ 重播';
+    }
+    sync(dt);
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+resize();
+buildRings();
+drawStatic();
+applyPreset('p1', false);
+requestAnimationFrame(tick);
+
+// 动态导入 rough.js 手绘引擎（离线或网络不可用时自动无缝降级纯 SVG）
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => {
+    roughLib = m.default;
+    drawStatic();
+    drawLiveChart(computePhysics());
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>

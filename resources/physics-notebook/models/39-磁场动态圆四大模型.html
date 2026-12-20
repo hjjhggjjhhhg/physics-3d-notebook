@@ -1,0 +1,2571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>磁场动态圆四大模型 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#2563eb; --c3:#16a34a; --c4:#ff7a1a; --aux:#7c3aed;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#eeeaff;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 5px #facc15}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.plabel{font:700 11.8px var(--hand);color:#fff;background:rgba(24,24,48,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.28}
+.plabel.p-red{background:rgba(214,51,108,.94);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.94);color:#fff}
+.plabel.p-aux{background:rgba(124,58,237,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.94);color:#fff}
+.plabel.p-cyan{background:rgba(8,145,178,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b;border:1px solid #cbd5e1}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 196px)}
+.hud-card{background:rgba(18,24,48,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:19.5px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.85;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.6px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.4px;line-height:1.54;min-width:255px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .ok{color:#86efac}
+.readout .muted{opacity:.82;font-size:11px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.1px var(--hand);border:none;border-radius:999px;padding:4.5px 10px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s;white-space:nowrap}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+label.chip input{accent-color:#7c3aed;cursor:pointer}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.97);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:15px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.26s;text-align:center;max-width:84%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast.focus{border-color:#16a34a;color:#14532d;background:rgba(240,253,244,.97)}
+.toast small{display:block;font-size:12.2px;font-weight:400;color:#475569;margin-top:3px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(16,22,44,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.7px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-color:#ddd6fe;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px 12px}
+.sl{display:grid;grid-template-columns:68px 1fr 50px;align-items:center;gap:5px;font-size:12px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.4px}
+.sl span.nm b{color:#e9d5ff}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+@media (max-width:1180px){.sliders{grid-template-columns:1fr 1fr}}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:26px 24px 90px 58px;font-size:15.8px;line-height:1.68}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:26px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.8px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:24px}
+h2{font-size:19.8px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700;margin-top:6px}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.22;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:7px 0 7px 4px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.72);font-size:16px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:2px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:14.2px}
+.tip b{font-family:ui-monospace,Menlo,monospace;color:#5b21b6}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.4px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f;margin-top:2px}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.2px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left;vertical-align:top}
+table.cmp th{background:rgba(233,213,255,.55)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.6px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(196,181,253,.78)}
+.sticky h3{font-size:15.4px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.4px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.2px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:16px;background:#e9e5ff;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '放缩圆 · 同向异速', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '旋转圆 · 360°覆盖', sections: ['s3'] },
+  { title: '平移圆与磁聚焦', sections: ['s4'], foldTables: true },
+  { title: '压轴例题与避坑', sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">磁场动态圆四大模型<small>选择性必修二 · 高考压轴</small></div>
+        <div class="legend">
+          <span><i style="background:#7c3aed"></i>圆心轨迹线</span>
+          <span><i style="background:#d97706"></i>包络/临界圆</span>
+          <span><i style="background:#06b6d4"></i>命中范围标尺</span>
+          <span><i style="background:#16a34a"></i>聚焦汇聚点 P</span>
+        </div>
+        <div class="readout">
+          模式 <b id="r-mode">① 放缩圆（同向异速）</b> ｜ <b id="r-rule">圆心共线 · 相切临界</b><br>
+          束数 N=<b id="r-N">7</b> ｜ R=<b id="r-R">2.50</b> ｜ r<sub>B</sub>=<b id="r-rB">2.5</b> ｜ <b id="r-crit">R临=2.50</b> ｜ t=<b id="r-t">0.00</b>s<br>
+          <span class="muted" id="r-info">归一化 qB/m = 1 rad/s（v = R，T = 2π ≈ 6.28 s），⊗ B 垂直纸面向里</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip" id="b-view">🎥 俯视</button>
+      <label class="chip"><input type="checkbox" id="c-centers" checked> 圆心轨迹</label>
+      <label class="chip"><input type="checkbox" id="c-env" checked> 包络/临界圆</label>
+      <label class="chip"><input type="checkbox" id="c-labels" checked> 辅助标签</label>
+      <label class="chip"><input type="checkbox" id="c-div"> 磁发散(点→平行)</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 放缩圆（同向异速）</button>
+        <button class="pbtn" data-preset="p2">② 旋转圆（360°扇形）</button>
+        <button class="pbtn" data-preset="p3">③ 平移圆（线源平行）</button>
+        <button class="pbtn" data-preset="p4">④ 磁聚焦 / 磁发散</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">束数 <b>N</b></span>
+          <input type="range" id="s-N" min="3" max="11" step="1" value="7" style="--c:#f43f5e"><output id="o-N">7 束</output></label>
+        <label class="sl"><span class="nm">半径 <b>R</b></span>
+          <input type="range" id="s-R" min="1.0" max="4.0" step="0.05" value="2.50" style="--c:#f59e0b"><output id="o-R">2.50</output></label>
+        <label class="sl"><span class="nm">场尺寸 <b>r<sub>B</sub></b></span>
+          <input type="range" id="s-rB" min="1.5" max="3.5" step="0.1" value="2.5" style="--c:#8b5cf6"><output id="o-rB">2.5</output></label>
+        <label class="sl"><span class="nm" id="nm-fan">入射角 <b>α</b></span>
+          <input type="range" id="s-fan" min="-40" max="40" step="5" value="0" style="--c:#06b6d4"><output id="o-fan">0°</output></label>
+        <label class="sl"><span class="nm">扫描速度</span>
+          <input type="range" id="s-spd" min="0.4" max="2.2" step="0.1" value="1.0" style="--c:#22c55e"><output id="o-spd">1.0×</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+        <button class="act-btn" id="b-snap">🎯 一键对齐 R = r_B</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ===================== 右：方格手写笔记 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>磁场动态圆四大模型<span>选修二 · 安培力与洛伦兹力压轴</span></h1>
+        <div class="date">No. 39<br>选择性必修第二册</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <!-- 第 1 页：放缩圆 -->
+          <section id="s1">
+            <h2><span class="no">1</span>放缩圆：同方向、不同速率（圆心共线）</h2>
+            <p>带正电粒子（+q, m）从边界同一点 S 以<b>相同方向 α</b>、<b>不同速率 v</b> 射入匀强磁场 B（⊗ 向里），由 <span class="circ">R = mv/(qB)</span> 知轨道半径按速率线性放缩：</p>
+            <ul class="pen">
+              <li><b>圆心轨迹</b>：所有圆心 O<sub>i</sub> 落在过 S 且<b>垂直于初速 v₀</b> 的同一直线上（位似中心 S）。</li>
+              <li><b>等时性奇景</b>：同 B 同 q/m ⇒ 角速度 ω = qB/m 相同！任意时刻 t，磁场内所有粒子偏转角 φ = ωt 相等，<b>始终与 S 共线</b>！</li>
+              <li><b>相切临界</b>：与右边界（宽 d = r<sub>B</sub>）相切时，满足 <span class="hl">R<sub>临</sub>(1 − sin α) = d</span>，即 <b>v<sub>临</sub> = qB·d / [m(1−sin α)]</b>。</li>
+            </ul>
+            <div class="formula key">
+              <div class="row">垂直入射（α = 0）：R<sub>临</sub> = d，v ≤ v<sub>临</sub> 全从左界出，v &gt; v<sub>临</sub> 从右界穿出</div>
+            </div>
+            <button class="demo" data-preset="p1">▶ 演示①：放缩圆（圆心共线与相切临界）</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>放缩圆边界相切几何与实时验算</h2>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 168"></svg>
+            <p class="cap">图1　放缩圆三态：R &lt; d 返回左界（半圆），R = d 金色临界相切，R &gt; d 穿过右界</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+          </section>
+
+          <!-- 第 2 页：旋转圆 -->
+          <section id="s3">
+            <h2><span class="no">3</span>旋转圆：同速率、不同入射角（圆心共圆）</h2>
+            <p>粒子从源 S 以<b>相同速率 v（固定 R）</b>向各方向 360° 扇形发射，犹如把一个半径 R 的钢圈绕点 S 旋转一周：</p>
+            <ul class="pen">
+              <li><b>圆心轨迹</b>：所有圆心 O<sub>i</sub> 落在<b>以 S 为圆心、R 为半径的圆</b>上（|O<sub>i</sub>S| = R）。</li>
+              <li><b>最大覆盖圆</b>：动态圆扫过区域是以 S 为圆心、<b>半径 2R</b> 的大圆；在 φ = π 瞬间，全部粒子同时抵达 2R 外边界！</li>
+              <li><b>最远弦长</b>：沿任意直线边界发射或击中屏时，最远击中点距离为直径 <span class="circ">d<sub>max</sub> = 2R</span>（弦长公式 <b>L = 2R sin(φ/2)</b>）。</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 168"></svg>
+            <p class="cap">图2　旋转圆：紫虚线圆心圆（r = R）扫出金色覆盖大圆（r = 2R），弦长 ≤ 2R</p>
+            <button class="demo" data-preset="p2">▶ 演示②：旋转圆（360° 扇形覆盖圆与弦长 2R）</button>
+          </section>
+
+          <!-- 第 3 页：平移圆 + 磁聚焦 + 对比表 -->
+          <section id="s4">
+            <h2><span class="no">4</span>平移圆 与 圆形磁场「磁聚焦 / 磁发散」</h2>
+            <p><b>平移圆（线源平行等速）</b>：平行等速束从线源射入，轨迹圆全等平移，圆心共线，出射仍保持平行、光束宽不变（L<sub>出</sub> = L<sub>入</sub>）。</p>
+            <p><b>磁聚焦（R<sub>轨</sub> = r<sub>场</sub>）</b>：平行粒子束射入半径 r<sub>B</sub> 的圆形磁场，当满足 <span class="hlg">R = r<sub>B</sub></span> 时，圆心与场心、入射点、最高点 P 构成<b>菱形</b>（四边均为 r<sub>B</sub>），故所有轨迹<b>必精准汇聚于边界定点 P(0, +r<sub>B</sub>)</b>！反之，从边界点 Q(0, −r<sub>B</sub>) 发散射出的束，满足 R = r<sub>B</sub> 时出射<b>必严格平行</b>！</p>
+            <svg class="fig" id="fig-3" viewBox="0 0 440 166"></svg>
+            <p class="cap">图3　磁聚焦菱形证明：|O<sub>i</sub>E<sub>i</sub>| = |O<sub>i</sub>P| = |CE<sub>i</sub>| = |CP| = r<sub>B</sub>（仅空间共点，弧长不同并不同时到达！）</p>
+            <button class="demo" data-preset="p3">▶ 演示③：平移圆（线源平行）</button>
+            <button class="demo" data-preset="p4">▶ 演示④：磁聚焦与磁发散（拖 R 找 R=r_B）</button>
+            <table class="cmp">
+              <tr><th>模型</th><th>不变 / 变化量</th><th>圆心轨迹</th><th>高考核心几何极值</th></tr>
+              <tr><td><b>① 放缩圆</b></td><td>方向定，v 变（R 变）</td><td>过 S ⊥ v₀ 的<b>直线</b></td><td>相切临界 R<sub>临</sub> = d/(1−sinα)</td></tr>
+              <tr><td><b>② 旋转圆</b></td><td>v 定（R 定），α 变</td><td>以 S 为心、<b>r=R 的圆</b></td><td>覆盖圆 2R，最远击中弦长 2R</td></tr>
+              <tr><td><b>③ 平移圆</b></td><td>v、α 均定，源位置变</td><td>平行线源的<b>直线</b></td><td>全等平移，宽 L<sub>出</sub>=L<sub>入</sub></td></tr>
+              <tr><td><b>④ 磁聚焦</b></td><td>圆形场 R = r<sub>B</sub></td><td>圆（r=r<sub>B</sub> 或 r=R）</td><td>平行→共点 P；一点→平行</td></tr>
+            </table>
+          </section>
+
+          <!-- 第 4 页：例题与避坑 -->
+          <section id="s5">
+            <h2><span class="no">5</span>高考压轴真题与避坑清单</h2>
+            <div class="ex">
+              <div class="q">例1（放缩圆）：带正电粒子垂直射入宽 d = 2.0 m 的带状磁场（⊗），q/m = 1 C/kg，B = 1 T。求粒子能穿过右边界的最小速率 v<sub>min</sub> 及恰好不穿出时在左边界的出射点偏移。</div>
+              <p class="ans"><b>解：</b>α = 0°，相切临界半径 R<sub>临</sub> = d = <b>2.0 m</b>。<br>
+              由 R = mv/(qB) 得 v<sub>min</sub> = 1×1×2.0 = <b>2.0 m/s</b>（v &gt; 2.0 m/s 才能穿出右界）。<br>
+              恰好不穿出时走半圆，左边界出射偏移 Δy = 2R<sub>临</sub> = <b>4.0 m</b>！</p>
+            </div>
+            <div class="ex">
+              <div class="q">例2（磁聚焦）：半径 r<sub>B</sub> = 2.5 m 的圆形匀强磁场（⊗）中，平行正离子束以同一速率沿 +x 射入，恰全部聚焦于边界最高点 P。若已知 qB/m = 1 rad/s，求粒子速率 v 及中心束在磁场内的偏转时间 t。</div>
+              <p class="ans"><b>解：</b>磁聚焦条件 R = r<sub>B</sub> = <b>2.5 m</b> ⇒ v = R·(qB/m) = <b>2.5 m/s</b>。<br>
+              中心束沿 x 轴进入，偏转角 φ = π/2 = 90°，故 t = <span class="frac"><span>π/2</span><span>1</span></span> = <b>π/2 ≈ 1.57 s</b>！</p>
+            </div>
+            <ul class="check">
+              <li>误认为「磁聚焦」所有粒子同时到达焦点 P：<em>错！<b>只有空间共点</b>，各条光线弧长不同且速率相等，上侧粒子先到 P、下侧粒子后到！</em></li>
+              <li>放缩圆斜入射仍死套 R<sub>临</sub> = d：<em>正确公式是 <b>R<sub>临</sub>(1 − sin α) = d</b>（注意 α 正负按弯曲方向判断：偏向出界侧则分母变大、R<sub>临</sub> 变小）！</em></li>
+              <li>旋转圆弦长超过 2R 或漏看边界裁剪：<em>同圆中<b>直径 2R 是绝对上界</b>，永远不可能出现 d &gt; 2R 的击中点！</em></li>
+              <li>把磁场偏转角当成入射角：<em>偏转角 φ = Δv 方向夹角 = <b>圆心角 θ</b>，先用几何三角形定圆心角再算 t = θT/(2π)！</em></li>
+            </ul>
+            <p class="redpen">★ 考场口诀：放缩圆心直线上，相切边界卡临界；旋转圆心画小圆，扫出二 R 最大弦；平移全等保平行，R 等场径必聚焦！</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 四大动态圆速查</h3>
+            <div class="kv">
+              <span>当前模型</span><b id="st-mode">① 放缩圆</b>
+              <span>圆心轨迹</span><b id="st-locus">直线 (⊥v₀)</b>
+              <span>临界半径</span><b id="st-crit">2.50</b>
+              <span>范围/误差</span><b id="st-hit">R临=2.50</b>
+            </div>
+            <div class="status" id="st-msg">R = r_B 瞬间即聚焦/相切！</div>
+            <svg id="live-svg" viewBox="0 0 218 134"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 几何画图三步法</h3>
+            <p><b>① 找圆心</b>（两垂线交点）<br>
+               <b>② 定半径</b>（R = mv/qB）<br>
+               <b>③ 判临界</b>（相切 / 过端点 / 菱形 R=r<sub>场</sub>）<br>
+               <span class="red">时间永远看圆心角 φ！</span></p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* =====================================================================
+   DOM 引用与全局状态（严格一一对应 HTML 中全部 ID）
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const toastEl = $('toast');
+
+const rMode = $('r-mode');
+const rRule = $('r-rule');
+const rN = $('r-N');
+const rR = $('r-R');
+const rRB = $('r-rB');
+const rCrit = $('r-crit');
+const rT = $('r-t');
+const rInfo = $('r-info');
+
+const bView = $('b-view');
+const cCenters = $('c-centers');
+const cEnv = $('c-env');
+const cLabels = $('c-labels');
+const cDiv = $('c-div');
+
+const sN = $('s-N');
+const oN = $('o-N');
+const sR = $('s-R');
+const oR = $('o-R');
+const sRB = $('s-rB');
+const oRB = $('o-rB');
+const nmFan = $('nm-fan');
+const sFan = $('s-fan');
+const oFan = $('o-fan');
+const sSpd = $('s-spd');
+const oSpd = $('o-spd');
+
+const bPlay = $('b-play');
+const bReset = $('b-reset');
+const bSnap = $('b-snap');
+
+const liveSub = $('live-sub');
+const fig1 = $('fig-1');
+const fig2 = $('fig-2');
+const fig3 = $('fig-3');
+const liveSvg = $('live-svg');
+
+const stMode = $('st-mode');
+const stLocus = $('st-locus');
+const stCrit = $('st-crit');
+const stHit = $('st-hit');
+const stMsg = $('st-msg');
+
+const RAY_COLORS = [
+  '#e11d48', '#ea580c', '#d97706', '#16a34a',
+  '#0891b2', '#2563eb', '#7c3aed', '#c026d3',
+  '#0d9488', '#65a30d', '#f43f5e'
+];
+
+const S = {
+  preset: 'p1',
+  N: 7,
+  R: 2.50,
+  rB: 2.5,
+  fan: 0,
+  spd: 1.0,
+  diverging: false,
+  t: 0,
+  tEnd: 3.14,
+  playing: false,
+  ended: false,
+  viewIdx: 0, // 0: 斜视 3D, 1: 正视 2D, 2: 俯视
+  toastHit: false,
+  toastMid: false
+};
+
+/* =====================================================================
+   通用数学与 UI 工具
+   ===================================================================== */
+const TWO_PI = Math.PI * 2;
+const DEG = Math.PI / 180;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const wrap2Pi = a => {
+  let r = a % TWO_PI;
+  if (r < 0) r += TWO_PI;
+  return r;
+};
+const wrapPos2Pi = a => {
+  let r = wrap2Pi(a);
+  if (r < 1e-6) r += TWO_PI;
+  return r;
+};
+const wrapPi = a => {
+  let r = (a + Math.PI) % TWO_PI;
+  if (r < 0) r += TWO_PI;
+  return r - Math.PI;
+};
+const fmt = (n, dp = 2) => (Math.abs(n) < Math.pow(10, -dp) * 0.5 ? 0 : n).toFixed(dp);
+const sf = (n, dp = 0) => {
+  const v = Math.abs(n) < Math.pow(10, -dp) * 0.5 ? 0 : n;
+  return (v > 0 ? '+' : '') + v.toFixed(dp);
+};
+
+let toastTimer = 0;
+function showToast(html, focus = false, ms = 2400) {
+  toastEl.innerHTML = html;
+  toastEl.className = 'toast show' + (focus ? ' focus' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+}
+function flashStage() {
+  stage.classList.add('flash');
+  setTimeout(() => stage.classList.remove('flash'), 380);
+}
+
+/* =====================================================================
+   Three.js 场景初始化（明亮实验室背板 + 零穿模分层结构）
+   ===================================================================== */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+stage.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.2, 160);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 5.5;
+controls.maxDistance = 42;
+controls.maxPolarAngle = Math.PI * 0.92;
+
+const hemiLight = new THREE.HemisphereLight('#f5f7ff', '#d6d3f0', 1.15);
+scene.add(hemiLight);
+const dirLight = new THREE.DirectionalLight('#fffdf8', 0.95);
+dirLight.position.set(8, 12, 18);
+scene.add(dirLight);
+const fillLight = new THREE.DirectionalLight('#dbeafe', 0.45);
+fillLight.position.set(-10, -4, 12);
+scene.add(fillLight);
+
+// 实验室背面小背景（地板置于 y=-9.4，确保旋转圆最大 2R=8.0 时底部仍留足 1.4 间距零穿模）
+const WALL_Z = -3.4;
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'lavender',
+  scale: 1.75,
+  centerX: 0,
+  wallZ: WALL_Z,
+  floorY: -9.4,
+  width: 52,
+  height: 23,
+  wallCenterY: 2.1,
+  boardW: 24,
+  boardH: 15.6,
+  boardY: 0.4,
+  boardStyle: 'circle',
+  label: 'MAGNETIC FIELD LAB · 磁场动态圆演示台',
+  fogNear: 46,
+  fogFar: 135
+});
+
+const rootGrp = new THREE.Group();
+const fieldGrp = new THREE.Group();
+const auxGrp = new THREE.Group();
+const centerGrp = new THREE.Group();
+const envGrp = new THREE.Group();
+const traceGrp = new THREE.Group();
+const particleGrp = new THREE.Group();
+const arrowGrp = new THREE.Group();
+const dynOverlayGrp = new THREE.Group();
+const labelGrp = new THREE.Group();
+rootGrp.add(fieldGrp, auxGrp, centerGrp, envGrp, traceGrp, particleGrp, arrowGrp, dynOverlayGrp, labelGrp);
+scene.add(rootGrp);
+
+// 共享几何体与纹理释放工具
+function clearGroup(grp) {
+  while (grp.children.length > 0) {
+    const ch = grp.children[0];
+    grp.remove(ch);
+    ch.traverse(obj => {
+      if (obj.element && obj.element.parentNode) {
+        obj.element.parentNode.removeChild(obj.element);
+      }
+      if (obj.geometry && !obj.userData.sharedGeo) {
+        obj.geometry.dispose();
+      }
+      if (obj.userData?.disposeMat) {
+        obj.userData.disposeMat.dispose();
+      }
+      if (obj.material && !obj.userData.sharedMat) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach(m => {
+          if (m.map && m.userData?.ownMap) m.map.dispose();
+          m.dispose();
+        });
+      }
+    });
+  }
+}
+
+/* =====================================================================
+   自建无扭曲平面管体（XY 平面内法向稳定，支持 setDrawRange 60fps 拖尾）
+   ===================================================================== */
+function makePlanarTube(rawPts, radius = 0.046, radialSegs = 8, mat) {
+  const pts = [];
+  for (let i = 0; i < rawPts.length; i++) {
+    const p = rawPts[i];
+    if (pts.length === 0) {
+      pts.push(p);
+    } else {
+      const prev = pts[pts.length - 1];
+      if (Math.hypot(p.x - prev.x, p.y - prev.y, (p.z || 0) - (prev.z || 0)) > 1e-4) {
+        pts.push(p);
+      }
+    }
+  }
+  const M = pts.length;
+  if (M < 2) return null;
+
+  const stride = radialSegs + 1;
+  const positions = new Float32Array(M * stride * 3);
+  const normals = new Float32Array(M * stride * 3);
+  const indices = [];
+
+  for (let k = 0; k < M; k++) {
+    let tx = 0, ty = 0;
+    if (k === 0) {
+      tx = pts[1].x - pts[0].x;
+      ty = pts[1].y - pts[0].y;
+    } else if (k === M - 1) {
+      tx = pts[M - 1].x - pts[M - 2].x;
+      ty = pts[M - 1].y - pts[M - 2].y;
+    } else {
+      let ax = pts[k].x - pts[k - 1].x;
+      let ay = pts[k].y - pts[k - 1].y;
+      const al = Math.hypot(ax, ay) || 1;
+      ax /= al; ay /= al;
+      let bx = pts[k + 1].x - pts[k].x;
+      let by = pts[k + 1].y - pts[k].y;
+      const bl = Math.hypot(bx, by) || 1;
+      bx /= bl; by /= bl;
+      tx = ax + bx;
+      ty = ay + by;
+      const tl = Math.hypot(tx, ty);
+      if (tl < 1e-4) { tx = bx; ty = by; } else { tx /= tl; ty /= tl; }
+    }
+    const tlen = Math.hypot(tx, ty) || 1;
+    tx /= tlen; ty /= tlen;
+    const nx = -ty, ny = tx;
+
+    const px = pts[k].x, py = pts[k].y, pz = pts[k].z || 0;
+    for (let r = 0; r <= radialSegs; r++) {
+      const ang = (r / radialSegs) * TWO_PI;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const vIdx = (k * stride + r) * 3;
+      const nX = nx * ca;
+      const nY = ny * ca;
+      const nZ = sa;
+      positions[vIdx] = px + radius * nX;
+      positions[vIdx + 1] = py + radius * nY;
+      positions[vIdx + 2] = pz + radius * nZ;
+      normals[vIdx] = nX;
+      normals[vIdx + 1] = nY;
+      normals[vIdx + 2] = nZ;
+    }
+  }
+
+  for (let j = 0; j < M - 1; j++) {
+    for (let r = 0; r < radialSegs; r++) {
+      const a = j * stride + r;
+      const b = (j + 1) * stride + r;
+      const c = (j + 1) * stride + r + 1;
+      const d = j * stride + r + 1;
+      // 外向法线绕序
+      indices.push(a, d, b);
+      indices.push(b, d, c);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geo.setIndex(indices);
+  const mesh = new THREE.Mesh(geo, mat);
+  return { mesh, geo, pts, radialSegs, maxSegs: M - 1 };
+}
+
+function setTubeProgress(tubeObj, t) {
+  if (!tubeObj) return;
+  const pts = tubeObj.pts;
+  let segs = 0;
+  for (let i = 1; i < pts.length; i++) {
+    if (pts[i].t <= t + 1e-6) segs = i;
+    else break;
+  }
+  tubeObj.geo.setDrawRange(0, segs * tubeObj.radialSegs * 6);
+  tubeObj.mesh.visible = segs > 0;
+}
+
+/* =====================================================================
+   辅助绘制组件：虚线圆、虚线线段、3D 矢量箭头、⊗ 磁场玻璃箱、标签
+   ===================================================================== */
+function makeDashedLine(pts, color = '#7c3aed', dash = 0.22, gap = 0.14, opacity = 0.92) {
+  const geo = new THREE.BufferGeometry().setFromPoints(
+    pts.map(p => new THREE.Vector3(p.x, p.y, p.z || 0))
+  );
+  const mat = new THREE.LineDashedMaterial({
+    color, dashSize: dash, gapSize: gap, transparent: opacity < 1, opacity
+  });
+  const line = new THREE.Line(geo, mat);
+  line.computeLineDistances();
+  return line;
+}
+
+function makeCirclePts(cx, cy, r, z = -0.15, segs = 96) {
+  const arr = [];
+  for (let i = 0; i <= segs; i++) {
+    const a = (i / segs) * TWO_PI;
+    arr.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), z });
+  }
+  return arr;
+}
+
+function makeArcPts(cx, cy, r, a0, dA, z = 0, segs = 64) {
+  const arr = [];
+  for (let i = 0; i <= segs; i++) {
+    const a = a0 + (i / segs) * dA;
+    arr.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), z });
+  }
+  return arr;
+}
+
+function makeLabel(text, x, y, z, cls = 'plabel p-dim') {
+  const el = document.createElement('div');
+  el.className = cls;
+  el.textContent = text;
+  const obj = new CSS2DObject(el);
+  obj.position.set(x, y, z);
+  return obj;
+}
+
+const _shaftGeo = new THREE.CylinderGeometry(0.030, 0.030, 1, 10);
+_shaftGeo.translate(0, 0.5, 0);
+const _headGeo = new THREE.ConeGeometry(0.086, 0.24, 12);
+_headGeo.translate(0, 0.12, 0);
+const _pinGeo = new THREE.SphereGeometry(0.072, 12, 12);
+const _dotGeo = new THREE.SphereGeometry(0.092, 14, 14);
+const _ballGeo = new THREE.SphereGeometry(1, 20, 20);
+
+function makeArrow3D(color = '#0f172a') {
+  const grp = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color, emissive: color, emissiveIntensity: 0.28, roughness: 0.35
+  });
+  const shaft = new THREE.Mesh(_shaftGeo, mat);
+  shaft.userData.sharedGeo = true;
+  shaft.userData.sharedMat = true;
+  const head = new THREE.Mesh(_headGeo, mat);
+  head.userData.sharedGeo = true;
+  head.userData.sharedMat = true;
+  grp.add(shaft, head);
+  grp.userData.shaft = shaft;
+  grp.userData.head = head;
+  grp.userData.mat = mat;
+  grp.userData.disposeMat = mat;
+  return grp;
+}
+
+function orientArrow(arr, x, y, z, dx, dy, len) {
+  if (!arr) return;
+  const l = Math.hypot(dx, dy);
+  if (l < 1e-6 || len < 0.08) {
+    arr.visible = false;
+    return;
+  }
+  arr.visible = true;
+  arr.position.set(x, y, z);
+  const ang = Math.atan2(dy, dx);
+  arr.rotation.set(0, 0, ang - Math.PI / 2);
+  const shaftLen = Math.max(0.06, len - 0.24);
+  arr.userData.shaft.scale.set(1, shaftLen, 1);
+  arr.userData.head.position.set(0, shaftLen, 0);
+}
+
+// 生成带清晰 ⊗ 符号的透明 CanvasTexture（纸面向里 B）
+function makeCrossOverlayTex(shape, wUnits, hUnits, rB) {
+  const pxPerUnit = 78;
+  const cw = clamp(Math.round(wUnits * pxPerUnit), 256, 1024);
+  const ch = clamp(Math.round(hUnits * pxPerUnit), 256, 1024);
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, cw, ch);
+
+  if (shape === 'circle') {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cw / 2, ch / 2, cw * 0.49, 0, TWO_PI);
+    ctx.clip();
+  }
+
+  const stepWorld = clamp(rB ? rB * 0.44 : 1.05, 0.85, 1.45);
+  const sx = cw * (stepWorld / wUnits);
+  const sy = ch * (stepWorld / hUnits);
+  const rad = clamp(Math.min(sx, sy) * 0.16, 7, 15);
+
+  ctx.strokeStyle = 'rgba(79, 70, 229, 0.56)';
+  ctx.lineWidth = clamp(rad * 0.18, 1.6, 2.8);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+
+  for (let y = sy * 0.5; y < ch - sy * 0.15; y += sy) {
+    for (let x = sx * 0.5; x < cw - sx * 0.15; x += sx) {
+      if (shape === 'circle') {
+        const dx = (x - cw / 2) / (cw * 0.45);
+        const dy = (y - ch / 2) / (ch * 0.45);
+        if (dx * dx + dy * dy > 0.86) continue;
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, TWO_PI);
+      ctx.fill();
+      ctx.stroke();
+      const d = rad * 0.62;
+      ctx.beginPath();
+      ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d);
+      ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d);
+      ctx.stroke();
+    }
+  }
+
+  // 右上/边缘低饱和 B⊗ 角标
+  if (shape === 'strip') {
+    ctx.fillStyle = 'rgba(67, 56, 202, 0.72)';
+    ctx.font = '700 26px "LXGW WenKai", serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('B ⊗', cw - 14, 34);
+  } else {
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(99, 102, 241, 0.62)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cw / 2, ch / 2, cw * 0.492, 0, TWO_PI);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// 构建 3D 磁场玻璃腔 + 拉丝金属边框 + 背板支撑柱（位于 z <= -0.22，零穿模！）
+function buildBChamber(spec) {
+  const glassDepth = 0.24;
+  const backZ = -0.34; // 玻璃前表面 = -0.22，后表面 = -0.46
+
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: '#e0e7ff',
+    emissive: '#c7d2fe',
+    emissiveIntensity: 0.12,
+    transparent: true,
+    opacity: 0.50,
+    roughness: 0.25,
+    metalness: 0.05
+  });
+  window.NB_ASSETS?.applyTex(THREE, glassMat, 'TEX-GLASS-DIEL', {
+    repeat: [2, 2],
+    tint: '#e0f2fe',
+    opacity: 0.48
+  });
+
+  const metalMat = new THREE.MeshStandardMaterial({
+    color: '#cbd5e1',
+    roughness: 0.36,
+    metalness: 0.52
+  });
+  window.NB_ASSETS?.applyTex(THREE, metalMat, 'TEX-METAL-BRUSH', {
+    repeat: [2, 1],
+    tint: '#e2e8f0'
+  });
+
+  const standLen = Math.max(0.5, (backZ - glassDepth * 0.5) - (WALL_Z + 0.13));
+  const standZ = (WALL_Z + 0.13) + standLen * 0.5;
+  const standGeo = new THREE.CylinderGeometry(0.11, 0.13, standLen, 12);
+  standGeo.rotateX(Math.PI / 2);
+
+  if (spec.type === 'strip') {
+    const w = spec.xR - spec.xL;
+    const h = spec.yMax - spec.yMin;
+    const cx = (spec.xL + spec.xR) * 0.5;
+    const cy = (spec.yMin + spec.yMax) * 0.5;
+
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, h, glassDepth), glassMat);
+    slab.position.set(cx, cy, backZ);
+    fieldGrp.add(slab);
+
+    const ovTex = makeCrossOverlayTex('strip', w, h, spec.rB);
+    const ovMat = new THREE.MeshBasicMaterial({ map: ovTex, transparent: true, depthWrite: false });
+    ovMat.userData = { ownMap: true };
+    const ov = new THREE.Mesh(new THREE.PlaneGeometry(w, h), ovMat);
+    ov.position.set(cx, cy, -0.212);
+    fieldGrp.add(ov);
+
+    // 左右边界清晰立边线（表示带状磁场边界）
+    const edgeMat = new THREE.MeshStandardMaterial({ color: '#4f46e5', emissive: '#4f46e5', emissiveIntensity: 0.25, roughness: 0.4 });
+    [spec.xL, spec.xR].forEach(ex => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.065, h + 0.14, 0.28), edgeMat);
+      bar.position.set(ex, cy, backZ);
+      fieldGrp.add(bar);
+    });
+    // 上下收边金属条
+    [spec.yMin, spec.yMax].forEach(ey => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.10, 0.28), metalMat);
+      rail.position.set(cx, ey, backZ);
+      fieldGrp.add(rail);
+    });
+
+    // 背面支撑柱连到实验室标定背板
+    const sxOff = Math.max(0.45, w * 0.34);
+    const syOff = Math.max(1.2, h * 0.34);
+    [[-sxOff, -syOff], [sxOff, -syOff], [-sxOff, syOff], [sxOff, syOff]].forEach(([dx, dy]) => {
+      const st = new THREE.Mesh(standGeo, metalMat);
+      st.position.set(cx + dx, cy + dy, standZ);
+      fieldGrp.add(st);
+    });
+
+    // 立体 ⊗ 箭头柱（从玻璃背面伸向 -z，体现 3D 磁感线方向）
+    const bLineMat = new THREE.MeshBasicMaterial({ color: '#6366f1', transparent: true, opacity: 0.28 });
+    const colX = clamp(Math.round(w / 1.5), 2, 5);
+    const rowY = clamp(Math.round(h / 2.2), 3, 5);
+    for (let ix = 0; ix < colX; ix++) {
+      for (let iy = 0; iy < rowY; iy++) {
+        const bx = spec.xL + ((ix + 0.5) / colX) * w;
+        const by = spec.yMin + ((iy + 0.5) / rowY) * h;
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.85, 6).rotateX(Math.PI / 2), bLineMat);
+        rod.position.set(bx, by, -0.88);
+        fieldGrp.add(rod);
+      }
+    }
+
+    // 宽度 d = rB 标注（底部上方清晰尺线）
+    const rulerY = spec.yMin - 0.52;
+    fieldGrp.add(makeDashedLine([{ x: spec.xL, y: rulerY, z: -0.15 }, { x: spec.xR, y: rulerY, z: -0.15 }], '#4f46e5', 0.18, 0.08, 0.9));
+    [spec.xL, spec.xR].forEach(ex => {
+      const tk = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.30, 0.035), new THREE.MeshBasicMaterial({ color: '#4f46e5' }));
+      tk.position.set(ex, rulerY, -0.15);
+      fieldGrp.add(tk);
+    });
+    labelGrp.add(makeLabel(`磁场宽 d = rB = ${fmt(spec.rB, 1)}`, cx, rulerY - 0.06, -0.10, 'plabel p-aux'));
+
+    // 右侧半透明接收屏（防止穿出粒子无限远飞出屏幕）
+    if (spec.rxScreenX !== undefined) {
+      const scrMat = new THREE.MeshStandardMaterial({
+        color: '#94a3b8', transparent: true, opacity: 0.36, roughness: 0.45
+      });
+      const scr = new THREE.Mesh(new THREE.BoxGeometry(0.08, h + 0.4, 0.56), scrMat);
+      scr.position.set(spec.rxScreenX, cy, -0.02);
+      fieldGrp.add(scr);
+      const scrRim = new THREE.Mesh(new THREE.BoxGeometry(0.11, h + 0.4, 0.06), new THREE.MeshBasicMaterial({ color: '#0891b2' }));
+      scrRim.position.set(spec.rxScreenX, cy, 0.25);
+      fieldGrp.add(scrRim);
+      labelGrp.add(makeLabel('接收屏', spec.rxScreenX, spec.yMax + 0.32, 0.05, 'plabel p-cyan'));
+    }
+  } else {
+    // 圆形磁场玻璃盘（p2 / p4）
+    const r = spec.r;
+    const cylGeo = new THREE.CylinderGeometry(r, r, glassDepth, 64);
+    cylGeo.rotateX(Math.PI / 2);
+    const disc = new THREE.Mesh(cylGeo, glassMat);
+    disc.position.set(0, 0, backZ);
+    fieldGrp.add(disc);
+
+    const ovTex = makeCrossOverlayTex('circle', r * 2, r * 2, spec.rB);
+    const ovMat = new THREE.MeshBasicMaterial({ map: ovTex, transparent: true, depthWrite: false });
+    ovMat.userData = { ownMap: true };
+    const ov = new THREE.Mesh(new THREE.CircleGeometry(r, 64), ovMat);
+    ov.position.set(0, 0, -0.212);
+    fieldGrp.add(ov);
+
+    const rimMat = new THREE.MeshStandardMaterial({ color: '#6366f1', emissive: '#6366f1', emissiveIntensity: 0.16, roughness: 0.42, metalness: 0.28 });
+    window.NB_ASSETS?.applyTex(THREE, rimMat, 'TEX-ICE-SMOOTH', { tint: '#c7d2fe' });
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.048, 12, 72), rimMat);
+    rim.position.set(0, 0, -0.26);
+    fieldGrp.add(rim);
+
+    // 背面支撑柱
+    const sOff = r * 0.56;
+    [[-sOff, 0], [sOff, 0], [0, -sOff], [0, sOff]].forEach(([dx, dy]) => {
+      const st = new THREE.Mesh(standGeo, metalMat);
+      st.position.set(dx, dy, standZ);
+      fieldGrp.add(st);
+    });
+
+    // 场心 C 标记
+    const cDot = new THREE.Mesh(_pinGeo, new THREE.MeshStandardMaterial({ color: '#4f46e5', roughness: 0.35 }));
+    cDot.userData.sharedGeo = true;
+    cDot.position.set(0, 0, -0.16);
+    fieldGrp.add(cDot);
+
+    if (spec.showCenterLabel) {
+      labelGrp.add(makeLabel(spec.centerLabel || `C (rB=${fmt(r, 1)})`, 0.28, -0.32, -0.10, 'plabel p-aux'));
+    }
+  }
+}
+
+/* =====================================================================
+   精确解析求解四大模型（严格 qB/m = 1 rad/s，⊗ B 向里 ⇒ 正电逆时针弯！）
+   ===================================================================== */
+function buildArcAndPostSamples(opts) {
+  const { cx, cy, R, psi0, phiExit, postLen, postDirX, postDirY, z = 0 } = opts;
+  const arcSegs = clamp(Math.ceil((phiExit / TWO_PI) * 96), 24, 96);
+  const arcPts = [];
+  for (let i = 0; i <= arcSegs; i++) {
+    const ph = (i / arcSegs) * phiExit;
+    const a = psi0 + ph;
+    arcPts.push({ x: cx + R * Math.cos(a), y: cy + R * Math.sin(a), z, t: ph });
+  }
+  const ex = cx + R * Math.cos(psi0 + phiExit);
+  const ey = cy + R * Math.sin(psi0 + phiExit);
+  const pts = arcPts.slice();
+  const speed = Math.max(R, 1e-6);
+  const tPost = postLen > 1e-4 ? postLen / speed : 0;
+  if (postLen > 1e-4) {
+    const pSegs = 12;
+    for (let i = 1; i <= pSegs; i++) {
+      const f = i / pSegs;
+      pts.push({
+        x: ex + postDirX * postLen * f,
+        y: ey + postDirY * postLen * f,
+        z,
+        t: phiExit + tPost * f
+      });
+    }
+  }
+  return {
+    pts,
+    exitPos: { x: ex, y: ey },
+    tStop: phiExit + tPost,
+    tExit: phiExit,
+    speed
+  };
+}
+
+function solveStripExit(xL, d, R, alpha) {
+  // 正电 particle from xL with direction alpha, CCW curving:
+  // x(phi) = xL + R*(cos(psi0+phi) - sin(alpha)), psi0 = alpha - pi/2
+  const psi0 = alpha - Math.PI / 2;
+  const sinA = Math.sin(alpha);
+  const phiL = wrapPos2Pi(-2 * psi0); // = pi - 2*alpha
+  const cRight = sinA + d / R;
+  const Rcrit = d / Math.max(1e-4, 1 - sinA);
+  if (R > Rcrit + 1e-4 && cRight < 1) {
+    const gamma = Math.acos(clamp(cRight, -1, 1));
+    const phiR = wrapPos2Pi(-gamma - psi0);
+    return { side: 'right', phiExit: phiR, Rcrit, phiL };
+  }
+  const tangent = Math.abs(R - Rcrit) <= 1e-4;
+  return { side: tangent ? 'tangent' : 'left', phiExit: phiL, Rcrit, phiL };
+}
+
+function solveCircleExit(cx, cy, R, psi0) {
+  // |r(0)| = rB, other intersection with |r| = rB:
+  const dO = Math.hypot(cx, cy);
+  if (dO < 1e-6) return TWO_PI;
+  const thetaO = Math.atan2(cy, cx);
+  const delta0 = wrapPi(psi0 - thetaO);
+  return wrapPos2Pi(-2 * delta0);
+}
+
+function computeSystem(st) {
+  const { preset, N, R, rB, fan, diverging } = st;
+  const d = rB;
+  const rays = [];
+
+  if (preset === 'p1') {
+    const alpha = fan * DEG;
+    const xL = -d * 0.5;
+    const xR = d * 0.5;
+    const yS = -2.25;
+    const rxScreenX = xR + 2.55;
+    const Rcrit = d / Math.max(1e-4, 1 - Math.sin(alpha));
+    const psi0 = alpha - Math.PI / 2;
+    const nx = -Math.sin(alpha);
+    const ny = Math.cos(alpha);
+    const midIdx = Math.floor((N - 1) / 2);
+
+    let yMaxAll = yS + 2.2;
+    let yMinAll = yS - 0.8;
+    let numReturn = 0, numCross = 0, numTangent = 0;
+
+    for (let i = 0; i < N; i++) {
+      const ratio = N === 1 ? 1.0 : 0.44 + (i / (N - 1)) * 1.12;
+      const Ri = R * ratio;
+      const Oix = xL + Ri * nx;
+      const Oiy = yS + Ri * ny;
+      const ex = solveStripExit(xL, d, Ri, alpha);
+      const outAng = alpha + ex.phiExit;
+      const vx = Math.cos(outAng), vy = Math.sin(outAng);
+
+      let postLen = 0;
+      let hitKind = ex.side;
+      if (ex.side === 'right') {
+        numCross++;
+        // 计算到右侧接收屏 x = rxScreenX 的精确直线距离（并防止垂直切出飞远）
+        if (vx > 0.08) {
+          const exitX = Oix + Ri * Math.cos(psi0 + ex.phiExit);
+          const distScr = Math.max(0, (rxScreenX - exitX) / vx);
+          postLen = Math.min(distScr, 4.4);
+        } else {
+          postLen = 2.0;
+        }
+      } else if (ex.side === 'tangent') {
+        numTangent++;
+      } else {
+        numReturn++;
+      }
+
+      const sim = buildArcAndPostSamples({
+        cx: Oix, cy: Oiy, R: Ri, psi0, phiExit: ex.phiExit, postLen, postDirX: vx, postDirY: vy
+      });
+      sim.pts.forEach(p => {
+        if (p.y > yMaxAll) yMaxAll = p.y;
+        if (p.y < yMinAll) yMinAll = p.y;
+      });
+
+      const isRef = i === midIdx;
+      rays.push({
+        i, isRef,
+        color: isRef ? '#d97706' : RAY_COLORS[i % RAY_COLORS.length],
+        R: Ri, alpha,
+        start: { x: xL, y: yS },
+        center: { x: Oix, y: Oiy },
+        psi0, phiExit: ex.phiExit,
+        exitPos: sim.exitPos, exitAngle: outAng,
+        pts: sim.pts, tExit: sim.tExit, tStop: sim.tStop,
+        postLen, postDirX: vx, postDirY: vy,
+        hitKind,
+        tanPoint: Math.abs(Ri - Rcrit) < 0.06
+          ? { x: xR, y: Oiy } : null,
+        maxYHit: ex.side !== 'right' ? sim.exitPos.y : null
+      });
+    }
+
+    const yMin = Math.min(-3.6, Math.floor((yMinAll - 0.5) * 2) / 2);
+    const yMax = clamp(Math.ceil((yMaxAll + 0.55) * 2) / 2, 3.8, 7.6);
+    const tEnd = clamp(Math.max(...rays.map(r => r.tStop)), 2.2, 6.2);
+    const critGap = Math.abs(R - Rcrit);
+    const leftHits = rays.filter(r => r.maxYHit !== null).map(r => r.maxYHit);
+    const yHitMax = leftHits.length ? Math.max(...leftHits) : yS;
+    const hitSpan = Math.max(0, yHitMax - yS);
+
+    return {
+      preset,
+      modeShort: '① 放缩圆',
+      modeText: '① 放缩圆（同向异速）',
+      ruleText: '圆心共线 · 相切临界',
+      locusText: '直线 (⊥v₀)',
+      critVal: Rcrit,
+      critText: `R临=${fmt(Rcrit, 2)}`,
+      hitText: `${numReturn}回 / ${numCross}穿`,
+      infoText: `归一化 qB/m = 1 rad/s（v = R，T = 2π ≈ 6.28 s）；α=${sf(fan)}° 时相切 R临 = d/(1−sinα) = ${fmt(Rcrit, 2)}`,
+      msgText: critGap < 0.06
+        ? `🎯 中心束恰好 R = R临 = ${fmt(Rcrit, 2)}，与右界临界相切！`
+        : R < Rcrit
+          ? `中心束 R < R临：返回左界（左界命中宽 ${fmt(hitSpan, 2)}）`
+          : `中心束 R > R临：穿过右界射向接收屏（${numCross} 束穿出）`,
+      fieldSpec: { type: 'strip', xL, xR, yMin, yMax, rB: d, rxScreenX },
+      tEnd,
+      rays,
+      extras: {
+        S: { x: xL, y: yS },
+        alpha, nx, ny, Rcrit,
+        critCenter: { x: xL + Rcrit * nx, y: yS + Rcrit * ny },
+        critTangent: { x: xR, y: yS + Rcrit * ny },
+        yHitMax, hitSpan, numReturn, numCross, numTangent,
+        tTangent: Math.PI / 2 - alpha // 中心切点时刻（当 R=Rcrit）
+      }
+    };
+  }
+
+  if (preset === 'p2') {
+    const alpha0 = fan * DEG;
+    const rField = Math.max(2 * R + 0.55, rB + 1.0);
+    for (let i = 0; i < N; i++) {
+      const a = alpha0 + (i / N) * TWO_PI;
+      const nx = -Math.sin(a), ny = Math.cos(a);
+      const Oix = R * nx, Oiy = R * ny;
+      const psi0 = a - Math.PI / 2;
+      const sim = buildArcAndPostSamples({
+        cx: Oix, cy: Oiy, R, psi0, phiExit: TWO_PI, postLen: 0, postDirX: Math.cos(a), postDirY: Math.sin(a)
+      });
+      const isRef = i === 0;
+      rays.push({
+        i, isRef,
+        color: isRef ? '#d97706' : RAY_COLORS[i % RAY_COLORS.length],
+        R, alpha: a,
+        start: { x: 0, y: 0 },
+        center: { x: Oix, y: Oiy },
+        psi0, phiExit: TWO_PI,
+        exitPos: sim.exitPos, exitAngle: a,
+        pts: sim.pts, tExit: TWO_PI, tStop: TWO_PI,
+        postLen: 0, postDirX: Math.cos(a), postDirY: Math.sin(a),
+        hitKind: 'loop'
+      });
+    }
+    const phiNow = clamp(st.t, 0, TWO_PI);
+    const chordNow = 2 * R * Math.sin(phiNow * 0.5);
+
+    return {
+      preset,
+      modeShort: '② 旋转圆',
+      modeText: '② 旋转圆（360°扇形）',
+      ruleText: '圆心共圆 · 最大弦 2R',
+      locusText: `圆 (心S, r=${fmt(R, 2)})`,
+      critVal: 2 * R,
+      critText: `dmax=2R=${fmt(2 * R, 2)}`,
+      hitText: `弦长=${fmt(chordNow, 2)}`,
+      infoText: `所有圆心落在 |OᵢS| = R 的圆上；动态圆扫过半径 2R 的大圆，φ = π 时全束同步触及外边界！`,
+      msgText: Math.abs(phiNow - Math.PI) < 0.16
+        ? `🌟 φ ≈ π！全部 ${N} 束同时抵达半径 2R=${fmt(2 * R, 2)} 外边界！`
+        : `实时弦长 L = 2R sin(φ/2) = ${fmt(chordNow, 2)} ≤ 2R (${fmt(2 * R, 2)})`,
+      fieldSpec: { type: 'circle', r: rField, rB: rField, showCenterLabel: true, centerLabel: `S (覆盖圆 2R=${fmt(2 * R, 2)})` },
+      tEnd: TWO_PI,
+      rays,
+      extras: {
+        S: { x: 0, y: 0 },
+        alpha0,
+        rField
+      }
+    };
+  }
+
+  if (preset === 'p3') {
+    const alpha = fan * DEG;
+    const xL = -d * 0.5;
+    const xR = d * 0.5;
+    const spanY = 2.6;
+    const rxScreenX = xR + 2.45;
+    const Rcrit = d / Math.max(1e-4, 1 - Math.sin(alpha));
+    const psi0 = alpha - Math.PI / 2;
+    const nx = -Math.sin(alpha), ny = Math.cos(alpha);
+    const midIdx = Math.floor((N - 1) / 2);
+
+    let yMinAll = -spanY * 0.5 - 0.8;
+    let yMaxAll = spanY * 0.5 + 0.8;
+    let exSample = null;
+
+    for (let i = 0; i < N; i++) {
+      const f = N === 1 ? 0.5 : i / (N - 1);
+      const y0 = -spanY * 0.5 + f * spanY;
+      const Oix = xL + R * nx;
+      const Oiy = y0 + R * ny;
+      const ex = solveStripExit(xL, d, R, alpha);
+      exSample = ex;
+      const outAng = alpha + ex.phiExit;
+      const vx = Math.cos(outAng), vy = Math.sin(outAng);
+
+      let postLen = 0;
+      if (ex.side === 'right') {
+        if (vx > 0.08) {
+          const exitX = Oix + R * Math.cos(psi0 + ex.phiExit);
+          postLen = Math.min(Math.max(0, (rxScreenX - exitX) / vx), 4.0);
+        } else {
+          postLen = 2.0;
+        }
+      }
+      const sim = buildArcAndPostSamples({
+        cx: Oix, cy: Oiy, R, psi0, phiExit: ex.phiExit, postLen, postDirX: vx, postDirY: vy
+      });
+      sim.pts.forEach(p => {
+        if (p.y > yMaxAll) yMaxAll = p.y;
+        if (p.y < yMinAll) yMinAll = p.y;
+      });
+      const isRef = i === midIdx;
+      rays.push({
+        i, isRef,
+        color: isRef ? '#d97706' : RAY_COLORS[i % RAY_COLORS.length],
+        R, alpha,
+        start: { x: xL, y: y0 },
+        center: { x: Oix, y: Oiy },
+        psi0, phiExit: ex.phiExit,
+        exitPos: sim.exitPos, exitAngle: outAng,
+        pts: sim.pts, tExit: sim.tExit, tStop: sim.tStop,
+        postLen, postDirX: vx, postDirY: vy,
+        hitKind: ex.side
+      });
+    }
+
+    const yMin = clamp(Math.floor((yMinAll - 0.55) * 2) / 2, -6.2, -2.5);
+    const yMax = clamp(Math.ceil((yMaxAll + 0.55) * 2) / 2, 2.8, 7.2);
+    const tEnd = clamp(Math.max(...rays.map(r => r.tStop)), 1.8, 5.8);
+    const outAng = rays[0].exitAngle;
+    const inPerp = spanY * Math.cos(alpha);
+    const outPerp = spanY * Math.abs(Math.cos(outAng));
+    const sideText = exSample?.side === 'right' ? '全部平行穿过右界' : (exSample?.side === 'tangent' ? '临界相切后返回左界' : '全部平行返回左界');
+
+    return {
+      preset,
+      modeShort: '③ 平移圆',
+      modeText: '③ 平移圆（线源平行）',
+      ruleText: '全等平移 · 束宽不变',
+      locusText: '直线 (∥线源)',
+      critVal: Rcrit,
+      critText: `R临=${fmt(Rcrit, 2)}`,
+      hitText: `L竖=${fmt(spanY, 2)}→${fmt(spanY, 2)}`,
+      infoText: `线源垂宽 L竖 = ${fmt(spanY, 2)} 恒不变（法向宽 L⊥入=${fmt(inPerp, 2)}，L⊥出=${fmt(outPerp, 2)}）；${sideText}`,
+      msgText: `全等圆平移：所有圆心共竖线（x = ${fmt(xL + R * nx, 2)}），出射仍严格平行！`,
+      fieldSpec: { type: 'strip', xL, xR, yMin, yMax, rB: d, rxScreenX },
+      tEnd,
+      rays,
+      extras: {
+        xL, xR, spanY, alpha, nx, ny, Rcrit,
+        locusX: xL + R * nx,
+        yShift: rays[0].exitPos.y - rays[0].start.y,
+        side: exSample?.side || 'left',
+        outAng, inPerp, outPerp
+      }
+    };
+  }
+
+  // preset === 'p4'：圆形磁场「磁聚焦 / 磁发散」
+  if (!diverging) {
+    // 磁聚焦（平行束 → 边界定点 P = rB * n_hat）
+    const alpha = fan * DEG;
+    const vx0 = Math.cos(alpha), vy0 = Math.sin(alpha);
+    const nx = -vy0, ny = vx0;
+    const focusP = { x: rB * nx, y: rB * ny };
+    const psi0 = alpha - Math.PI / 2;
+    const uMax = 0.80 * rB;
+    const midIdx = Math.floor((N - 1) / 2);
+
+    let maxErr = 0;
+    let tCenter = 0;
+    for (let i = 0; i < N; i++) {
+      const f = N === 1 ? 0 : (i / (N - 1)) * 2 - 1;
+      const u = f * uMax;
+      const depth = Math.sqrt(Math.max(0, rB * rB - u * u));
+      const exX = u * nx - depth * vx0;
+      const exY = u * ny - depth * vy0;
+      const Oix = exX + R * nx;
+      const Oiy = exY + R * ny;
+      const phiExit = solveCircleExit(Oix, Oiy, R, psi0);
+      const outAng = alpha + phiExit;
+      const ovx = Math.cos(outAng), ovy = Math.sin(outAng);
+      const postLen = 1.95;
+
+      const sim = buildArcAndPostSamples({
+        cx: Oix, cy: Oiy, R, psi0, phiExit, postLen, postDirX: ovx, postDirY: ovy
+      });
+      const err = Math.hypot(sim.exitPos.x - focusP.x, sim.exitPos.y - focusP.y);
+      if (err > maxErr) maxErr = err;
+      const isRef = i === midIdx;
+      if (isRef) tCenter = phiExit;
+
+      rays.push({
+        i, isRef,
+        color: isRef ? '#16a34a' : RAY_COLORS[i % RAY_COLORS.length],
+        R, alpha,
+        start: { x: exX, y: exY },
+        preStart: { x: exX - vx0 * 1.45, y: exY - vy0 * 1.45 },
+        center: { x: Oix, y: Oiy },
+        psi0, phiExit,
+        exitPos: sim.exitPos, exitAngle: outAng,
+        pts: sim.pts, tExit: sim.tExit, tStop: sim.tStop,
+        postLen, postDirX: ovx, postDirY: ovy,
+        hitKind: 'circleExit',
+        focusErr: err
+      });
+    }
+
+    const focused = Math.abs(R - rB) < 0.04;
+    const tEnd = clamp(Math.max(...rays.map(r => r.tStop)), 1.8, 6.2);
+    const rhIdx = clamp(Math.floor(N * 0.72), 0, N - 1);
+
+    return {
+      preset,
+      diverging: false,
+      modeShort: '④ 磁聚焦',
+      modeText: '④ 磁聚焦（平行→定点 P）',
+      ruleText: focused ? 'R = rB · 菱形精准聚焦！' : '拖 R 至 rB 触发菱形聚焦',
+      locusText: focused ? `圆 (心P, r=${fmt(rB, 1)})` : `圆 (心R·n̂, r=${fmt(rB, 1)})`,
+      critVal: rB,
+      critText: `R=rB=${fmt(rB, 1)}`,
+      hitText: focused ? '误差 0.00 ✓' : `偏离 ${fmt(maxErr, 2)}`,
+      infoText: focused
+        ? `达成 R = rB = ${fmt(rB, 1)}！上侧弧短先到 P、下侧弧长后到 P（中心束 t = π/2 ≈ ${fmt(tCenter, 2)} s）`
+        : `当前 R − rB = ${sf(R - rB, 2)}；${R > rB ? '偏转不足（发散过右）' : '偏转过强（提前收拢）'}，点「一键对齐」即汇聚 P`,
+      msgText: focused
+        ? `🎯 R = rB！菱形 CEᵢOᵢP 四边等长，空间共点于 P（不同时到达！）`
+        : `未聚焦：出口距 P 最大偏离 ${fmt(maxErr, 2)}（需 R = rB = ${fmt(rB, 1)}）`,
+      fieldSpec: { type: 'circle', r: rB, rB, showCenterLabel: true, centerLabel: `C (rB=${fmt(rB, 1)})` },
+      tEnd,
+      rays,
+      extras: {
+        focusP, alpha, vx0, vy0, nx, ny,
+        focused, maxErr,
+        locusCenter: { x: R * nx, y: R * ny },
+        rhRay: rays[rhIdx],
+        tCenter
+      }
+    };
+  } else {
+    // 磁发散（边界点源 Q(0, -rB) → 平行向左 -x！）
+    const Q = { x: 0, y: -rB };
+    const halfSpreadDeg = clamp(55 + fan * 0.45, 22, 72);
+    const midIdx = Math.floor((N - 1) / 2);
+    const outAngles = [];
+
+    for (let i = 0; i < N; i++) {
+      const f = N === 1 ? 0 : (i / (N - 1)) * 2 - 1;
+      const a = (90 + f * halfSpreadDeg) * DEG; // ∈ (18°, 162°)，全部射入圆内！
+      const nx = -Math.sin(a), ny = Math.cos(a);
+      const Oix = Q.x + R * nx;
+      const Oiy = Q.y + R * ny;
+      const psi0 = a - Math.PI / 2;
+      const phiExit = solveCircleExit(Oix, Oiy, R, psi0);
+      const outAng = a + phiExit;
+      outAngles.push(outAng);
+      const ovx = Math.cos(outAng), ovy = Math.sin(outAng);
+      const postLen = 2.1;
+
+      const sim = buildArcAndPostSamples({
+        cx: Oix, cy: Oiy, R, psi0, phiExit, postLen, postDirX: ovx, postDirY: ovy
+      });
+      const isRef = i === midIdx;
+      rays.push({
+        i, isRef,
+        color: isRef ? '#16a34a' : RAY_COLORS[i % RAY_COLORS.length],
+        R, alpha: a,
+        start: { x: Q.x, y: Q.y },
+        center: { x: Oix, y: Oiy },
+        psi0, phiExit,
+        exitPos: sim.exitPos, exitAngle: outAng,
+        pts: sim.pts, tExit: sim.tExit, tStop: sim.tStop,
+        postLen, postDirX: ovx, postDirY: ovy,
+        hitKind: 'circleExit'
+      });
+    }
+
+    // 出射方向角差（弧度转度，按与平均方向差值算最大散角）
+    const refOut = outAngles[midIdx];
+    let minD = 0, maxD = 0;
+    outAngles.forEach(oa => {
+      const dAng = wrapPi(oa - refOut);
+      if (dAng < minD) minD = dAng;
+      if (dAng > maxD) maxD = dAng;
+    });
+    const spreadDeg = (maxD - minD) / DEG;
+    const focused = Math.abs(R - rB) < 0.04;
+    const tEnd = clamp(Math.max(...rays.map(r => r.tStop)), 1.8, 6.2);
+    const rhIdx = clamp(Math.floor(N * 0.25), 0, N - 1);
+
+    return {
+      preset,
+      diverging: true,
+      modeShort: '④ 磁发散',
+      modeText: '④ 磁发散（点源 Q → 平行）',
+      ruleText: focused ? 'R = rB · 出射严格平行！' : '拖 R 至 rB 消除出射散角',
+      locusText: `圆 (心Q, r=${fmt(R, 2)})`,
+      critVal: rB,
+      critText: `R=rB=${fmt(rB, 1)}`,
+      hitText: focused ? '散角 0.0° ✓' : `散角 ${fmt(spreadDeg, 1)}°`,
+      infoText: focused
+        ? `达成 R = rB = ${fmt(rB, 1)}！从 Q(0, −rB) 射出的发散束向左严格平行射出（Δθ = 0.0°）`
+        : `当前 R − rB = ${sf(R - rB, 2)}，出射散角 Δθ = ${fmt(spreadDeg, 1)}°（对齐 R = rB 即平行）`,
+      msgText: focused
+        ? `🎯 磁发散达成！点源 Q 射出全部粒子平行向左飞出（Δθ = 0.0°）！`
+        : `未平行：出射散角 Δθ = ${fmt(spreadDeg, 1)}°（需 R = rB = ${fmt(rB, 1)}）`,
+      fieldSpec: { type: 'circle', r: rB, rB, showCenterLabel: true, centerLabel: `C (rB=${fmt(rB, 1)})` },
+      tEnd,
+      rays,
+      extras: {
+        Q, halfSpreadDeg,
+        focused, spreadDeg,
+        rhRay: rays[rhIdx]
+      }
+    };
+  }
+}
+
+/* =====================================================================
+   按时刻 t 对单条射线做精确运动学采样（零插值漂移）
+   ===================================================================== */
+function sampleRayAtTime(ray, t) {
+  const speed = Math.max(ray.R, 1e-6);
+  if (t <= ray.tExit) {
+    const ph = clamp(t, 0, ray.phiExit);
+    const a = ray.psi0 + ph;
+    const x = ray.center.x + ray.R * Math.cos(a);
+    const y = ray.center.y + ray.R * Math.sin(a);
+    const vx = -Math.sin(a), vy = Math.cos(a);
+    return { x, y, vx, vy, speed, phase: 'in', phi: ph };
+  }
+  if (t < ray.tStop - 1e-6 && ray.postLen > 1e-4) {
+    const dt = t - ray.tExit;
+    const dist = clamp(dt * speed, 0, ray.postLen);
+    return {
+      x: ray.exitPos.x + ray.postDirX * dist,
+      y: ray.exitPos.y + ray.postDirY * dist,
+      vx: ray.postDirX, vy: ray.postDirY,
+      speed, phase: 'post', phi: ray.phiExit
+    };
+  }
+  // 抵达终点/边界，静止并标记 done
+  return {
+    x: ray.exitPos.x + ray.postDirX * ray.postLen,
+    y: ray.exitPos.y + ray.postDirY * ray.postLen,
+    vx: ray.postDirX, vy: ray.postDirY,
+    speed: 0, phase: 'done', phi: ray.phiExit
+  };
+}
+
+/* =====================================================================
+   重建 3D 静态几何与缓存数组
+   ===================================================================== */
+let curSys = null;
+let liveTubes = [];
+let particleMeshes = [];
+let particleFaces = [];
+let velocityArrows = [];
+let dynamicFocusRing = null;
+let chordLine = null;
+let chordLabel = null;
+let collinearLine = null;
+let collinearLabel = null;
+
+function rebuildWorld() {
+  clearGroup(fieldGrp);
+  clearGroup(auxGrp);
+  clearGroup(centerGrp);
+  clearGroup(envGrp);
+  clearGroup(traceGrp);
+  clearGroup(particleGrp);
+  clearGroup(arrowGrp);
+  clearGroup(dynOverlayGrp);
+  clearGroup(labelGrp);
+
+  liveTubes = [];
+  particleMeshes = [];
+  particleFaces = [];
+  velocityArrows = [];
+  dynamicFocusRing = null;
+  chordLine = null;
+  chordLabel = null;
+  collinearLine = null;
+  collinearLabel = null;
+
+  curSys = computeSystem(S);
+  S.tEnd = curSys.tEnd;
+  if (S.t > S.tEnd) S.t = S.tEnd;
+
+  // 1) 磁场玻璃箱与边界
+  buildBChamber(curSys.fieldSpec);
+
+  // 2) 各条轨迹：幽灵全轨（z=-0.04）+ 实时生长发光管（z=0）+ 圆心销（z=-0.12）+ 小球 + 表情 + 速度箭头
+  curSys.rays.forEach(ray => {
+    const ghostMat = new THREE.MeshBasicMaterial({
+      color: ray.color, transparent: true, opacity: ray.isRef ? 0.44 : 0.25, depthWrite: false
+    });
+    const ghost = makePlanarTube(
+      ray.pts.map(p => ({ x: p.x, y: p.y, z: -0.04, t: p.t })),
+      ray.isRef ? 0.026 : 0.017,
+      6,
+      ghostMat
+    );
+    if (ghost) traceGrp.add(ghost.mesh);
+
+    // 实时生长轨迹管
+    const liveMat = new THREE.MeshStandardMaterial({
+      color: ray.color, emissive: ray.color, emissiveIntensity: ray.isRef ? 0.42 : 0.24,
+      roughness: 0.34, metalness: 0.08
+    });
+    const live = makePlanarTube(ray.pts, ray.isRef ? 0.056 : 0.042, 8, liveMat);
+    if (live) {
+      traceGrp.add(live.mesh);
+      liveTubes.push(live);
+    } else {
+      liveTubes.push(null);
+    }
+
+    // 圆心 O_i 紫色小销（置于 z = -0.12，绝不穿 particle）
+    const pinMat = new THREE.MeshStandardMaterial({
+      color: ray.isRef ? '#d97706' : '#7c3aed', roughness: 0.4
+    });
+    const pin = new THREE.Mesh(_pinGeo, pinMat);
+    pin.userData.sharedGeo = true;
+    pin.position.set(ray.center.x, ray.center.y, -0.12);
+    centerGrp.add(pin);
+
+    // 从圆心到入点的细半径虚线（仅参考束显示，避免过乱）
+    if (ray.isRef) {
+      centerGrp.add(makeDashedLine(
+        [{ x: ray.center.x, y: ray.center.y, z: -0.13 }, { x: ray.start.x, y: ray.start.y, z: -0.13 }],
+        '#7c3aed', 0.16, 0.10, 0.85
+      ));
+      labelGrp.add(makeLabel('O', ray.center.x - 0.18, ray.center.y + 0.18, -0.06, 'plabel p-aux'));
+    }
+
+    // 运动正电粒子球 + 手账表情贴纸（billboard + R+0.025 表层推离防穿球）
+    const rad = ray.isRef ? 0.19 : 0.155;
+    const pMat = new THREE.MeshStandardMaterial({
+      color: ray.color, emissive: ray.color, emissiveIntensity: 0.24, roughness: 0.28, metalness: 0.08
+    });
+    const ball = new THREE.Mesh(_ballGeo, pMat);
+    ball.userData.sharedGeo = true;
+    ball.scale.setScalar(rad);
+    particleGrp.add(ball);
+    particleMeshes.push({ mesh: ball, rad });
+
+    const face = window.NB_SPRITES?.attachFace(THREE, ball, 'charge-pos', 'smile', {
+      size: 1.95, offset: [0, 0, rad + 0.025], billboard: true, faceOnly: true
+    }) || null;
+    particleFaces.push(face);
+
+    const arr = makeArrow3D(ray.color);
+    arrowGrp.add(arr);
+    velocityArrows.push(arr);
+  });
+
+  // 3) 各模式专属几何辅助（源点 / 圆心轨迹 / 包络临界圆 / 标尺 / 菱形证明）
+  const ex = curSys.extras;
+  const metalSrcMat = new THREE.MeshStandardMaterial({ color: '#ff7a1a', emissive: '#ff7a1a', emissiveIntensity: 0.35, roughness: 0.3 });
+
+  if (S.preset === 'p1') {
+    const { S: src, nx, ny, Rcrit, critCenter, critTangent, yHitMax, hitSpan } = ex;
+    // 源点 S 发光标记
+    const sDot = new THREE.Mesh(_ballGeo, metalSrcMat);
+    sDot.userData.sharedGeo = true;
+    sDot.scale.setScalar(0.18);
+    sDot.position.set(src.x, src.y, -0.02);
+    auxGrp.add(sDot);
+    labelGrp.add(makeLabel('S (同向异速)', src.x - 0.85, src.y - 0.35, 0.06, 'plabel p-gold'));
+
+    // 初速度方向指示箭头（静态短箭头）
+    const v0Arr = makeArrow3D('#ff7a1a');
+    orientArrow(v0Arr, src.x, src.y, 0.03, Math.cos(ex.alpha), Math.sin(ex.alpha), 0.95);
+    auxGrp.add(v0Arr);
+
+    // 紫虚线圆心轨迹（过 S ⊥ v0 的直线）
+    const minL = -0.3;
+    const maxL = Math.max(...curSys.rays.map(r => r.R), Rcrit * 0.95) + 0.55;
+    centerGrp.add(makeDashedLine([
+      { x: src.x + minL * nx, y: src.y + minL * ny, z: -0.14 },
+      { x: src.x + maxL * nx, y: src.y + maxL * ny, z: -0.14 }
+    ], '#7c3aed', 0.22, 0.14, 0.94));
+    labelGrp.add(makeLabel('圆心共线 (⊥v₀)', src.x + Math.min(maxL * 0.65, 3.2) * nx - 0.85, src.y + Math.min(maxL * 0.65, 3.2) * ny, -0.06, 'plabel p-aux'));
+
+    // 金色相切临界圆（仅当 Rcrit <= 6.2 时完整绘出，避免过分撑出）
+    if (Rcrit <= 6.5) {
+      const tanPts = makeCirclePts(critCenter.x, critCenter.y, Rcrit, -0.14, 96);
+      envGrp.add(makeDashedLine(tanPts, '#d97706', 0.24, 0.13, 0.95));
+      const tDot = new THREE.Mesh(_dotGeo, new THREE.MeshBasicMaterial({ color: '#f59e0b' }));
+      tDot.userData.sharedGeo = true;
+      tDot.position.set(critTangent.x, critTangent.y, 0.03);
+      envGrp.add(tDot);
+      labelGrp.add(makeLabel(`临界相切 R临=${fmt(Rcrit, 2)}`, critTangent.x + 0.95, critTangent.y + 0.22, 0.05, 'plabel p-gold'));
+    } else {
+      labelGrp.add(makeLabel(`临界 R临=${fmt(Rcrit, 2)} (较大)`, curSys.fieldSpec.xR + 0.9, src.y + 2.8, 0.05, 'plabel p-gold'));
+    }
+
+    // 左界命中范围青色标尺
+    if (hitSpan > 0.1) {
+      const rx = curSys.fieldSpec.xL - 0.18;
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, hitSpan, 0.06),
+        new THREE.MeshBasicMaterial({ color: '#06b6d4' })
+      );
+      bar.position.set(rx, src.y + hitSpan * 0.5, 0.02);
+      auxGrp.add(bar);
+      [src.y, yHitMax].forEach(yy => {
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.06), new THREE.MeshBasicMaterial({ color: '#06b6d4' }));
+        cap.position.set(rx, yy, 0.02);
+        auxGrp.add(cap);
+      });
+      labelGrp.add(makeLabel(`左界命中 ${fmt(hitSpan, 2)}`, rx - 0.78, src.y + hitSpan * 0.5, 0.05, 'plabel p-cyan'));
+    }
+
+    // 动态等时共线辅助线（随 t 更新！）
+    collinearLine = makeDashedLine(
+      [{ x: src.x, y: src.y, z: 0.04 }, { x: src.x, y: src.y, z: 0.04 }],
+      '#16a34a', 0.18, 0.10, 0.92
+    );
+    dynOverlayGrp.add(collinearLine);
+    collinearLabel = makeLabel('等时共线', src.x, src.y, 0.08, 'plabel p-green');
+    dynOverlayGrp.add(collinearLabel);
+  } else if (S.preset === 'p2') {
+    const sDot = new THREE.Mesh(_ballGeo, metalSrcMat);
+    sDot.userData.sharedGeo = true;
+    sDot.scale.setScalar(0.18);
+    sDot.position.set(0, 0, -0.02);
+    auxGrp.add(sDot);
+
+    // 紫虚线圆心圆 (r = R)
+    centerGrp.add(makeDashedLine(makeCirclePts(0, 0, S.R, -0.14, 96), '#7c3aed', 0.22, 0.14, 0.95));
+    labelGrp.add(makeLabel(`圆心圆 r=R=${fmt(S.R, 2)}`, S.R * 0.75, S.R * 0.75, -0.06, 'plabel p-aux'));
+
+    // 金色最大覆盖圆 (r = 2R)
+    const envRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2 * S.R, 0.046, 12, 96),
+      new THREE.MeshBasicMaterial({ color: '#d97706', transparent: true, opacity: 0.92 })
+    );
+    envRing.position.set(0, 0, -0.13);
+    envGrp.add(envRing);
+    labelGrp.add(makeLabel(`覆盖圆 dmax = 2R = ${fmt(2 * S.R, 2)}`, 0, 2 * S.R + 0.34, 0.04, 'plabel p-gold'));
+
+    // 参考直线屏 y = 0（带 ±R、±2R 刻度）
+    const scrLine = new THREE.Mesh(
+      new THREE.BoxGeometry(4 * S.R + 0.4, 0.04, 0.04),
+      new THREE.MeshBasicMaterial({ color: '#06b6d4', transparent: true, opacity: 0.55 })
+    );
+    scrLine.position.set(0, 0, -0.16);
+    auxGrp.add(scrLine);
+    [-2 * S.R, -S.R, S.R, 2 * S.R].forEach(tx => {
+      const tk = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.04), new THREE.MeshBasicMaterial({ color: '#06b6d4' }));
+      tk.position.set(tx, 0, -0.16);
+      auxGrp.add(tk);
+    });
+
+    // 动态主弦长测量线 L = 2R sin(phi/2)
+    chordLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0.05), new THREE.Vector3(0, 0, 0.05)]),
+      new THREE.LineBasicMaterial({ color: '#06b6d4' })
+    );
+    dynOverlayGrp.add(chordLine);
+    chordLabel = makeLabel('L = 0.00', 0, 0, 0.09, 'plabel p-cyan');
+    dynOverlayGrp.add(chordLabel);
+  } else if (S.preset === 'p3') {
+    const { xL, xR, spanY, locusX, yShift, side, Rcrit } = ex;
+    // 发光线源棒
+    const srcMat = new THREE.MeshStandardMaterial({ color: '#ff7a1a', emissive: '#ff7a1a', emissiveIntensity: 0.38, roughness: 0.3 });
+    const srcBar = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, spanY + 0.2, 12), srcMat);
+    srcBar.position.set(xL, 0, -0.02);
+    auxGrp.add(srcBar);
+    labelGrp.add(makeLabel(`线源 L入=${fmt(spanY, 2)}`, xL - 0.92, 0, 0.06, 'plabel p-gold'));
+
+    // 紫虚线圆心共线（平行线源的竖直线）
+    centerGrp.add(makeDashedLine([
+      { x: locusX, y: -spanY * 0.5 - 0.55, z: -0.14 },
+      { x: locusX, y: spanY * 0.5 + 0.55 + Math.abs(Math.cos(ex.alpha)) * S.R, z: -0.14 }
+    ], '#7c3aed', 0.22, 0.14, 0.94));
+    labelGrp.add(makeLabel('圆心共线 (∥线源)', locusX, spanY * 0.5 + 0.85 + Math.max(0, Math.cos(ex.alpha) * S.R * 0.65), -0.06, 'plabel p-aux'));
+
+    // 金色相切参考（中心束临界半径）
+    if (Rcrit <= 6.5) {
+      const cCritX = xL + Rcrit * ex.nx;
+      const cCritY = 0 + Rcrit * ex.ny;
+      envGrp.add(makeDashedLine(makeCirclePts(cCritX, cCritY, Rcrit, -0.14, 80), '#d97706', 0.22, 0.13, 0.80));
+    }
+
+    // 出射束宽标尺（青色）
+    const exitX = side === 'right' ? xR + 0.18 : xL - 0.18;
+    const eyMin = -spanY * 0.5 + yShift;
+    const eyMax = spanY * 0.5 + yShift;
+    const exitBar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, spanY, 0.06),
+      new THREE.MeshBasicMaterial({ color: '#06b6d4' })
+    );
+    exitBar.position.set(exitX, yShift, 0.02);
+    auxGrp.add(exitBar);
+    [eyMin, eyMax].forEach(yy => {
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.06), new THREE.MeshBasicMaterial({ color: '#06b6d4' }));
+      cap.position.set(exitX, yy, 0.02);
+      auxGrp.add(cap);
+    });
+    labelGrp.add(makeLabel(
+      `出射竖宽 L出=${fmt(spanY, 2)}`,
+      exitX + (side === 'right' ? 0.95 : -0.95),
+      yShift,
+      0.06,
+      'plabel p-cyan'
+    ));
+
+    // 动态等时波前竖线
+    collinearLine = makeDashedLine(
+      [{ x: xL, y: -spanY * 0.5, z: 0.04 }, { x: xL, y: spanY * 0.5, z: 0.04 }],
+      '#16a34a', 0.16, 0.10, 0.90
+    );
+    dynOverlayGrp.add(collinearLine);
+    collinearLabel = makeLabel('等时波前', xL, 0, 0.08, 'plabel p-green');
+    dynOverlayGrp.add(collinearLabel);
+  } else if (S.preset === 'p4' && !S.diverging) {
+    // 磁聚焦（平行 → 定点 P）
+    const { focusP, focused, locusCenter, rhRay, maxErr } = ex;
+
+    // 静态入射平行线段（指示从左侧水平/斜向平行射入）
+    curSys.rays.forEach(ray => {
+      auxGrp.add(makeDashedLine(
+        [{ x: ray.preStart.x, y: ray.preStart.y, z: -0.02 }, { x: ray.start.x, y: ray.start.y, z: -0.02 }],
+        ray.color, 0.16, 0.08, 0.72
+      ));
+      const arr = makeArrow3D(ray.color);
+      orientArrow(arr, ray.preStart.x, ray.preStart.y, 0.0, ex.vx0, ex.vy0, 0.62);
+      auxGrp.add(arr);
+    });
+
+    // 圆心轨迹圆（心在 R*n_hat，半径 rB；R=rB 时心即 P！）
+    centerGrp.add(makeDashedLine(
+      makeCirclePts(locusCenter.x, locusCenter.y, S.rB, -0.14, 96),
+      '#7c3aed', 0.22, 0.14, 0.88
+    ));
+
+    // 菱形几何证明 C — E_ref — O_ref — P（仅在 #c-env 显示）
+    if (rhRay) {
+      const diamondPts = [
+        { x: 0, y: 0, z: -0.10 },
+        { x: rhRay.start.x, y: rhRay.start.y, z: -0.10 },
+        { x: rhRay.center.x, y: rhRay.center.y, z: -0.10 },
+        { x: focusP.x, y: focusP.y, z: -0.10 },
+        { x: 0, y: 0, z: -0.10 }
+      ];
+      envGrp.add(makeDashedLine(diamondPts, focused ? '#16a34a' : '#d97706', 0.18, 0.09, 0.96));
+      if (focused) {
+        const mx = (rhRay.start.x + rhRay.center.x) * 0.5;
+        const my = (rhRay.start.y + rhRay.center.y) * 0.5;
+        labelGrp.add(makeLabel('菱形四边 = rB', mx - 0.65, my + 0.15, -0.02, 'plabel p-green'));
+      }
+    }
+
+    // 理想聚焦点 P 发光目标球 + 外圈脉冲环
+    const pMat = new THREE.MeshStandardMaterial({
+      color: focused ? '#16a34a' : '#f59e0b',
+      emissive: focused ? '#22c55e' : '#f59e0b',
+      emissiveIntensity: 0.45, roughness: 0.25
+    });
+    const pDot = new THREE.Mesh(_ballGeo, pMat);
+    pDot.userData.sharedGeo = true;
+    pDot.scale.setScalar(0.18);
+    pDot.position.set(focusP.x, focusP.y, 0.04);
+    auxGrp.add(pDot);
+
+    dynamicFocusRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.32, 0.036, 10, 32),
+      new THREE.MeshBasicMaterial({ color: focused ? '#16a34a' : '#d97706', transparent: true, opacity: 0.85 })
+    );
+    dynamicFocusRing.position.set(focusP.x, focusP.y, 0.04);
+    dynOverlayGrp.add(dynamicFocusRing);
+
+    if (window.NB_SPRITES && focused) {
+      const bdg = window.NB_SPRITES.makeBadge(CSS2DObject, 'fx-badge', '聚焦点 P', { mood: 'sync', color: '#16a34a' });
+      bdg.position.set(focusP.x, focusP.y + 0.58, 0.12);
+      labelGrp.add(bdg);
+    } else {
+      labelGrp.add(makeLabel(
+        focused ? '聚焦点 P(0,+rB)' : `目标 P (偏离 ${fmt(maxErr, 2)})`,
+        focusP.x, focusP.y + 0.52, 0.08,
+        focused ? 'plabel p-green' : 'plabel p-gold'
+      ));
+    }
+
+    // 未聚焦时显示青色偏差虚线连接各出射点与 P
+    if (!focused) {
+      curSys.rays.forEach(ray => {
+        auxGrp.add(makeDashedLine(
+          [{ x: ray.exitPos.x, y: ray.exitPos.y, z: -0.08 }, { x: focusP.x, y: focusP.y, z: -0.08 }],
+          '#06b6d4', 0.10, 0.08, 0.55
+        ));
+      });
+    }
+  } else {
+    // 磁发散（点源 Q(0, -rB) → 平行向左 -x！）
+    const { Q, focused, spreadDeg, rhRay } = ex;
+
+    const qMat = new THREE.MeshStandardMaterial({ color: '#ff7a1a', emissive: '#ff7a1a', emissiveIntensity: 0.42, roughness: 0.25 });
+    const qDot = new THREE.Mesh(_ballGeo, qMat);
+    qDot.userData.sharedGeo = true;
+    qDot.scale.setScalar(0.19);
+    qDot.position.set(Q.x, Q.y, 0.04);
+    auxGrp.add(qDot);
+    labelGrp.add(makeLabel('点源 Q(0,−rB)', Q.x, Q.y - 0.46, 0.08, 'plabel p-gold'));
+
+    // 圆心轨迹圆（心在 Q，半径 R！）
+    centerGrp.add(makeDashedLine(makeCirclePts(Q.x, Q.y, S.R, -0.14, 96), '#7c3aed', 0.22, 0.14, 0.90));
+    labelGrp.add(makeLabel(`圆心圆 (心Q, r=R=${fmt(S.R, 2)})`, Q.x + S.R * 0.72, Q.y + S.R * 0.52, -0.06, 'plabel p-aux'));
+
+    // 菱形几何证明 C — Q — O_ref — X_ref
+    if (rhRay) {
+      const dPts = [
+        { x: 0, y: 0, z: -0.10 },
+        { x: Q.x, y: Q.y, z: -0.10 },
+        { x: rhRay.center.x, y: rhRay.center.y, z: -0.10 },
+        { x: rhRay.exitPos.x, y: rhRay.exitPos.y, z: -0.10 },
+        { x: 0, y: 0, z: -0.10 }
+      ];
+      envGrp.add(makeDashedLine(dPts, focused ? '#16a34a' : '#d97706', 0.18, 0.09, 0.94));
+    }
+
+    // 左侧出射平行标尺
+    const leftX = -S.rB - 1.55;
+    const eyVals = curSys.rays.map(r => r.exitPos.y);
+    const barMinY = Math.min(...eyVals), barMaxY = Math.max(...eyVals);
+    const pBar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.055, Math.max(0.4, barMaxY - barMinY), 0.055),
+      new THREE.MeshBasicMaterial({ color: focused ? '#16a34a' : '#06b6d4' })
+    );
+    pBar.position.set(leftX, (barMinY + barMaxY) * 0.5, 0.02);
+    auxGrp.add(pBar);
+
+    if (window.NB_SPRITES && focused) {
+      const bdg = window.NB_SPRITES.makeBadge(CSS2DObject, 'fx-badge', '平行出射 Δθ=0°', { mood: 'sync', color: '#16a34a' });
+      bdg.position.set(leftX - 0.1, (barMinY + barMaxY) * 0.5 + 1.55, 0.12);
+      labelGrp.add(bdg);
+    } else {
+      labelGrp.add(makeLabel(
+        focused ? '严格平行 ← (−x)' : `出射散角 Δθ=${fmt(spreadDeg, 1)}°`,
+        leftX - 0.15, (barMinY + barMaxY) * 0.5 + 1.45, 0.08,
+        focused ? 'plabel p-green' : 'plabel p-cyan'
+      ));
+    }
+
+    dynamicFocusRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.32, 0.036, 10, 32),
+      new THREE.MeshBasicMaterial({ color: focused ? '#16a34a' : '#f59e0b', transparent: true, opacity: 0.85 })
+    );
+    dynamicFocusRing.position.set(Q.x, Q.y, 0.04);
+    dynOverlayGrp.add(dynamicFocusRing);
+  }
+
+  applyToggleVisibility();
+  updateDynamicFrame();
+  renderAllSvgs();
+}
+
+function applyToggleVisibility() {
+  centerGrp.visible = cCenters.checked;
+  envGrp.visible = cEnv.checked;
+  labelGrp.visible = cLabels.checked;
+  labelGrp.traverse(obj => {
+    if (obj.isCSS2DObject) obj.visible = cLabels.checked;
+  });
+  if (collinearLabel) collinearLabel.visible = cLabels.checked && collinearLine?.visible;
+  if (chordLabel) chordLabel.visible = cLabels.checked && chordLine?.visible;
+}
+
+/* =====================================================================
+   逐帧更新粒子、拖尾、表情、速度箭头、等时线与实时读数
+   ===================================================================== */
+function updateDynamicFrame() {
+  if (!curSys) return;
+  const t = clamp(S.t, 0, S.tEnd);
+  const inFieldPts = [];
+
+  for (let i = 0; i < curSys.rays.length; i++) {
+    const ray = curSys.rays[i];
+    const st = sampleRayAtTime(ray, t);
+    const pm = particleMeshes[i];
+    const face = particleFaces[i];
+    const arr = velocityArrows[i];
+
+    pm.mesh.position.set(st.x, st.y, 0.0);
+    setTubeProgress(liveTubes[i], t);
+
+    // 表情状态切换
+    if (face) {
+      if (S.ended || st.phase === 'done') face.setMood('happy');
+      else if (st.phase === 'post') face.setMood('rush');
+      else if (S.preset === 'p4' && curSys.extras.focused && Math.abs(t - ray.tExit) < 0.25) face.setMood('happy');
+      else face.setMood('smile');
+    }
+
+    // 速度矢量箭头：终点停帧或已停住粒子一律隐藏零速度箭头！
+    if (S.ended || st.phase === 'done' || st.speed < 1e-4) {
+      arr.visible = false;
+    } else {
+      const aLen = clamp(0.45 + st.speed * 0.16, 0.56, 1.15);
+      const startOff = pm.rad + 0.03;
+      orientArrow(arr, st.x + st.vx * startOff, st.y + st.vy * startOff, 0.02, st.vx, st.vy, aLen);
+    }
+
+    if (st.phase === 'in' && t > 0.04) {
+      inFieldPts.push({ x: st.x, y: st.y, ray });
+    }
+  }
+
+  // 1) 放缩圆：等时共线辅助线（连接 S 与场内所有粒子！）
+  if (S.preset === 'p1' && collinearLine) {
+    if (inFieldPts.length >= 2) {
+      const src = curSys.extras.S;
+      let farPt = inFieldPts[0], farD = 0;
+      inFieldPts.forEach(p => {
+        const d = Math.hypot(p.x - src.x, p.y - src.y);
+        if (d > farD) { farD = d; farPt = p; }
+      });
+      const posAttr = collinearLine.geometry.getAttribute('position');
+      posAttr.setXYZ(0, src.x, src.y, 0.04);
+      posAttr.setXYZ(1, farPt.x, farPt.y, 0.04);
+      posAttr.needsUpdate = true;
+      collinearLine.computeLineDistances();
+      collinearLine.visible = true;
+      if (collinearLabel) {
+        collinearLabel.position.set((src.x + farPt.x) * 0.5, (src.y + farPt.y) * 0.5 + 0.28, 0.08);
+        collinearLabel.element.textContent = `等时共线 φ=${Math.round((t / DEG) % 360)}°`;
+        collinearLabel.visible = cLabels.checked;
+      }
+    } else {
+      collinearLine.visible = false;
+      if (collinearLabel) collinearLabel.visible = false;
+    }
+
+    // 放缩圆相切提示
+    if (S.playing && !S.toastMid && Math.abs(S.R - curSys.extras.Rcrit) < 0.08) {
+      const tTan = Math.max(0.1, curSys.extras.tTangent);
+      if (t >= tTan && t <= tTan + 0.35) {
+        S.toastMid = true;
+        flashStage();
+        showToast(`🌟 中心束恰好临界相切！<small>R = R临 = ${fmt(curSys.extras.Rcrit, 2)}（此时偏转角 ${(tTan / DEG).toFixed(0)}°）</small>`, false, 2400);
+      }
+    }
+  }
+
+  // 2) 旋转圆：动态弦长测量线 + φ=π 同步触外环闪光
+  if (S.preset === 'p2' && chordLine) {
+    const r0 = curSys.rays[0];
+    const p0 = sampleRayAtTime(r0, t);
+    const L = Math.hypot(p0.x, p0.y);
+    const posAttr = chordLine.geometry.getAttribute('position');
+    posAttr.setXYZ(0, 0, 0, 0.05);
+    posAttr.setXYZ(1, p0.x, p0.y, 0.05);
+    posAttr.needsUpdate = true;
+    chordLine.visible = L > 0.08;
+    if (chordLabel) {
+      chordLabel.position.set(p0.x * 0.55, p0.y * 0.55 + 0.24, 0.09);
+      chordLabel.element.textContent = `L = ${fmt(L, 2)} (${L >= 2 * S.R - 0.04 ? '2R!' : '≤2R'})`;
+      chordLabel.visible = cLabels.checked && L > 0.08;
+    }
+    if (S.playing && !S.toastMid && t >= Math.PI && t <= Math.PI + 0.4) {
+      S.toastMid = true;
+      flashStage();
+      showToast(`🌟 φ = π！全部 ${S.N} 束同时抵达 2R 外环<small>最大覆盖直径 2R = ${fmt(2 * S.R, 2)}</small>`, true, 2400);
+    }
+  }
+
+  // 3) 平移圆：等时竖直波前线
+  if (S.preset === 'p3' && collinearLine) {
+    if (inFieldPts.length >= 2) {
+      const xs = inFieldPts[0].x;
+      const ys = inFieldPts.map(p => p.y);
+      const yMin = Math.min(...ys), yMax = Math.max(...ys);
+      const posAttr = collinearLine.geometry.getAttribute('position');
+      posAttr.setXYZ(0, xs, yMin, 0.04);
+      posAttr.setXYZ(1, xs, yMax, 0.04);
+      posAttr.needsUpdate = true;
+      collinearLine.computeLineDistances();
+      collinearLine.visible = true;
+      if (collinearLabel) {
+        collinearLabel.position.set(xs, yMax + 0.28, 0.08);
+        collinearLabel.element.textContent = `等时波前 φ=${Math.round((t / DEG) % 360)}°`;
+        collinearLabel.visible = cLabels.checked;
+      }
+    } else {
+      collinearLine.visible = false;
+      if (collinearLabel) collinearLabel.visible = false;
+    }
+  }
+
+  // 4) 磁聚焦 / 磁发散：脉冲光环 + 中心束达 P 点闪光
+  if (S.preset === 'p4' && dynamicFocusRing) {
+    const pulse = 1 + 0.14 * Math.sin(performance.now() * 0.006);
+    dynamicFocusRing.scale.setScalar(curSys.extras.focused ? pulse : 1.0);
+    if (S.playing && !S.toastMid && curSys.extras.focused) {
+      if (!S.diverging && t >= curSys.extras.tCenter && t <= curSys.extras.tCenter + 0.35) {
+        S.toastMid = true;
+        flashStage();
+        showToast(`🎯 中心束抵达聚焦点 P！<small>t = π/2 ≈ ${fmt(curSys.extras.tCenter, 2)} s（上侧先到、下侧后到！）</small>`, true, 2500);
+      } else if (S.diverging && t >= Math.PI * 0.5 && t <= Math.PI * 0.5 + 0.35) {
+        S.toastMid = true;
+        flashStage();
+        showToast(`🎯 磁发散达成！出射束严格平行 ←<small>散角 Δθ = 0.0°（R = rB = ${fmt(S.rB, 1)}）</small>`, true, 2500);
+      }
+    }
+  }
+
+  // 5) 同步全部 HUD 与便利贴读数
+  syncReadouts(t);
+  renderLiveSvg(t);
+}
+
+function syncReadouts(t = S.t) {
+  if (!curSys) return;
+  rMode.textContent = curSys.modeText;
+  rRule.textContent = curSys.ruleText;
+  rN.textContent = String(S.N);
+  rR.textContent = fmt(S.R, 2);
+  rRB.textContent = fmt(S.rB, 1);
+  rCrit.textContent = S.preset === 'p2'
+    ? `dmax=${fmt(2 * S.R, 2)}`
+    : curSys.critText;
+  rT.textContent = fmt(t, 2);
+  rInfo.textContent = curSys.infoText;
+
+  stMode.textContent = curSys.modeShort;
+  stLocus.textContent = curSys.locusText;
+  stCrit.textContent = fmt(curSys.critVal, 2);
+  if (S.preset === 'p2') {
+    const L = 2 * S.R * Math.sin(clamp(t, 0, TWO_PI) * 0.5);
+    stHit.textContent = `弦=${fmt(L, 2)}`;
+  } else {
+    stHit.textContent = curSys.hitText;
+  }
+  stMsg.textContent = S.ended
+    ? `播放结束（t = ${fmt(S.tEnd, 2)} s），点底部「▶ 重播」再次观察！`
+    : curSys.msgText;
+
+  // 实时更新第 1 页 #live-sub（放缩圆实时验算，切到其他模式时也给出对照值）
+  const alphaDeg = S.preset === 'p4' && S.diverging ? 0 : S.fan;
+  const alphaRad = alphaDeg * DEG;
+  const rc = S.rB / Math.max(1e-4, 1 - Math.sin(alphaRad));
+  const stateTag = Math.abs(S.R - rc) < 0.05
+    ? '🎯 恰好临界相切（R = R临）'
+    : (S.R < rc ? '↩ 返回左边界（走半圆/优弧，Δy = 2R cosα）' : '→ 穿过右边界射向接收屏');
+  liveSub.innerHTML =
+    `👉 当前代入：d = r<sub>B</sub> = <b>${fmt(S.rB, 1)}</b>，α = <b>${sf(alphaDeg)}°</b> ⇒ ` +
+    `R<sub>临</sub> = ${fmt(S.rB, 1)} / (1 − sin${sf(alphaDeg)}°) = <b>${fmt(rc, 2)}</b>；` +
+    `当前 R = <b>${fmt(S.R, 2)}</b> ⇒ ${stateTag}`;
+}
+
+/* =====================================================================
+   手账风 SVG 图1 / 图2 / 图3 & 便利贴实时微缩图 #live-svg
+   ===================================================================== */
+function renderFig1() {
+  const d = S.rB;
+  const aDeg = S.preset === 'p1' ? S.fan : 0;
+  const a = aDeg * DEG;
+  const rc = d / Math.max(0.25, 1 - Math.sin(a));
+  const scale = 25;
+  const xL = 186, xR = xL + d * scale;
+  const yS = 132;
+  const rSmall = d * 0.56;
+  const rBig = rc * 1.38;
+
+  const drawArc = (R, color, dash, lw) => {
+    const nx = -Math.sin(a), ny = Math.cos(a);
+    const ox = xL + R * scale * nx;
+    const oy = yS - R * scale * ny;
+    const ex = solveStripExit(0, d, R, a);
+    const psi0 = a - Math.PI / 2;
+    let dStr = '';
+    const steps = 40;
+    for (let i = 0; i <= steps; i++) {
+      const ph = (i / steps) * ex.phiExit;
+      const px = ox + R * scale * Math.cos(psi0 + ph);
+      const py = oy - R * scale * Math.sin(psi0 + ph);
+      dStr += (i === 0 ? 'M' : 'L') + px.toFixed(1) + ',' + py.toFixed(1) + ' ';
+    }
+    return `<path d="${dStr}" fill="none" stroke="${color}" stroke-width="${lw}" ${dash ? `stroke-dasharray="${dash}"` : ''}/>` +
+      `<circle cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="2.8" fill="${color}"/>`;
+  };
+
+  let crosses = '';
+  for (let gx = xL + 16; gx < xR - 8; gx += 26) {
+    for (let gy = 26; gy < 146; gy += 28) {
+      crosses += `<g stroke="#94a3b8" stroke-width="1" opacity="0.65"><circle cx="${gx}" cy="${gy}" r="5.5" fill="none"/><path d="M${gx - 3},${gy - 3} L${gx + 3},${gy + 3} M${gx + 3},${gy - 3} L${gx - 3},${gy + 3}"/></g>`;
+    }
+  }
+
+  const nx = -Math.sin(a), ny = Math.cos(a);
+  const lx1 = xL - 10 * nx, ly1 = yS + 10 * ny;
+  const lx2 = xL + 125 * nx, ly2 = yS - 125 * ny;
+
+  fig1.innerHTML = `
+    <rect x="${xL}" y="12" width="${(xR - xL).toFixed(1)}" height="140" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.8"/>
+    ${crosses}
+    <line x1="${lx1.toFixed(1)}" y1="${ly1.toFixed(1)}" x2="${lx2.toFixed(1)}" y2="${ly2.toFixed(1)}" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="5 4"/>
+    ${drawArc(rSmall, '#2563eb', '', 2.2)}
+    ${rc <= 4.3 ? drawArc(rc, '#d97706', '6 3', 2.4) : ''}
+    ${drawArc(Math.min(rBig, 4.8), '#e11d48', '', 2.0)}
+    <circle cx="${xL}" cy="${yS}" r="4.5" fill="#ff7a1a" stroke="#1f3a6e" stroke-width="1.4"/>
+    <text x="${xL - 16}" y="${yS + 4}" font-size="12" font-weight="700" fill="#1f3a6e">S</text>
+    <text x="${((xL + xR) / 2).toFixed(1)}" y="164" font-size="11" text-anchor="middle" fill="#4f46e5">宽 d = rB = ${fmt(d, 1)}（⊗ B 向里）</text>
+    <text x="16" y="28" font-size="11.5" font-weight="700" fill="#2563eb">蓝：R &lt; R临 返回左界</text>
+    <text x="16" y="47" font-size="11.5" font-weight="700" fill="#d97706">金：R = R临 相切临界</text>
+    <text x="16" y="66" font-size="11.5" font-weight="700" fill="#e11d48">红：R &gt; R临 穿出右界</text>
+    <text x="16" y="88" font-size="10.8" fill="#7c3aed">紫虚线：圆心共线 ⊥ v₀</text>
+    <text x="16" y="106" font-size="10.6" fill="#475569">当前 α = ${sf(aDeg)}°</text>
+    <text x="16" y="122" font-size="10.6" fill="#d97706">R临 = ${fmt(rc, 2)}</text>
+  `;
+}
+
+function renderFig2() {
+  const cx = 220, cy = 84, r = 34;
+  let circles = '';
+  const angles = [0, 75, 160, 250];
+  const cols = ['#e11d48', '#2563eb', '#16a34a', '#0891b2'];
+  angles.forEach((deg, idx) => {
+    const a = deg * DEG;
+    const ox = cx - r * Math.sin(a);
+    const oy = cy - r * Math.cos(a);
+    circles += `<circle cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="${r}" fill="none" stroke="${cols[idx]}" stroke-width="1.8" opacity="0.82"/>` +
+      `<circle cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="2.6" fill="#7c3aed"/>`;
+  });
+  fig2.innerHTML = `
+    <circle cx="${cx}" cy="${cy}" r="${2 * r}" fill="#fef3c7" fill-opacity="0.35" stroke="#d97706" stroke-width="2.2"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="5 4"/>
+    ${circles}
+    <line x1="${cx}" y1="${cy}" x2="${cx + 2 * r}" y2="${cy}" stroke="#06b6d4" stroke-width="2.4"/>
+    <circle cx="${cx}" cy="${cy}" r="4.5" fill="#ff7a1a" stroke="#1f3a6e" stroke-width="1.4"/>
+    <circle cx="${cx + 2 * r}" cy="${cy}" r="3.8" fill="#06b6d4"/>
+    <text x="${cx - 12}" y="${cy + 14}" font-size="12" font-weight="700" fill="#1f3a6e">S</text>
+    <text x="${cx + r}" y="${cy - 6}" font-size="11.5" text-anchor="middle" font-weight="700" fill="#0891b2">dmax = 2R</text>
+    <text x="16" y="34" font-size="11.5" font-weight="700" fill="#7c3aed">紫虚圆：圆心轨迹 r = R</text>
+    <text x="16" y="54" font-size="11.5" font-weight="700" fill="#d97706">金大圆：最大覆盖 r = 2R</text>
+    <text x="16" y="74" font-size="11.2" fill="#475569">φ = π 瞬间全束</text>
+    <text x="16" y="90" font-size="11.2" fill="#475569">同时抵达 2R 外环！</text>
+    <text x="310" y="138" font-size="11.2" fill="#0891b2">弦长 L = 2R sin(φ/2)</text>
+  `;
+}
+
+function renderFig3() {
+  const cx = 225, cy = 88, rB = 56;
+  const Py = cy - rB, Px = cx;
+  // 取 u = +0.42 rB（上方入射光线展示清晰斜菱形 CEOP）
+  const u = -0.45 * rB; // SVG y 向下，u<0 为上方
+  const dx = -Math.sqrt(rB * rB - u * u);
+  const Ex = cx + dx, Ey = cy + u;
+  const Ox = Ex, Oy = Ey - rB;
+  fig3.innerHTML = `
+    <circle cx="${cx}" cy="${cy}" r="${rB}" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+    <text x="${cx + 22}" y="${cy + 4}" font-size="11" fill="#6366f1">B ⊗</text>
+    <line x1="${Ex - 48}" y1="${Ey}" x2="${Ex}" y2="${Ey}" stroke="#2563eb" stroke-width="2"/>
+    <line x1="${cx - rB - 48}" y1="${cy}" x2="${cx - rB}" y2="${cy}" stroke="#0891b2" stroke-width="1.8"/>
+    <line x1="${cx - 0.85 * rB - 48}" y1="${cy + 0.52 * rB}" x2="${cx - 0.85 * rB}" y2="${cy + 0.52 * rB}" stroke="#e11d48" stroke-width="1.8"/>
+    <!-- 三条汇聚圆弧（SVG y向下，逆时针弯向P点须用 sweep-flag=0） -->
+    <path d="M${Ex},${Ey} A${rB},${rB} 0 0 0 ${Px},${Py}" fill="none" stroke="#2563eb" stroke-width="2.2"/>
+    <path d="M${cx - rB},${cy} A${rB},${rB} 0 0 0 ${Px},${Py}" fill="none" stroke="#0891b2" stroke-width="2.0"/>
+    <path d="M${cx - 0.85 * rB},${cy + 0.52 * rB} A${rB},${rB} 0 0 0 ${Px},${Py}" fill="none" stroke="#e11d48" stroke-width="2.0"/>
+    <!-- 菱形 CEiOiP -->
+    <polygon points="${cx},${cy} ${Ex},${Ey} ${Ox},${Oy} ${Px},${Py}" fill="rgba(22,163,74,0.12)" stroke="#16a34a" stroke-width="1.8" stroke-dasharray="5 3"/>
+    <circle cx="${cx}" cy="${cy}" r="3.4" fill="#4f46e5"/>
+    <circle cx="${Px}" cy="${Py}" r="4.6" fill="#16a34a" stroke="#1f3a6e" stroke-width="1.2"/>
+    <circle cx="${Ex}" cy="${Ey}" r="3.2" fill="#2563eb"/>
+    <circle cx="${Ox}" cy="${Oy}" r="3.2" fill="#7c3aed"/>
+    <text x="${cx + 6}" y="${cy + 15}" font-size="11.5" font-weight="700" fill="#4f46e5">C</text>
+    <text x="${Px + 8}" y="${Py - 4}" font-size="12" font-weight="700" fill="#16a34a">P (0,+rB)</text>
+    <text x="${Ex - 18}" y="${Ey - 4}" font-size="11" font-weight="700" fill="#2563eb">Eᵢ</text>
+    <text x="${Ox - 18}" y="${Oy + 10}" font-size="11" font-weight="700" fill="#7c3aed">Oᵢ</text>
+    <text x="14" y="34" font-size="11.2" font-weight="700" fill="#16a34a">R = rB ⇒ 菱形四边等长</text>
+    <text x="14" y="54" font-size="10.8" fill="#475569">|OᵢEᵢ|=|OᵢP|=|CEᵢ|=|CP|=rB</text>
+    <text x="14" y="138" font-size="10.6" fill="#d6336c">⚠ 仅空间共点，弧长不同！</text>
+    <text x="302" y="128" font-size="10.6" fill="#475569">上束弧短先到 P</text>
+    <text x="302" y="144" font-size="10.6" fill="#475569">下束弧长后到 P</text>
+  `;
+}
+
+function renderLiveSvg(t = S.t) {
+  if (!curSys) return;
+  const W = 218, H = 134;
+  // 自动计算 2D SVG 包围盒，确保各模式清晰居中
+  let minX = -3.5, maxX = 3.5, minY = -3.5, maxY = 3.5;
+  if (S.preset === 'p1' || S.preset === 'p3') {
+    const fs = curSys.fieldSpec;
+    minX = fs.xL - 1.0;
+    maxX = (fs.rxScreenX || fs.xR + 2.0) + 0.4;
+    minY = fs.yMin - 0.3;
+    maxY = fs.yMax + 0.3;
+  } else if (S.preset === 'p2') {
+    const lim = 2 * S.R + 0.7;
+    minX = -lim; maxX = lim; minY = -lim; maxY = lim;
+  } else {
+    const lim = S.rB + 2.2;
+    minX = -lim; maxX = lim; minY = -lim; maxY = lim;
+  }
+  const sc = Math.min((W - 16) / (maxX - minX), (H - 16) / (maxY - minY));
+  const ox = (W - (maxX + minX) * sc) * 0.5;
+  const oy = (H + (maxY + minY) * sc) * 0.5;
+  const sx = x => (ox + x * sc).toFixed(1);
+  const sy = y => (oy - y * sc).toFixed(1);
+
+  let inner = '';
+  const fs = curSys.fieldSpec;
+  if (fs.type === 'strip') {
+    inner += `<rect x="${sx(fs.xL)}" y="${sy(fs.yMax)}" width="${((fs.xR - fs.xL) * sc).toFixed(1)}" height="${((fs.yMax - fs.yMin) * sc).toFixed(1)}" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.2"/>`;
+  } else {
+    inner += `<circle cx="${sx(0)}" cy="${sy(0)}" r="${(fs.r * sc).toFixed(1)}" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.2"/>`;
+  }
+
+  if (S.preset === 'p2') {
+    inner += `<circle cx="${sx(0)}" cy="${sy(0)}" r="${(2 * S.R * sc).toFixed(1)}" fill="none" stroke="#d97706" stroke-width="1.3" stroke-dasharray="4 2"/>`;
+    inner += `<circle cx="${sx(0)}" cy="${sy(0)}" r="${(S.R * sc).toFixed(1)}" fill="none" stroke="#7c3aed" stroke-width="1.1" stroke-dasharray="3 2"/>`;
+  }
+
+  curSys.rays.forEach(ray => {
+    let d = '';
+    const step = Math.max(1, Math.floor(ray.pts.length / 26));
+    for (let i = 0; i < ray.pts.length; i += step) {
+      const p = ray.pts[i];
+      d += (i === 0 ? 'M' : 'L') + sx(p.x) + ',' + sy(p.y) + ' ';
+    }
+    const last = ray.pts[ray.pts.length - 1];
+    d += 'L' + sx(last.x) + ',' + sy(last.y);
+    inner += `<path d="${d}" fill="none" stroke="${ray.color}" stroke-width="${ray.isRef ? 1.8 : 1.1}" opacity="${ray.isRef ? 0.95 : 0.65}"/>`;
+    const pt = sampleRayAtTime(ray, t);
+    inner += `<circle cx="${sx(pt.x)}" cy="${sy(pt.y)}" r="${ray.isRef ? 3.2 : 2.3}" fill="${ray.color}"/>`;
+  });
+
+  if (S.preset === 'p4' && !S.diverging) {
+    const P = curSys.extras.focusP;
+    inner += `<circle cx="${sx(P.x)}" cy="${sy(P.y)}" r="3.8" fill="#16a34a"/>`;
+  } else if (S.preset === 'p4' && S.diverging) {
+    const Q = curSys.extras.Q;
+    inner += `<circle cx="${sx(Q.x)}" cy="${sy(Q.y)}" r="3.8" fill="#ff7a1a"/>`;
+  }
+
+  liveSvg.innerHTML = inner;
+}
+
+function renderAllSvgs() {
+  renderFig1();
+  renderFig2();
+  renderFig3();
+  renderLiveSvg(S.t);
+}
+
+/* =====================================================================
+   视角控制、尺寸自适应（ResizeObserver 严格判 w>0 && h>0）
+   ===================================================================== */
+function applyCameraView(instant = false) {
+  const aspect = Math.max(0.55, camera.aspect || 1);
+  const tanHalf = Math.tan(42 * 0.5 * DEG);
+  let needW = 10.5, needH = 9.2, ty = 0.0;
+
+  if (S.preset === 'p1') {
+    needW = Math.max(9.6, S.rB + 6.4);
+    needH = Math.max(9.4, (curSys ? curSys.fieldSpec.yMax - curSys.fieldSpec.yMin : 8.5) + 2.6);
+    ty = curSys ? (curSys.fieldSpec.yMin + curSys.fieldSpec.yMax) * 0.5 - 0.35 : 0.2;
+  } else if (S.preset === 'p2') {
+    const d = 4 * S.R + 2.2;
+    needW = d; needH = d + 1.8; ty = -0.3;
+  } else if (S.preset === 'p3') {
+    needW = Math.max(9.6, S.rB + 6.0);
+    needH = Math.max(8.8, (curSys ? curSys.fieldSpec.yMax - curSys.fieldSpec.yMin : 7.6) + 2.4);
+    ty = curSys ? (curSys.fieldSpec.yMin + curSys.fieldSpec.yMax) * 0.5 - 0.3 : 0.0;
+  } else {
+    needW = 2 * S.rB + 5.8;
+    needH = 2 * S.rB + 4.4;
+    ty = -0.15;
+  }
+
+  const dist = clamp(Math.max((needH * 0.5) / tanHalf, (needW * 0.5) / (tanHalf * aspect)) * 1.12, 10.5, 34);
+  if (S.viewIdx === 0) {
+    // 默认柔和 3D 斜视（同时呈现教科书几何与 3D 玻璃厚度/⊗磁感线）
+    camera.position.set(dist * 0.14, ty - dist * 0.08, dist);
+    bView.textContent = '🎥 俯视';
+    bView.classList.remove('on');
+  } else if (S.viewIdx === 1) {
+    // 严格正视 2D 投影（垂直 B 方向）
+    camera.position.set(0, ty, dist * 0.96);
+    bView.textContent = '🎥 正视2D';
+    bView.classList.add('on');
+  } else {
+    // 顶视俯视（展示玻璃腔与实验室背板间距）
+    camera.position.set(dist * 0.06, ty + dist * 0.62, dist * 0.72);
+    bView.textContent = '🎥 顶视';
+    bView.classList.add('on');
+  }
+  controls.target.set(0, ty, 0);
+  if (instant) controls.update();
+}
+
+function syncSize() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  if (w > 0 && h > 0) {
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    renderer.domElement.style.width = w + 'px';
+    renderer.domElement.style.height = h + 'px';
+    labelRenderer.setSize(w, h);
+  }
+}
+
+const ro = new ResizeObserver(entries => {
+  for (const ent of entries) {
+    const { width: w, height: h } = ent.contentRect;
+    if (w > 0 && h > 0) {
+      syncSize();
+    }
+  }
+});
+ro.observe(stage);
+window.addEventListener('resize', syncSize);
+window.addEventListener('nb-layout-change', syncSize);
+syncSize();
+
+/* =====================================================================
+   预设与控件交互绑定（全部 ID 实时驱动）
+   ===================================================================== */
+function syncSliderUI() {
+  sN.value = String(S.N);
+  oN.textContent = `${S.N} 束`;
+  sR.value = S.R.toFixed(2);
+  oR.textContent = S.R.toFixed(2);
+  sRB.value = S.rB.toFixed(1);
+  oRB.textContent = S.rB.toFixed(1);
+  sFan.value = String(S.fan);
+  sSpd.value = S.spd.toFixed(1);
+  oSpd.textContent = `${S.spd.toFixed(1)}×`;
+  cDiv.checked = S.diverging;
+
+  if (S.preset === 'p4' && S.diverging) {
+    nmFan.innerHTML = '发散角 <b>Δ</b>';
+    const spread = Math.round(clamp(55 + S.fan * 0.45, 22, 72) * 2);
+    oFan.textContent = `${spread}°`;
+  } else if (S.preset === 'p2') {
+    nmFan.innerHTML = '旋转角 <b>α</b>';
+    oFan.textContent = `${sf(S.fan)}°`;
+  } else {
+    nmFan.innerHTML = '入射角 <b>α</b>';
+    oFan.textContent = `${sf(S.fan)}°`;
+  }
+
+  bSnap.textContent = S.preset === 'p1'
+    ? '🎯 一键对齐 R = R临'
+    : '🎯 一键对齐 R = r_B';
+}
+
+function setPlayButtonLabel() {
+  if (S.playing) bPlay.textContent = '⏸ 暂停';
+  else if (S.ended) bPlay.textContent = '▶ 重播';
+  else bPlay.textContent = '▶ 播放';
+}
+
+function resetPlayback(autoPlay = false) {
+  S.t = 0;
+  S.ended = false;
+  S.toastMid = false;
+  S.toastHit = false;
+  S.playing = autoPlay;
+  setPlayButtonLabel();
+  updateDynamicFrame();
+}
+
+function applyPreset(name, autoPlay = true) {
+  if (!['p1', 'p2', 'p3', 'p4'].includes(name)) return;
+  S.preset = name;
+  document.querySelectorAll('.pbtn[data-preset]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.preset === name);
+  });
+
+  if (name === 'p1') {
+    S.diverging = false;
+    S.R = 2.50; S.rB = 2.5; S.fan = 0;
+  } else if (name === 'p2') {
+    S.diverging = false;
+    S.R = 2.20; S.rB = 2.5; S.fan = 0;
+  } else if (name === 'p3') {
+    S.diverging = false;
+    S.R = 2.80; S.rB = 2.5; S.fan = 0;
+  } else if (name === 'p4') {
+    S.diverging = false;
+    S.R = S.rB; S.fan = 0;
+  }
+
+  S.t = 0;
+  S.ended = false;
+  S.toastMid = false;
+  S.playing = autoPlay;
+  syncSliderUI();
+  setPlayButtonLabel();
+  rebuildWorld();
+  applyCameraView(true);
+}
+
+// 绑定全部 preset 按钮（左侧 .pbtn 与右侧笔记 .demo 全部生效）
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    applyPreset(btn.dataset.preset, true);
+  });
+});
+
+// 滑块事件
+sN.addEventListener('input', () => {
+  S.N = parseInt(sN.value, 10);
+  syncSliderUI();
+  S.toastMid = false;
+  rebuildWorld();
+});
+sR.addEventListener('input', () => {
+  S.R = parseFloat(sR.value);
+  syncSliderUI();
+  S.toastMid = false;
+  rebuildWorld();
+});
+sRB.addEventListener('input', () => {
+  S.rB = parseFloat(sRB.value);
+  syncSliderUI();
+  S.toastMid = false;
+  rebuildWorld();
+});
+sFan.addEventListener('input', () => {
+  S.fan = parseFloat(sFan.value);
+  syncSliderUI();
+  S.toastMid = false;
+  rebuildWorld();
+});
+sSpd.addEventListener('input', () => {
+  S.spd = parseFloat(sSpd.value);
+  oSpd.textContent = `${S.spd.toFixed(1)}×`;
+});
+
+// 右上角视角与显示开关
+bView.addEventListener('click', () => {
+  S.viewIdx = (S.viewIdx + 1) % 3;
+  applyCameraView(false);
+});
+cCenters.addEventListener('change', applyToggleVisibility);
+cEnv.addEventListener('change', applyToggleVisibility);
+cLabels.addEventListener('change', applyToggleVisibility);
+cDiv.addEventListener('change', () => {
+  const wantDiv = cDiv.checked;
+  if (S.preset !== 'p4') {
+    S.preset = 'p4';
+    document.querySelectorAll('.pbtn[data-preset]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.preset === 'p4');
+    });
+    S.R = S.rB;
+    S.fan = 0;
+  }
+  S.diverging = wantDiv;
+  S.t = 0; S.ended = false; S.toastMid = false; S.playing = true;
+  syncSliderUI();
+  setPlayButtonLabel();
+  rebuildWorld();
+  applyCameraView(false);
+  showToast(
+    wantDiv
+      ? '🔄 已切至【磁发散】：点源 Q(0,−rB) → 平行 ←'
+      : '🔄 已切至【磁聚焦】：平行束 → 定点 P(0,+rB)',
+    Math.abs(S.R - S.rB) < 0.04,
+    2200
+  );
+});
+
+// 底部播放 / 重置 / 一键对齐
+bPlay.addEventListener('click', () => {
+  if (S.ended) {
+    resetPlayback(true);
+    return;
+  }
+  S.playing = !S.playing;
+  setPlayButtonLabel();
+  updateDynamicFrame();
+});
+
+bReset.addEventListener('click', () => {
+  resetPlayback(false);
+});
+
+bSnap.addEventListener('click', () => {
+  if (S.preset === 'p1') {
+    const rawRc = S.rB / Math.max(1e-4, 1 - Math.sin(S.fan * DEG));
+    S.R = clamp(Math.round(rawRc * 20) / 20, 1.0, 4.0);
+    syncSliderUI();
+    S.t = 0; S.ended = false; S.toastMid = false; S.playing = true;
+    setPlayButtonLabel();
+    rebuildWorld();
+    applyCameraView(false);
+    flashStage();
+    if (rawRc > 4.01) {
+      showToast(`理论 R临 = ${fmt(rawRc, 2)} 超出滑块上限 4.00<small>已调至最大 R = 4.00，可减小入射角 α 或 rB</small>`, false, 2600);
+    } else {
+      showToast(`🎯 已对齐相切临界！R = R临 = ${fmt(S.R, 2)}<small>中心束恰好与右边界相切</small>`, true, 2400);
+    }
+  } else {
+    S.R = clamp(Math.round(S.rB * 20) / 20, 1.0, 4.0);
+    syncSliderUI();
+    S.t = 0; S.ended = false; S.toastMid = false; S.playing = true;
+    setPlayButtonLabel();
+    rebuildWorld();
+    applyCameraView(false);
+    flashStage();
+    const msg = S.preset === 'p4'
+      ? (S.diverging
+          ? `🎯 已对齐 R = rB = ${fmt(S.rB, 1)}！点源 Q 射出平行向左`
+          : `🎯 已对齐 R = rB = ${fmt(S.rB, 1)}！菱形精准汇聚于 P`)
+      : `🎯 已对齐 R = rB = ${fmt(S.rB, 1)}`;
+    showToast(msg, true, 2400);
+  }
+});
+
+// 空格键快捷播放/暂停（输入框内不抢键）
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !/INPUT|TEXTAREA|BUTTON/.test(document.activeElement?.tagName || '')) {
+    e.preventDefault();
+    bPlay.click();
+  }
+});
+
+/* =====================================================================
+   初始化与主渲染循环（精确终点停帧 + 隐藏零速度箭头 + 切「▶ 重播」）
+   ===================================================================== */
+syncSliderUI();
+setPlayButtonLabel();
+rebuildWorld();
+applyCameraView(true);
+
+let lastNow = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
+  lastNow = now;
+
+  if (S.playing && !S.ended) {
+    S.t += dt * S.spd;
+    if (S.t >= S.tEnd) {
+      S.t = S.tEnd;
+      S.playing = false;
+      S.ended = true;
+      setPlayButtonLabel();
+      showToast(
+        S.preset === 'p4' && curSys.extras.focused
+          ? `✅ 演示完成（t = ${fmt(S.tEnd, 2)} s）<small>点击底部「▶ 重播」或拖动 R 破坏/恢复聚焦条件</small>`
+          : `✅ 演示完成（t = ${fmt(S.tEnd, 2)} s）<small>点击底部「▶ 重播」重新播放</small>`,
+        S.preset === 'p4' && curSys.extras.focused,
+        2400
+      );
+    }
+    updateDynamicFrame();
+  } else if (S.preset === 'p4' && dynamicFocusRing && curSys?.extras?.focused) {
+    // 静止时仍轻柔呼吸提示聚焦点 P / 点源 Q
+    const pulse = 1 + 0.10 * Math.sin(now * 0.005);
+    dynamicFocusRing.scale.setScalar(pulse);
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

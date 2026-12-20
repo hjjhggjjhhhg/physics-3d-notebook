@@ -3,35 +3,36 @@ name: physics-3d-notebook
 description: >-
   Build and extend the unified interactive high-school physics 3D notebook
   ("一半 Three.js 3D 交互模型 + 中间可拖拽金属装订脊 + 一半横向翻页方格手写笔记")
-  covering 27 completed models (人教版 2019 必修一 01–11、必修二 12–21、必修三 22–27),
+  covering 53 completed models (人教版 2019 必修一 01–11、必修二 12–21、必修三 22–27、
+  选择性必修一 28–36、选择性必修二 37–46、选择性必修三 47–53),
   with unified watercolor 3D textures, tight-cropped vehicle/prop sprites,
   15 expressive SVG physics sprite sets, bright 3D physics lab backdrops,
   stage-to-notebook page sync, draggable 8-way resizable floating sticky notes,
   unified bottom playback controls, and strict 3D zero-clipping & physics-law QA.
   Use whenever the user asks to create a new physics explainer HTML in this
-  3D-plus-grid-notebook style, add a new model (No. 28+) to the collection,
+  3D-plus-grid-notebook style, add a new model (No. 54+) to the collection,
   audit/fix 3D clipping or physics laws, or enhance the shared notebook UX/assets.
 ---
 
-# Physics 3D Interactive Grid Notebook (Vol. 02 · 27 合 1 全量版)
+# Physics 3D Interactive Grid Notebook (Vol. 03 · 53 合 1 全 6 册完结版)
 
-本 Skill 封装了已完成并经全量 WebGL 视觉与物理规律复检的「**高中物理 3D 互动方格笔记本**」完整工程（**人教版 2019 必修第一册 01–11、必修第二册 12–21、必修第三册 22–27，共 27 个模型**，附统一手账风 16 张无缝 3D 贴图 + 14 组紧裁载具/道具立绘 + 15 组有表情 SVG 物理小精灵），用于指导 Agent **在现有 27 合 1 工程基础上继续向选修（No. 28+）增量扩展或维护升级**。
+本 Skill 封装了已完成并经全量语法、DOM 交叉引用、防穿模与物理规律复检的「**高中物理 3D 互动方格笔记本**」完整工程（**人教版 2019 必修第一至三册 01–27 + 选择性必修第一至三册 28–53，全 6 册共 53 个模型 100% 齐备**，附统一手账风 16 张无缝 3D 贴图 + 14 组紧裁载具/道具立绘 + 15 组有表情 SVG 物理小精灵），用于指导 Agent **在现有 53 合 1 全量工程基础上继续拓展自定义专题（No. 54+）或维护升级**。
 
 ## 工程初始化与内置成果种子
 
-- **Skill 内置完整 27 合 1 成果种子**：[resources/physics-notebook/](./resources/physics-notebook/)
-  - 统一入口：`index.html`（含 27 章分册封面、手绘 `rough.js` 预览图、顶部滚动标签居中定位、进度表 `todo.md` 与素材总表 `assets-plan.md`）。
+- **Skill 内置完整 53 合 1 成果种子**：[resources/physics-notebook/](./resources/physics-notebook/)
+  - 统一入口：`index.html`（含 6 册 53 章分册筛选与搜索封面、53 幅手绘 `rough.js` 预览图、顶部滚动标签居中定位、进度表 `todo.md` 与素材总表 `assets-plan.md`）。
   - 共享核心引擎 `shared/`（6 个零依赖文件，全部严格兼容 `file://` 直接双击与 `http(s)://`）：
     - `notebook-ux.css` + `notebook-ux.js`：拖拽换边、装订脊 30%–70% 调宽、横向翻页、**模型切换自动联动笔记翻页**、**侧面悬浮可拖拽且 8 向自由缩放便利贴 + 可拖拽最小化悬浮球**、**统一底部 `.p-acts` 播放/重置主控样式**。
-    - `lab-backdrop.js`：为极简实验室场景（04–09、11、17、21）提供带木框标定背板、窗景搁架与铺砖地板的明亮 3D 实验室背面小背景。
+    - `lab-backdrop.js`：为极简实验室场景提供带木框标定背板、窗景搁架与铺砖地板的明亮 3D 实验室背面小背景。
     - `textures-pack.js`（16 张无缝贴图离线 DataURI）、`props-pack.js`（14 组精准去白边紧裁立绘/表面贴图 + 精确宽高比元数据 `NB_PROP_META`）、`asset-kit.js`（统一贴图/立绘加载器 + 15 组有表情 SVG 小精灵引擎 + 球体 360° 表层推离防穿模钩子）。
-  - 全部 27 章成品：`models/01-追及相遇与刹车陷阱.html` ～ `models/27-闭合电路动态分析与输出功率.html`。
+  - 全部 53 章成品：`models/01-追及相遇与刹车陷阱.html` ～ `models/53-核衰变与磁场偏转双圆.html`。
   - 原始资产库：`assets/textures/`（16 PNG）、`assets/props/`（14 PNG）、`assets/sprites/`（32 SVG）。
 - **启动前先定位目标工程目录（优先用户指定目录，否则为工作区 `./physics-notebook-unified/` 或 `./physics-notebook/`）**：
-  1. 若目标目录已存在 `index.html` 与 `models/`，直接在其上**增量添加**新章节（从下一个两位编号如 `28` 开始，切勿覆盖已有模型）。
+  1. 若目标目录已存在 `index.html` 与 `models/`，直接在其上**增量添加**新章节（从下一个两位编号如 `54` 开始，切勿覆盖已有模型）。
   2. 若目标目录尚未初始化，先将本 Skill 内置的 [resources/physics-notebook/](./resources/physics-notebook/) 完整复制到目标目录作为起点，再继续开发。
 
-完整 27 模型成果与资产清单见 [existing-models-catalog.md](./references/existing-models-catalog.md)；视觉、贴图小精灵、防穿模与尾帧物理规律红线见 [design-and-ux-spec.md](./references/design-and-ux-spec.md)。
+完整 53 模型成果与资产清单见 [existing-models-catalog.md](./references/existing-models-catalog.md)；视觉、贴图小精灵、防穿模与尾帧物理规律红线见 [design-and-ux-spec.md](./references/design-and-ux-spec.md)。
 
 ---
 
@@ -57,10 +58,10 @@ description: >-
 
 ---
 
-## 新增第 28+ 个物理模型的标准 5 步流程
+## 新增第 54+ 个拓展物理模型的标准 5 步流程
 
 ### 第 1 步：确定编号与分页规划
-1. 查看目标目录 `models/` 下现有编号（Vol. 02 已覆盖 `01`–`27`），取下一个两位编号（如 `28`），命名格式：`models/28-模型名称.html`。
+1. 查看目标目录 `models/` 下现有编号（Vol. 03 已覆盖 `01`–`53`），取下一个两位编号（如 `54`），命名格式：`models/54-模型名称.html`。
 2. 规划 4～5 页 `window.NB_PAGES`（图文同页、对比同页、未展开折卡时一屏适高），并核对是否需要复用现有 16 贴图 / 14 载具 / 15 组 SVG 精灵，或补充新资产并重新打包 `textures-pack.js` / `props-pack.js`。
 
 ### 第 2 步：基于标准模板编写模型 HTML
@@ -89,9 +90,9 @@ description: >-
 2. 同步更新 `todo.md` 进度清单。
 
 ### 第 4 步：自动化校验 + 动态 WebGL 穿模与尾帧物理 QA（必做！）
-1. 运行升级版校验脚本 [verify_model.py](./scripts/verify_model.py)，自动检查 27+ 模型 JS 语法、DOM 骨架、本地脚本非 module 规范、**右上角零播放/重置按钮**、GLSL `#include` 换行规范、`scene.add(...).position` 误链 Bug 以及 `index.html` 注册一致性：
+1. 运行升级版校验脚本 [verify_model.py](./scripts/verify_model.py)，自动检查 53+ 模型 JS 语法、DOM 骨架、本地脚本非 module 规范、**右上角零播放/重置按钮**、GLSL `#include` 换行规范、`scene.add(...).position` 误链 Bug 以及 `index.html` 注册一致性：
    ```bash
-   python3 /Users/lixinyu/.agents/skills/physics-3d-notebook/scripts/verify_model.py ./physics-notebook-unified --shot 28
+   python3 <skill-dir>/scripts/verify_model.py ./resources/physics-notebook --shot 54
    ```
 2. 用无头 Chrome WebGL 实际渲染**初帧 + 播放中段 + 尾帧/撞板/脱轨后**与 `file://` 双击加载，肉眼检查截图确认：零 JS/Shader/CORS 报错、零球体/圆盘/滑轮/地板穿模、能量与运动学读数严格自洽、尾帧停稳并切回 `▶ 重播`。
 

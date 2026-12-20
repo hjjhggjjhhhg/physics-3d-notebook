@@ -50,9 +50,8 @@
      一、统一无缝 3D 贴图 & 专属载具/道具加载器 (window.NB_ASSETS)
      =============================================================== */
   function getTexSource(name) {
-    const isFile = location.protocol === 'file:';
     const packed = window.NB_TEX_DATA && window.NB_TEX_DATA[name];
-    if (isFile && packed) return packed;
+    if (packed) return packed;
     return `../assets/textures/${name}.png`;
   }
 

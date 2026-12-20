@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>玻尔氢原子能级跃迁与光谱 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ef4444; --c2:#06b6d4; --c3:#7c3aed; --c4:#f59e0b; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#e4e9fe;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.vlabel sub{font-size:10px}
+.plabel{font:700 11.8px var(--hand);color:#fff;background:rgba(15,23,42,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.25;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(124,58,237,.92);color:#fff}
+.plabel.p-cyan{background:rgba(8,145,178,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b;border:1px solid #cbd5e1}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(15,23,56,.78);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(15,23,56,.28);border:1px solid rgba(165,180,252,.25)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.86;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 9px;opacity:.95}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.4px;line-height:1.52;min-width:262px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.84;font-size:11.3px;color:#c7d2fe}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#1e293b;box-shadow:0 2px 8px rgba(15,23,42,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a;color:#1e293b}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.97);color:#1e293b;border:2.5px solid #6366f1;border-radius:14px;padding:10px 18px;
+  font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(15,23,56,.3);transition:.26s;text-align:center;max-width:82%;line-height:1.45}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(15,23,56,.85);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef2ff;box-shadow:0 8px 30px rgba(15,23,56,.34);border:1px solid rgba(165,180,252,.22)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.11);color:#e0e7ff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px}
+.sl{display:grid;grid-template-columns:82px 1fr 64px;align-items:center;gap:6px;font-size:12.6px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.24);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.panel .act-btn.mode-on{background:linear-gradient(135deg,#4f46e5,#0891b2);color:#fff}
+.panel .act-btn.grp-on{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:24px 22px 84px 56px;font-size:15.5px;line-height:1.65}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:12px}
+.head h1{font-size:25px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.5px;color:#556;margin-left:7px;font-weight:400}
+.head .date{font-size:12.5px;color:#556;text-align:right;line-height:1.38;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:18px}
+.main section{margin-bottom:22px}
+h2{font-size:19.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.hlp{background:linear-gradient(transparent 55%,rgba(196,181,253,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.2;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:7px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.72);font-size:16px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #6366f1;border-radius:9px;background:rgba(238,242,255,.78);font-size:14px;color:#1e293b}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#64748b;margin:-2px 0 5px}
+.demo{font:700 13.4px var(--hand);color:var(--ink);background:rgba(255,255,255,.88);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:6px 0 4px 12px;border-left:3px solid #818cf8}
+.ex .q{font-weight:700;color:#1a2233;margin-bottom:2px}
+.ans{color:#24518f;font-size:14.6px}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative;font-size:14.5px}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#2b8a3e;font-style:normal;font-weight:700}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.4px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left}
+table.cmp th{background:rgba(199,210,254,.55)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:16px 12px 10px;transform:rotate(0.8deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.6px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:18px;transform:translateX(-50%) rotate(-3deg);background:rgba(165,180,252,.78)}
+.sticky h3{font-size:15.5px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#475569;font-size:12.6px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.3px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a;color:#1e293b;line-height:1.38}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:14px;background:#e0e7ff;transform:rotate(-1deg)}
+.sticky2::before{background:rgba(254,205,211,.8)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '玻尔假设与能级', sections: ['s1'] },
+  { title: '光子吸收与碰撞', sections: ['s2'], foldTables: true },
+  { title: '辐射光谱与电离', sections: ['s3'] },
+  { title: '例题与易错避坑', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">玻尔氢原子能级跃迁与光谱<small>选择性必修第三册 · 3D 交互</small></div>
+        <div class="legend">
+          <span><i style="background:#fb7185"></i>质子核</span>
+          <span><i style="background:#38bdf8"></i>电子 e⁻</span>
+          <span><i style="background:#a855f7"></i>紫外 赖曼</span>
+          <span><i style="background:#ef4444"></i><i style="background:#06b6d4"></i><i style="background:#6366f1"></i>可见 巴尔末</span>
+          <span><i style="background:#9f1239"></i>红外 帕邢</span>
+        </div>
+        <div class="readout">
+          能级 <b id="r-level">n=1 (-13.60 eV)</b> ｜ 半径 r<sub>n</sub> = <b id="r-rad">1 r₁ (0.53 Å)</b><br>
+          入射 <b id="r-in">光子 12.09 eV</b> ｜ 结果 <b id="r-res">精准吸收 1→3</b><br>
+          <span class="muted" id="r-sub">Eₙ = −13.6/n² eV，λ = 1240/ΔE nm（轨道半径按分层比例绘出）</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="top">🗺️ 俯视</button>
+      <button class="chip" data-view="front">👁️ 正视</button>
+      <label class="chip"><input type="checkbox" id="chk-labels" checked> 轨道标注</label>
+      <label class="chip"><input type="checkbox" id="chk-spec" checked> 3D 光谱条</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 光子精确吸收</button>
+        <button class="pbtn" data-preset="p2">② 电子碰撞激发</button>
+        <button class="pbtn" data-preset="p3">③ n=4 自发辐射光谱</button>
+        <button class="pbtn" data-preset="p4">④ 电离临界</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">初始能级 <b>n</b></span>
+          <input type="range" id="s-n" min="1" max="5" step="1" value="1" style="--c:#38bdf8"><output id="o-n">n = 1</output></label>
+        <label class="sl"><span class="nm">入射能量 <b>E<sub>in</sub></b></span>
+          <input type="range" id="s-e" min="1.0" max="16.0" step="0.01" value="12.09" style="--c:#f59e0b"><output id="o-e">12.09 eV</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-fire">▶ 发射光子</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+        <button class="act-btn mode-on" id="b-mode">⚡ 方式：光子照射</button>
+        <button class="act-btn grp-on" id="b-group">👥 模式：一群原子</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>玻尔氢原子能级跃迁与光谱<span>选择性必修第三册 · 原子结构与波粒二象性</span></h1>
+        <div class="date">No. 52<br>选修第三册</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <!-- ===== 第 1 页 ===== -->
+          <section id="s1">
+            <h2><span class="no">1</span>玻尔三假设与氢原子能级</h2>
+            <ul class="pen">
+              <li><b>定态假设</b>：电子只能在一系列<span class="hl">不连续的分立轨道</span>上运动，处在这些定态中时不辐射电磁波。</li>
+              <li><b>跃迁假设</b>：电子从高能级 <span class="m">E</span><sub>m</sub> 跃迁至低能级 <span class="m">E</span><sub>n</sub> 时辐射光子；反之吸收光子：</li>
+              <li><b>量子化公式</b>：基态 <span class="m">E</span>₁ = −13.6 eV，<span class="m">r</span>₁ = 0.529 Å，随主量子数 <span class="m">n</span> = 1, 2, 3… 分立取样。</li>
+            </ul>
+            <div class="formula key">
+              <div class="row">E<sub>n</sub> = <span class="frac"><span>−13.6</span><span>n²</span></span> eV　｜　r<sub>n</sub> = n² r₁　｜　ΔE = |E<sub>m</sub> − E<sub>n</sub>| = hν = <span class="frac"><span>1240</span><span>λ (nm)</span></span></div>
+            </div>
+            <svg class="fig" id="fig-1" viewBox="0 0 450 185"></svg>
+            <p class="cap">图1　氢原子定态能级阶梯（n = 1～∞，间隔越往上越密，0 eV 为电离边界）</p>
+            <div class="tip" id="live-sub">👉 当前参数代入：n = 1，E₁ = −13.60 eV，r₁ = 1 r₁，距电离需 ≥ 13.60 eV</div>
+            <button class="demo" data-preset="p1">▶ 预设①：12.09 eV 光子精准吸收 (1→3)</button>
+            <button class="demo" id="demo-miss">▶ 试试 11.50 eV 光子（完全穿走！）</button>
+          </section>
+
+          <!-- ===== 第 2 页 ===== -->
+          <section id="s2">
+            <h2><span class="no">2</span>光子精确吸收 vs 实物电子碰撞激发</h2>
+            <p>把原子从低能级“踢”到高能级，光子和实物粒子（如自由电子）的<span class="circ">能量条件截然不同</span>：</p>
+            <table class="cmp">
+              <tr><th>对比维度</th><th>光子照射 (hν)</th><th>自由电子碰撞 (E<sub>k</sub>)</th></tr>
+              <tr><td>吸收/激发条件</td><td><b>必须恰好等于</b> ΔE = E<sub>m</sub> − E<sub>n</sub><br>（或 E<sub>in</sub> ≥ |E<sub>n</sub>| 直接电离）</td><td>只需 <b>E<sub>in</sub> ≥ ΔE</b> 即可激发！<br>（允许部分转移能量）</td></tr>
+              <tr><td>多余能量去向</td><td>未匹配则<b>完全不吸收、直接穿走</b></td><td>剩余能量 <b>E<sub>k</sub>′ = E<sub>in</sub> − ΔE</b><br>由自由电子继续带走</td></tr>
+              <tr><td>例：基态 n=1</td><td>11.5 eV 穿走；12.09 eV 精准 1→3</td><td>12.5 eV 激发至 n=3，余 0.41 eV</td></tr>
+            </table>
+            <svg class="fig" id="fig-2" viewBox="0 0 450 170"></svg>
+            <p class="cap">图2　光子“挑食”（精准匹配或穿走） vs 电子“可找零”（碰撞后带走余能）</p>
+            <div class="tip">💡 <b>易混辨析</b>：12.5 eV 电子撞击一群基态氢原子时，既可能只损失 10.20 eV 激发到 n=2（余 2.30 eV），也可能损失 12.09 eV 激发到 n=3（余 0.41 eV），左图演示最高可达跃迁 <b>1→3</b>！</div>
+            <button class="demo" data-preset="p2">▶ 预设②：12.50 eV 电子碰撞激发 (1→3，余 0.41 eV)</button>
+          </section>
+
+          <!-- ===== 第 3 页 ===== -->
+          <section id="s3">
+            <h2><span class="no">3</span>自发辐射光谱线数与电离临界</h2>
+            <ul class="pen">
+              <li><b>光谱线总数</b>：处于第 <span class="m">n</span> 能级的氢原子向低能级自发跃迁时，<b>一群原子</b>可走出所有组合，最多发出 <span class="circ">C(n,2) = n(n−1)/2</span> 条不同频率光子；而<b>单个原子</b>最多逐级跌落 <span class="hl">n−1</span> 条！</li>
+              <li><b>三大著名谱系</b>：终点 n=1 为<b>赖曼系</b>（紫外）；终点 n=2 为<b>巴尔末系</b>（可见光：<span style="color:#dc2626"><b>656 nm 红</b></span>、<span style="color:#0891b2"><b>486 nm 青</b></span>、<span style="color:#4f46e5"><b>434 nm 蓝紫</b></span>）；终点 n=3 为<b>帕邢系</b>（红外）。</li>
+              <li><b>电离临界</b>：当入射能量 <span class="hlp">E<sub>in</sub> ≥ |E<sub>n</sub>|</span>（基态 ≥ 13.60 eV）时，无论光子还是电子都能把束缚电子打飞成为自由电子，多余能量转为电子动能 <b>E<sub>k</sub> = E<sub>in</sub> − |E<sub>n</sub>|</b>！</li>
+            </ul>
+            <svg class="fig" id="fig-3" viewBox="0 0 450 155"></svg>
+            <p class="cap">图3　n=4 一群原子 6 条谱线分布与巴尔末可见光谱真实波长位置</p>
+            <button class="demo" data-preset="p3">▶ 预设③：n=4 一群原子发出 C(4,2)=6 条谱线</button>
+            <button class="demo" data-preset="p4">▶ 预设④：≥13.60 eV 光子直接电离</button>
+          </section>
+
+          <!-- ===== 第 4 页 ===== -->
+          <section id="s4">
+            <h2><span class="no">4</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1　用能量为 12.50 eV 的光子与能量为 12.50 eV 的自由电子分别射向基态 (n=1) 氢原子，各会发生什么？若激发到 n=3，再由一群 n=3 氢原子自发跃迁，共发出几种光子？</p>
+              <p class="ans">解：E₁=−13.60 eV，E₂=−3.40 eV，E₃=−1.51 eV，E₄=−0.85 eV。<br>
+              ① 光子 12.50 eV 介于 12.09 eV (1→3) 与 12.75 eV (1→4) 之间，<b>不被吸收，直接穿透</b>；<br>
+              ② 电子 12.50 eV ≥ 12.09 eV，最高激发至 <b>n=3</b>，电子剩余动能 <span class="hl">E<sub>k</sub>′ = 12.50 − 12.09 = 0.41 eV</span>；<br>
+              ③ 一群 n=3 原子最多辐射 C(3,2) = <b>3 种</b>光子（3→1 紫外、2→1 紫外、3→2 656 nm 红光）。</p>
+            </div>
+            <div class="ex">
+              <p class="q">例2　一个处于 n=4 激发态的氢原子向基态跃迁，最多辐射几种光子？若是“一群”呢？巴尔末系 4→2 的波长是多少？</p>
+              <p class="ans">解：<b>一个原子</b>逐级 4→3→2→1 最多发出 <span class="hl">4−1 = 3 种</span>；<b>一群原子</b>发出 C(4,2) = <span class="hl">6 种</span>。<br>
+              4→2 能差 ΔE = −0.85 − (−3.40) = 2.55 eV，波长 λ = 1240 / 2.55 ≈ <span class="hl">486 nm（青色 Hβ）</span>。</p>
+            </div>
+            <ul class="check">
+              <li>认为 11.5 eV 光子能先让氢原子跳到 n=2 再把余能吐出　<em>→ 光子能量必须全盘精准匹配，11.5 eV 直接穿走！</em></li>
+              <li>把“一个原子”和“一群原子”谱线数公式写反　<em>→ 一群 C(n,2)=n(n−1)/2，单个最多 n−1 条！</em></li>
+              <li>认为 14.0 eV 光子不是任何能级差所以不能被基态吸收　<em>→ 超过 13.6 eV 电离能后，连续能量均可被吸收并电离！</em></li>
+              <li>误把轨道半径写成 r<sub>n</sub> = n r₁　<em>→ 玻尔轨道半径按平方增长：r<sub>n</sub> = n² r₁！</em></li>
+            </ul>
+            <p style="margin-top:8px" class="redpen">✔ 口诀：光子挑食须严配，电离超标全通吃；电子碰撞可找零，一群组合个逐级！</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时能级与跃迁</h3>
+            <div class="kv">
+              <span>跃迁过程</span><b id="n-trans">n=1 → n=3</b>
+              <span>能级 E<sub>初</sub> / E<sub>末</sub></span><b id="n-em">-13.60 / -1.51 eV</b>
+              <span>能差 ΔE</span><b id="n-de">12.09 eV</b>
+              <span>波长 λ</span><b id="n-lam">102.6 nm (紫外)</b>
+              <span>电子余能 E<sub>k</sub>′</span><b id="n-ek">—</b>
+              <span>辐射上限</span><b id="n-cnt">一群 0 / 个 0</b>
+            </div>
+            <div class="status" id="n-status">✨ 精准匹配 E₃−E₁ = 12.09 eV，吸收跃迁至 n=3！</div>
+            <svg id="live-svg" viewBox="0 0 250 185"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>🌈 光谱系速查</h3>
+            <div class="kv">
+              <span>Hα (3→2)</span><b style="color:#dc2626">656 nm 红</b>
+              <span>Hβ (4→2)</span><b style="color:#0891b2">486 nm 青</b>
+              <span>Hγ (5→2)</span><b style="color:#4f46e5">434 nm 蓝紫</b>
+              <span>电离阈值 |E<sub>n</sub>|</span><b id="n-ion">13.60 eV</b>
+            </div>
+            <svg id="spec-svg" viewBox="0 0 250 40"></svg>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+/* ---------- 1. 精确玻尔氢原子物理常数与公式 ---------- */
+const E1 = -13.6;        // 基态能量 (eV)
+const HC = 1240;         // hc (eV·nm)
+const R1_ANG = 0.529;    // 第一玻尔轨道半径 (Å)
+const RING_R = [0, 0.85, 1.50, 2.25, 3.10, 4.05]; // 视觉分层半径（防叠圈）
+const ORBIT_Y = 0.62;    // 轨道平面高度
+const FLOOR_Y = -1.45;   // 实验室地板高度（与背板对齐）
+const R_PROTON = 0.34;
+const R_ELEC = 0.16;
+const R_PROJ = 0.14;
+const MATCH_TOL = 0.025; // 光子共振容差 (eV)
+
+function E_of(n) { return E1 / (n * n); }
+function fmtE(v) { return (v < 0 ? '−' : '') + Math.abs(v).toFixed(2); }
+function fmt(v, d = 2) { return Number(v).toFixed(d); }
+
+function seriesOf(lo) {
+  if (lo === 1) return { name: '赖曼系', band: '紫外', short: 'UV' };
+  if (lo === 2) return { name: '巴尔末系', band: '可见光', short: '可见' };
+  if (lo === 3) return { name: '帕邢系', band: '红外', short: 'IR' };
+  return { name: '布莱克特系', band: '远红外', short: 'IR' };
+}
+
+function wavelengthToColor(nm) {
+  if (nm < 380) return '#a855f7';      // 紫外：紫罗兰发光
+  if (nm < 415) return '#7c3aed';
+  if (nm < 455) return '#6366f1';      // 蓝紫 Hγ 434nm
+  if (nm < 498) return '#06b6d4';      // 青色 Hβ 486nm
+  if (nm < 555) return '#22c55e';      // 绿
+  if (nm < 595) return '#f59e0b';      // 黄橙
+  if (nm < 625) return '#f97316';      // 橙红
+  if (nm <= 760) return '#ef4444';     // 红色 Hα 656nm
+  return '#9f1239';                    // 红外：深绯红
+}
+
+function lineTag(hi, lo) {
+  if (hi === 3 && lo === 2) return 'Hα 红';
+  if (hi === 4 && lo === 2) return 'Hβ 青';
+  if (hi === 5 && lo === 2) return 'Hγ 蓝紫';
+  if (lo === 1) return '紫外';
+  if (lo === 2) return '可见';
+  return '红外';
+}
+
+function transitionInfo(hi, lo) {
+  const dE = E_of(hi) - E_of(lo);
+  const lam = HC / dE;
+  return { hi, lo, dE, lam, color: wavelengthToColor(lam), tag: lineTag(hi, lo), series: seriesOf(lo) };
+}
+
+function evaluateInteraction(st) {
+  const n0 = st.n0;
+  const eIn = st.eIn;
+  const en0 = E_of(n0);
+  const ionTh = -en0;
+
+  if (st.scenario === 'emit') {
+    const lines = [];
+    if (st.groupMode === 'group') {
+      for (let hi = n0; hi >= 2; hi--) {
+        for (let lo = hi - 1; lo >= 1; lo--) lines.push(transitionInfo(hi, lo));
+      }
+    } else {
+      for (let k = n0; k >= 2; k--) lines.push(transitionInfo(k, k - 1));
+    }
+    return {
+      kind: 'emit',
+      n0, m: 1,
+      dE: n0 > 1 ? E_of(n0) - E_of(1) : 0,
+      ek: null,
+      lam: lines.length ? lines[0].lam : null,
+      color: lines.length ? lines[0].color : '#a855f7',
+      lines,
+      status: n0 > 1
+        ? `🌈 ${st.groupMode === 'group' ? '一群' : '单个'} n=${n0} 原子自发跃迁，共发出 ${lines.length} 种光子！`
+        : '处于基态 n=1，无法再向低能级跃迁'
+    };
+  }
+
+  // 电离判定（光子与电子均适用：E_in >= |E_n|）
+  if (eIn >= ionTh - 0.005) {
+    const ek = Math.max(0, eIn - ionTh);
+    const isCrit = ek < 0.03;
+    return {
+      kind: 'ionize',
+      n0, m: Infinity,
+      dE: ionTh,
+      ek,
+      lam: st.mode === 'photon' ? HC / eIn : null,
+      color: st.mode === 'photon' ? wavelengthToColor(HC / eIn) : '#38bdf8',
+      lines: [],
+      status: isCrit
+        ? `⚡ 到达电离临界 E_in ≈ ${ionTh.toFixed(2)} eV！束缚电子恰好挣脱（Eₖ≈0）`
+        : `💥 直接电离！多余能量转为自由电子动能 Eₖ = ${ek.toFixed(2)} eV`
+    };
+  }
+
+  if (st.mode === 'photon') {
+    let best = null;
+    for (let m = n0 + 1; m <= 5; m++) {
+      const dE = E_of(m) - en0;
+      const diff = Math.abs(eIn - dE);
+      if (diff <= MATCH_TOL && (!best || diff < best.diff)) {
+        best = { m, dE, diff };
+      }
+    }
+    if (best) {
+      const lam = HC / best.dE;
+      return {
+        kind: 'absorb',
+        n0, m: best.m,
+        dE: best.dE,
+        ek: null,
+        lam,
+        color: wavelengthToColor(lam),
+        lines: [transitionInfo(best.m, n0)],
+        status: `✨ 精准匹配 E${best.m}−E${n0} = ${best.dE.toFixed(2)} eV，吸收跃迁至 n=${best.m}！`
+      };
+    }
+    return {
+      kind: 'pass',
+      n0, m: n0,
+      dE: 0,
+      ek: null,
+      lam: HC / eIn,
+      color: wavelengthToColor(HC / eIn),
+      lines: [],
+      status: `🚫 ${eIn.toFixed(2)} eV 不等于任意能级差，光子完全不被吸收直接穿走！`
+    };
+  } else {
+    // 自由电子碰撞激发：只需 E_in >= E_m - E_n，取最高可达能级
+    let targetM = n0;
+    for (let m = 5; m >= n0 + 1; m--) {
+      if (eIn >= (E_of(m) - en0) - 0.005) { targetM = m; break; }
+    }
+    if (targetM > n0) {
+      const dE = E_of(targetM) - en0;
+      const ek = Math.max(0, eIn - dE);
+      return {
+        kind: 'collide',
+        n0, m: targetM,
+        dE, ek,
+        lam: HC / dE,
+        color: '#38bdf8',
+        lines: [transitionInfo(targetM, n0)],
+        status: `⚡ 电子碰撞激发至 n=${targetM}！耗能 ${dE.toFixed(2)} eV，电子带走余能 ${ek.toFixed(2)} eV`
+      };
+    }
+    return {
+      kind: 'elastic',
+      n0, m: n0,
+      dE: 0, ek: eIn,
+      lam: null,
+      color: '#38bdf8',
+      lines: [],
+      status: `↩ 能量不足激发下一能级，发生弹性散射，电子带走全部 ${eIn.toFixed(2)} eV`
+    };
+  }
+}
+
+/* ---------- 2. 场景、背板与深蓝量子台面 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'indigo',
+  boardStyle: 'circle',
+  addFloor: false,
+  wallZ: -6.8,
+  floorY: FLOOR_Y,
+  width: 34,
+  height: 15,
+  label: 'ATOMIC LAB · 玻尔氢原子能级背板'
+});
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+camera.position.set(0, 5.2, 10.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.85, -0.35);
+controls.minDistance = 4.5;
+controls.maxDistance = 24;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+scene.add(new THREE.HemisphereLight(0xeef2ff, 0x312e81, 1.05));
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+keyLight.position.set(6, 12, 8);
+keyLight.castShadow = true;
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x818cf8, 0.75);
+rimLight.position.set(-7, 5, -5);
+scene.add(rimLight);
+const coreLight = new THREE.PointLight(0xfb7185, 1.2, 9);
+coreLight.position.set(0, ORBIT_Y, 0);
+scene.add(coreLight);
+
+// 实验室亮蓝紫瓷砖地板（y = FLOOR_Y = -1.45）
+const floorMat = new THREE.MeshStandardMaterial({ color: '#c7d2fe', emissive: '#a5b4fc', emissiveIntensity: 0.16, roughness: 0.82 });
+if (window.NB_ASSETS) window.NB_ASSETS.applyTex(THREE, floorMat, 'TEX-LAB-FLOOR', { repeat: [8, 6], tint: '#dde5ff' });
+const labFloor = new THREE.Mesh(new THREE.PlaneGeometry(34, 24), floorMat);
+labFloor.rotation.x = -Math.PI / 2;
+labFloor.position.set(0, FLOOR_Y, 3.2);
+labFloor.receiveShadow = true;
+scene.add(labFloor);
+
+const floorGrid = new THREE.GridHelper(26, 26, '#818cf8', '#c7d2fe');
+floorGrid.position.set(0, FLOOR_Y + 0.012, 0.5);
+scene.add(floorGrid);
+
+// 深蓝量子实验圆台（严格对齐 FLOOR_Y = -1.45 至顶面 y = 0.00）
+const metalDark = new THREE.MeshStandardMaterial({ color: '#475596', metalness: 0.52, roughness: 0.36 });
+if (window.NB_ASSETS) window.NB_ASSETS.applyTex(THREE, metalDark, 'TEX-METAL-BRUSH', { repeat: [3, 1], tint: '#8b9be0' });
+const daisTopMat = new THREE.MeshStandardMaterial({ color: '#1e2a5a', emissive: '#1e1b4b', emissiveIntensity: 0.45, roughness: 0.32, metalness: 0.42 });
+
+const footDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.75, 0.10, 48), metalDark);
+footDisc.position.set(0, FLOOR_Y + 0.05, 0); // bottom -1.45, top -1.35
+scene.add(footDisc);
+
+const pedestalCol = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 2.05, 0.97, 48), metalDark);
+pedestalCol.position.set(0, -0.865, 0); // bottom -1.35, top -0.38
+scene.add(pedestalCol);
+
+const daisDeck = new THREE.Mesh(new THREE.CylinderGeometry(4.95, 4.80, 0.38, 64), daisTopMat);
+daisDeck.position.set(0, -0.19, 0); // bottom -0.38, top 0.00
+daisDeck.receiveShadow = true;
+scene.add(daisDeck);
+
+const daisRim = new THREE.Mesh(
+  new THREE.TorusGeometry(4.95, 0.075, 14, 72).rotateX(Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: '#6366f1', emissive: '#4f46e5', emissiveIntensity: 0.65, metalness: 0.5, roughness: 0.25 })
+);
+daisRim.position.set(0, -0.02, 0);
+scene.add(daisRim);
+
+// 中心量子托座 + 全息光柱连接质子核底面（无穿模）
+const padMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 0.04, 32), metalDark);
+padMesh.position.set(0, 0.02, 0);
+scene.add(padMesh);
+
+const coreBeam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.11, 0.24, (ORBIT_Y - R_PROTON) - 0.04, 20, 1, true),
+  new THREE.MeshBasicMaterial({ color: '#fb7185', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
+);
+coreBeam.position.set(0, 0.04 + ((ORBIT_Y - R_PROTON) - 0.04) * 0.5, 0);
+scene.add(coreBeam);
+
+// 5 圈量子化发光轨道环（XZ 平面 y = ORBIT_Y = 0.62）
+const ringMeshes = [];
+const ringLabels = [];
+const ringColors = [0, '#f43f5e', '#f59e0b', '#22c55e', '#06b6d4', '#818cf8'];
+for (let n = 1; n <= 5; n++) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: ringColors[n], emissive: ringColors[n], emissiveIntensity: 0.35,
+    transparent: true, opacity: 0.55, roughness: 0.2, metalness: 0.1
+  });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(RING_R[n], 0.026, 12, 84).rotateX(Math.PI / 2), mat);
+  ring.position.set(0, ORBIT_Y, 0);
+  scene.add(ring);
+  ringMeshes.push(ring);
+
+  // 台面同心微弱投影圈增强立体感
+  const proj = new THREE.Mesh(
+    new THREE.RingGeometry(RING_R[n] - 0.015, RING_R[n] + 0.015, 72).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: ringColors[n], transparent: true, opacity: 0.16, depthWrite: false })
+  );
+  proj.position.set(0, 0.012, 0);
+  scene.add(proj);
+
+  const lEl = document.createElement('div');
+  lEl.className = 'plabel p-dim';
+  lEl.textContent = `n=${n} (${fmtE(E_of(n))}eV)`;
+  const lbl = new CSS2DObject(lEl);
+  lbl.position.set(RING_R[n] * 0.68, ORBIT_Y + 0.12, RING_R[n] * 0.72);
+  scene.add(lbl);
+  ringLabels.push(lbl);
+}
+
+// 中心质子红核 + SVG 表情精灵
+const protonMat = new THREE.MeshStandardMaterial({ color: '#fb7185', emissive: '#e11d48', emissiveIntensity: 0.55, roughness: 0.28, metalness: 0.12 });
+const protonMesh = new THREE.Mesh(new THREE.SphereGeometry(R_PROTON, 32, 24), protonMat);
+protonMesh.position.set(0, ORBIT_Y, 0);
+scene.add(protonMesh);
+if (window.NB_SPRITES) window.NB_SPRITES.attachFace(THREE, protonMesh, 'charge-pos', 'smile', { size: 0.54, billboard: true, offset: [0, 0, R_PROTON + 0.02] });
+
+const protonAura = new THREE.Mesh(
+  new THREE.SphereGeometry(R_PROTON * 1.32, 24, 18),
+  new THREE.MeshBasicMaterial({ color: '#fb7185', transparent: true, opacity: 0.18, depthWrite: false })
+);
+protonAura.position.set(0, ORBIT_Y, 0);
+scene.add(protonAura);
+
+// 主轨道蓝电子 + SVG 表情精灵
+const elecMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.62, roughness: 0.22, metalness: 0.2 });
+const elecMesh = new THREE.Mesh(new THREE.SphereGeometry(R_ELEC, 28, 22), elecMat);
+elecMesh.position.set(RING_R[1], ORBIT_Y, 0);
+scene.add(elecMesh);
+let elecFace = null;
+if (window.NB_SPRITES) elecFace = window.NB_SPRITES.attachFace(THREE, elecMesh, 'charge-neg', 'cool', { size: 0.29, billboard: true, offset: [0, 0, R_ELEC + 0.02] });
+
+// 一群原子示意小电子（仅在 group 模式且自发跃迁/准备时显示）
+const ghostElecs = [];
+for (let i = 0; i < 6; i++) {
+  const g = new THREE.Mesh(
+    new THREE.SphereGeometry(0.105, 18, 14),
+    new THREE.MeshStandardMaterial({ color: '#7dd3fc', emissive: '#0ea5e9', emissiveIntensity: 0.55, transparent: true, opacity: 0.72 })
+  );
+  g.visible = false;
+  scene.add(g);
+  ghostElecs.push(g);
+}
+
+// 自由电子（碰撞激发入射/散射粒子）
+const projElec = new THREE.Mesh(
+  new THREE.SphereGeometry(R_PROJ, 26, 20),
+  new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0369a1', emissiveIntensity: 0.75, roughness: 0.2 })
+);
+projElec.visible = false;
+scene.add(projElec);
+if (window.NB_SPRITES) window.NB_SPRITES.attachFace(THREE, projElec, 'charge-neg', 'zap', { size: 0.25, billboard: true, offset: [0, 0, R_PROJ + 0.02] });
+
+const projElLbl = document.createElement('div');
+projElLbl.className = 'plabel p-cyan';
+projElLbl.textContent = 'e⁻ 12.50 eV';
+const projLbl = new CSS2DObject(projElLbl);
+projLbl.position.set(0, 0.34, 0);
+projElec.add(projLbl);
+
+// 散射电子速度矢量箭头
+const scattArrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, ORBIT_Y, 0), 1.0, 0x38bdf8, 0.28, 0.16);
+scattArrow.visible = false;
+scene.add(scattArrow);
+
+// 跃迁/碰撞闪烁光环池
+const flashRings = [];
+function spawnFlashRing(radius, colorHex, y = ORBIT_Y) {
+  const m = new THREE.Mesh(
+    new THREE.TorusGeometry(Math.max(0.28, radius), 0.055, 12, 64).rotateX(Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95, depthWrite: false })
+  );
+  m.position.set(0, y, 0);
+  scene.add(m);
+  flashRings.push({ mesh: m, age: 0, maxAge: 0.75, baseR: radius });
+}
+
+// 3D 光子波包构造器（高斯包络正弦波管 + 发光箭头）
+function createWavePacket(colorHex, labelText = '', length = 1.25) {
+  const grp = new THREE.Group();
+  const pts = [];
+  const seg = 36;
+  for (let i = 0; i <= seg; i++) {
+    const u = i / seg;
+    const x = (u - 0.5) * length;
+    const env = Math.sin(u * Math.PI);
+    const z = Math.sin(u * Math.PI * 5.0) * 0.14 * env;
+    pts.push(new THREE.Vector3(x, 0, z));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const mat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.05, roughness: 0.15 });
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.036, 8, false), mat);
+  grp.add(tube);
+
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.22, 12).rotateZ(-Math.PI / 2), mat);
+  head.position.set(length * 0.5 + 0.08, 0, 0);
+  grp.add(head);
+
+  const halo = new THREE.Mesh(
+    new THREE.SphereGeometry(0.26, 16, 12),
+    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.22, depthWrite: false })
+  );
+  halo.scale.set(1.9, 0.65, 0.9);
+  grp.add(halo);
+
+  if (labelText) {
+    const el = document.createElement('div');
+    el.className = 'plabel';
+    el.style.borderBottom = `2.5px solid ${colorHex}`;
+    el.textContent = labelText;
+    const lo = new CSS2DObject(el);
+    lo.position.set(0, 0.34, 0);
+    grp.add(lo);
+    grp.userData.lblEl = el;
+  }
+  grp.userData.mat = mat;
+  grp.userData.halo = halo;
+  return grp;
+}
+
+const inPhoton = createWavePacket('#a855f7', 'hν 12.09 eV', 1.3);
+inPhoton.position.set(-4.0, ORBIT_Y, 0);
+scene.add(inPhoton);
+
+// 发射光子波包列表
+const emittedPhotons = [];
+
+// 3D 立体荧光发射光谱展板（立于台面后方 z = -5.55，底脚严格接地 FLOOR_Y = -1.45）
+const specGroup = new THREE.Group();
+const specFoot = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.10, 0.58), metalDark);
+specFoot.position.set(0, FLOOR_Y + 0.05, -5.55);
+specGroup.add(specFoot);
+[-1.95, 1.95].forEach(px => {
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 2.95, 14), metalDark);
+  pole.position.set(px, FLOOR_Y + 0.10 + 1.475, -5.55); // top 1.575
+  specGroup.add(pole);
+});
+const specCanvas = document.createElement('canvas');
+specCanvas.width = 768; specCanvas.height = 160;
+const specTex = new THREE.CanvasTexture(specCanvas);
+if ('colorSpace' in specTex && THREE.SRGBColorSpace) specTex.colorSpace = THREE.SRGBColorSpace;
+const specFrame = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.42, 0.12), metalDark);
+specFrame.position.set(0, 2.22, -5.55);
+specGroup.add(specFrame);
+const specScreen = new THREE.Mesh(
+  new THREE.PlaneGeometry(6.14, 1.18),
+  new THREE.MeshBasicMaterial({ map: specTex, side: THREE.FrontSide })
+);
+specScreen.position.set(0, 2.22, -5.48);
+specGroup.add(specScreen);
+scene.add(specGroup);
+
+// 动态状态徽章（CSS2D）
+const fxBadge = window.NB_SPRITES
+  ? window.NB_SPRITES.makeBadge(CSS2DObject, 'fx-badge', '', { mood: 'hit' })
+  : new CSS2DObject(document.createElement('div'));
+fxBadge.position.set(0, ORBIT_Y + 0.85, 0);
+fxBadge.visible = false;
+scene.add(fxBadge);
+let fxTimer = 0;
+function showFxBadge(text, mood = 'hit', pos = [0, ORBIT_Y + 0.9, 0]) {
+  if (fxBadge.setLabel) fxBadge.setLabel(text);
+  if (fxBadge.setMood) fxBadge.setMood(mood);
+  fxBadge.position.set(pos[0], pos[1], pos[2]);
+  fxBadge.visible = true;
+  fxTimer = 2.0;
+}
+
+/* ---------- 3. 状态、光谱绘制与 rough.js 手绘图 ---------- */
+const state = {
+  preset: 'p1',
+  n0: 1,
+  eIn: 12.09,
+  mode: 'photon',       // 'photon' | 'electron'
+  groupMode: 'group',   // 'group' | 'single'
+  scenario: 'excite',   // 'excite' | 'emit'
+  phase: 'idle',        // 'idle' | 'playing' | 'paused' | 'done'
+  subPhase: 'ready',    // 'approach' | 'jump' | 'pass' | 'scatter' | 'ionize' | 'emit'
+  curN: 1,
+  curR: RING_R[1],
+  targetR: RING_R[1],
+  theta: 0.45,
+  simT: 0,
+  hitDone: false,
+  inX: -4.0,
+  projPos: new THREE.Vector3(-5.2, ORBIT_Y, 0.85),
+  projVel: new THREE.Vector3(3.2, 0, 0),
+  ionPos: new THREE.Vector3(RING_R[1], ORBIT_Y, 0),
+  ionVel: new THREE.Vector3(0, 0, 0),
+  emittedSet: new Set(),  // 已点亮的 "hi-lo"
+  emitQueue: [],
+  cascadeStep: 0,
+  cascadeTimer: 0
+};
+
+let roughLib = null;
+
+function specX(nm, w = 768) {
+  // 对数分段映射：紫外 [85..380] | 可见 [380..750] | 红外 [750..2000]
+  const pad = 28, inner = w - pad * 2;
+  if (nm < 380) {
+    const t = Math.max(0, Math.min(1, (nm - 85) / (380 - 85)));
+    return pad + t * inner * 0.30;
+  } else if (nm <= 750) {
+    const t = (nm - 380) / (750 - 380);
+    return pad + inner * (0.30 + t * 0.44);
+  }
+  const t = Math.max(0, Math.min(1, (Math.log10(nm) - Math.log10(750)) / (Math.log10(2000) - Math.log10(750))));
+  return pad + inner * (0.74 + t * 0.26);
+}
+
+function draw3DSpectrum() {
+  const ctx = specCanvas.getContext('2d');
+  const W = 768, H = 160;
+  ctx.fillStyle = '#0b1120';
+  ctx.fillRect(0, 0, W, H);
+  // 分区背景
+  const xUV = specX(380, W), xIR = specX(750, W);
+  ctx.fillStyle = 'rgba(139,92,246,0.14)'; ctx.fillRect(28, 28, xUV - 28, H - 56);
+  ctx.fillStyle = 'rgba(15,23,42,0.55)';  ctx.fillRect(xUV, 28, xIR - xUV, H - 56);
+  ctx.fillStyle = 'rgba(159,18,57,0.16)';  ctx.fillRect(xIR, 28, W - 28 - xIR, H - 56);
+  // 边框与分隔
+  ctx.strokeStyle = 'rgba(148,163,184,0.4)'; ctx.lineWidth = 2;
+  ctx.strokeRect(28, 28, W - 56, H - 56);
+  ctx.setLineDash([5, 5]);
+  [xUV, xIR].forEach(x => { ctx.beginPath(); ctx.moveTo(x, 24); ctx.lineTo(x, H - 22); ctx.stroke(); });
+  ctx.setLineDash([]);
+  // 区标题
+  ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 17px "LXGW WenKai", sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('赖曼系 · 紫外 (UV)', (28 + xUV) / 2, 20);
+  ctx.fillText('巴尔末系 · 可见光谱', (xUV + xIR) / 2, 20);
+  ctx.fillText('帕邢系 · 红外 (IR)', (xIR + W - 28) / 2, 20);
+
+  // 所有可能的参考淡线
+  for (let hi = 5; hi >= 2; hi--) {
+    for (let lo = hi - 1; lo >= 1; lo--) {
+      if (lo > 3) continue;
+      const tr = transitionInfo(hi, lo);
+      const x = specX(tr.lam, W);
+      const lit = state.emittedSet.has(`${hi}-${lo}`);
+      ctx.strokeStyle = lit ? tr.color : 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = lit ? 6 : 2;
+      if (lit) { ctx.shadowColor = tr.color; ctx.shadowBlur = 12; }
+      ctx.beginPath(); ctx.moveTo(x, 32); ctx.lineTo(x, H - 30); ctx.stroke();
+      ctx.shadowBlur = 0;
+      if (lit) {
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 14px ui-monospace, Menlo, monospace';
+        ctx.fillText(`${hi}→${lo}`, x, H - 9);
+      }
+    }
+  }
+  if (state.emittedSet.size === 0) {
+    ctx.fillStyle = 'rgba(203,213,225,0.65)';
+    ctx.font = '18px "LXGW WenKai", sans-serif';
+    ctx.fillText('发射跃迁光子后实时点亮对应谱线（656nm 红 / 486nm 青 / 434nm 蓝紫）', W / 2, H / 2 + 6);
+  }
+  specTex.needsUpdate = true;
+}
+
+function drawMiniSpectrumSvg() {
+  const svg = $('spec-svg');
+  const W = 250, H = 40;
+  let out = `<rect x="2" y="2" width="${W-4}" height="28" rx="4" fill="#0f172a"/>`;
+  const xUV = specX(380, W), xIR = specX(750, W);
+  out += `<line x1="${xUV}" y1="2" x2="${xUV}" y2="30" stroke="#475569" stroke-dasharray="2 2"/>`;
+  out += `<line x1="${xIR}" y1="2" x2="${xIR}" y2="30" stroke="#475569" stroke-dasharray="2 2"/>`;
+  const allShow = state.emittedSet.size ? Array.from(state.emittedSet) : ['3-2', '4-2', '5-2'];
+  allShow.forEach(k => {
+    const [hi, lo] = k.split('-').map(Number);
+    const tr = transitionInfo(hi, lo);
+    const x = specX(tr.lam, W);
+    const active = state.emittedSet.has(k);
+    out += `<line x1="${x.toFixed(1)}" y1="4" x2="${x.toFixed(1)}" y2="28" stroke="${tr.color}" stroke-width="${active ? 3 : 1.6}" opacity="${active ? 1 : 0.45}"/>`;
+  });
+  out += `<text x="34" y="38" font-size="8.5" fill="#7c3aed" text-anchor="middle">UV 赖曼</text>`;
+  out += `<text x="128" y="38" font-size="8.5" fill="#0f172a" text-anchor="middle">可见 巴尔末 (434·486·656nm)</text>`;
+  out += `<text x="218" y="38" font-size="8.5" fill="#9f1239" text-anchor="middle">IR 帕邢</text>`;
+  svg.innerHTML = out;
+}
+
+// 完整标准氢原子能级阶梯 SVG（实时便利贴 #live-svg）
+function drawLiveLadder(ev) {
+  const svg = $('live-svg');
+  // 纵坐标非线性美观排布（清晰标注 -13.6, -3.4, -1.51, -0.85, -0.54, 0 eV）
+  const ly = { 1: 162, 2: 112, 3: 80, 4: 58, 5: 42, inf: 20 };
+  const xL = 36, xR = 192;
+  let out = `<defs>
+    <marker id="arw-up" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 Z" fill="#16a34a"/></marker>
+    <marker id="arw-ion" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 Z" fill="#dc2626"/></marker>
+  </defs>`;
+  // 电离连续区
+  out += `<rect x="${xL}" y="6" width="${xR-xL}" height="14" fill="rgba(239,68,68,0.12)"/>`;
+  out += `<text x="${(xL+xR)/2}" y="16" font-size="8.8" fill="#b91c1c" text-anchor="middle">电离态连续谱 (自由电子 Eₖ≥0)</text>`;
+
+  const levels = [
+    { k: 1, lbl: 'n=1', e: '-13.6 eV' },
+    { k: 2, lbl: 'n=2', e: '-3.4 eV' },
+    { k: 3, lbl: 'n=3', e: '-1.51 eV' },
+    { k: 4, lbl: 'n=4', e: '-0.85 eV' },
+    { k: 5, lbl: 'n=5', e: '-0.54 eV' },
+    { k: 'inf', lbl: 'n=∞', e: '0 eV' }
+  ];
+  levels.forEach(lv => {
+    const y = ly[lv.k];
+    const active = (lv.k === state.n0) || (lv.k === state.curN && state.phase !== 'idle');
+    out += `<line x1="${xL}" y1="${y}" x2="${xR}" y2="${y}" stroke="${active ? '#4f46e5' : '#475569'}" stroke-width="${active ? 2.4 : 1.4}" ${lv.k === 'inf' ? 'stroke-dasharray="4 3"' : ''}/>`;
+    out += `<text x="${xL-4}" y="${y+3.5}" font-size="10" font-weight="${active?'700':'500'}" fill="${active?'#4f46e5':'#334155'}" text-anchor="end">${lv.lbl}</text>`;
+    out += `<text x="${xR+5}" y="${y+3.5}" font-size="9.5" fill="#1e293b">${lv.e}</text>`;
+  });
+
+  // 跃迁箭头
+  const y0 = ly[state.n0];
+  if (ev.kind === 'absorb' || ev.kind === 'collide') {
+    const y1 = ly[ev.m];
+    const c = ev.kind === 'collide' ? '#0284c7' : '#16a34a';
+    out += `<line x1="112" y1="${y0}" x2="112" y2="${y1+3}" stroke="${c}" stroke-width="2.8" marker-end="url(#arw-up)"/>`;
+    out += `<circle cx="112" cy="${y0}" r="4" fill="#38bdf8" stroke="#1e293b" stroke-width="1"/>`;
+    out += `<text x="120" y="${(y0+y1)/2+3}" font-size="9.2" font-weight="700" fill="${c}">${ev.kind==='collide'?'碰撞':'吸收'} +${ev.dE.toFixed(2)}eV</text>`;
+    if (ev.kind === 'collide') {
+      out += `<text x="120" y="${(y0+y1)/2+14}" font-size="8.6" fill="#0369a1">余 Eₖ′=${ev.ek.toFixed(2)}eV</text>`;
+    }
+  } else if (ev.kind === 'ionize') {
+    out += `<line x1="112" y1="${y0}" x2="112" y2="12" stroke="#dc2626" stroke-width="2.8" marker-end="url(#arw-ion)"/>`;
+    out += `<text x="120" y="96" font-size="9.5" font-weight="700" fill="#dc2626">电离! Eₖ=${ev.ek.toFixed(2)}eV</text>`;
+  } else if (ev.kind === 'pass' || ev.kind === 'elastic') {
+    out += `<line x1="90" y1="${y0-2}" x2="136" y2="${y0-2}" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3"/>`;
+    out += `<text x="114" y="${y0-10}" font-size="9" font-weight="700" fill="#dc2626" text-anchor="middle">${ev.kind==='pass'?'✗ 光子穿透':'↩ 弹性反弹'}</text>`;
+  } else if (ev.kind === 'emit' && ev.lines.length) {
+    const cnt = ev.lines.length;
+    const span = Math.min(126, cnt * 20);
+    const startX = 114 - span / 2;
+    ev.lines.forEach((tr, idx) => {
+      const x = cnt === 1 ? 114 : startX + (idx / (cnt - 1)) * span;
+      const ya = ly[tr.hi], yb = ly[tr.lo];
+      out += `<line x1="${x.toFixed(1)}" y1="${ya}" x2="${x.toFixed(1)}" y2="${yb-4}" stroke="${tr.color}" stroke-width="${tr.lo===2?2.8:2.1}"/>`;
+      out += `<polygon points="${x.toFixed(1)},${yb} ${(x-3.2).toFixed(1)},${yb-6} ${(x+3.2).toFixed(1)},${yb-6}" fill="${tr.color}"/>`;
+    });
+    out += `<text x="114" y="179" font-size="8.8" fill="#1e293b" text-anchor="middle">${state.groupMode==='group'?'一群原子':'单个原子'}共 ${cnt} 条谱线</text>`;
+  }
+  svg.innerHTML = out;
+}
+
+// 笔记静态手绘图（支持 rough.js 与纯 SVG 降级）
+function drawStaticFigs() {
+  const mk = (id) => {
+    const el = $(id);
+    if (!el) return null;
+    el.innerHTML = '';
+    return { el, rc: roughLib ? roughLib.svg(el) : null };
+  };
+  const addLine = (f, x1, y1, x2, y2, opt) => {
+    if (f.rc) f.el.appendChild(f.rc.line(x1, y1, x2, y2, opt));
+    else {
+      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+      l.setAttribute('stroke', opt.stroke || '#1f3a6e'); l.setAttribute('stroke-width', opt.strokeWidth || 1.8);
+      if (opt.strokeLineDash) l.setAttribute('stroke-dasharray', opt.strokeLineDash.join(' '));
+      f.el.appendChild(l);
+    }
+  };
+  const addRect = (f, x, y, w, h, opt) => {
+    if (f.rc) f.el.appendChild(f.rc.rectangle(x, y, w, h, opt));
+    else {
+      const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', h);
+      r.setAttribute('fill', opt.fill || 'none'); r.setAttribute('stroke', opt.stroke || '#1f3a6e');
+      r.setAttribute('stroke-width', opt.strokeWidth || 1.6);
+      f.el.appendChild(r);
+    }
+  };
+  const addCirc = (f, cx, cy, d, opt) => {
+    if (f.rc) f.el.appendChild(f.rc.circle(cx, cy, d, opt));
+    else {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', d / 2);
+      c.setAttribute('fill', opt.fill || 'none'); c.setAttribute('stroke', opt.stroke || '#1f3a6e');
+      c.setAttribute('stroke-width', opt.strokeWidth || 1.6);
+      f.el.appendChild(c);
+    }
+  };
+  const addTxt = (f, x, y, t, sz = 12, color = '#1e293b', anchor = 'start', fw = '600') => {
+    const tx = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    tx.setAttribute('x', x); tx.setAttribute('y', y); tx.setAttribute('font-size', sz);
+    tx.setAttribute('fill', color); tx.setAttribute('text-anchor', anchor); tx.setAttribute('font-weight', fw);
+    tx.textContent = t; f.el.appendChild(tx);
+  };
+
+  // 图1：定态能级阶梯 + 量子轨道示意图
+  const f1 = mk('fig-1');
+  if (f1) {
+    addCirc(f1, 78, 95, 118, { stroke: '#818cf8', strokeWidth: 1.5, roughness: 0.8 });
+    addCirc(f1, 78, 95, 76, { stroke: '#06b6d4', strokeWidth: 1.5, roughness: 0.8 });
+    addCirc(f1, 78, 95, 42, { stroke: '#f59e0b', strokeWidth: 1.6, roughness: 0.8 });
+    addCirc(f1, 78, 95, 18, { fill: '#fb7185', fillStyle: 'solid', stroke: '#e11d48', strokeWidth: 1.8 });
+    addTxt(f1, 78, 99, '+', 11, '#fff', 'middle', '700');
+    addCirc(f1, 116, 95, 9, { fill: '#38bdf8', fillStyle: 'solid', stroke: '#1f3a6e', strokeWidth: 1.4 });
+    addTxt(f1, 78, 174, 'rₙ = n² r₁ 同心轨道', 11.5, '#334155', 'middle');
+
+    const xs = 205, xe = 372;
+    const ys = [158, 112, 82, 61, 46, 26];
+    const lbls = ['n=1  −13.6 eV', 'n=2  −3.40 eV', 'n=3  −1.51 eV', 'n=4  −0.85 eV', 'n=5  −0.54 eV', 'n=∞   0 eV'];
+    ys.forEach((y, i) => {
+      addLine(f1, xs, y, xe, y, { stroke: i===5?'#dc2626':'#1f3a6e', strokeWidth: i===0?2.4:1.6, strokeLineDash: i===5?[5,4]:undefined });
+      addTxt(f1, xe + 6, y + 4, lbls[i], 10.2, i===5?'#dc2626':'#1e293b');
+    });
+    addLine(f1, 255, 158, 255, 84, { stroke: '#16a34a', strokeWidth: 2.2 });
+    addTxt(f1, 260, 128, '12.09 eV', 10.2, '#15803d', 'start', '700');
+    addLine(f1, 326, 82, 326, 110, { stroke: '#ef4444', strokeWidth: 2.2 });
+    addTxt(f1, 331, 100, '656nm', 9.5, '#dc2626', 'start', '700');
+  }
+
+  // 图2：光子精确吸收 vs 电子碰撞激发
+  const f2 = mk('fig-2');
+  if (f2) {
+    addRect(f2, 10, 14, 205, 142, { fill: 'rgba(254,243,199,0.5)', fillStyle: 'solid', stroke: '#d97706', strokeWidth: 1.8 });
+    addTxt(f2, 112, 34, '① 光子照射（挑食）', 12.5, '#92400e', 'middle', '700');
+    addLine(f2, 30, 74, 195, 74, { stroke: '#dc2626', strokeWidth: 2, strokeLineDash: [6,4] });
+    addCirc(f2, 112, 74, 28, { stroke: '#1f3a6e', strokeWidth: 1.6 });
+    addTxt(f2, 112, 60, '11.5 eV 直接穿走！', 10.5, '#b91c1c', 'middle', '700');
+    addLine(f2, 30, 122, 100, 122, { stroke: '#16a34a', strokeWidth: 2.2 });
+    addCirc(f2, 112, 122, 28, { fill: '#bbf7d0', fillStyle: 'solid', stroke: '#15803d', strokeWidth: 1.8 });
+    addTxt(f2, 112, 146, '12.09 eV 精准吸收 (1→3)', 10.5, '#15803d', 'middle', '700');
+
+    addRect(f2, 234, 14, 205, 142, { fill: 'rgba(224,242,254,0.6)', fillStyle: 'solid', stroke: '#0284c7', strokeWidth: 1.8 });
+    addTxt(f2, 336, 34, '② 电子碰撞（可找零）', 12.5, '#0369a1', 'middle', '700');
+    addLine(f2, 248, 92, 320, 92, { stroke: '#0284c7', strokeWidth: 2.2 });
+    addCirc(f2, 336, 92, 34, { fill: '#bae6fd', fillStyle: 'solid', stroke: '#0369a1', strokeWidth: 1.8 });
+    addTxt(f2, 280, 82, '12.5 eV', 10.2, '#0369a1', 'middle', '700');
+    addLine(f2, 353, 86, 424, 62, { stroke: '#0891b2', strokeWidth: 2.2 });
+    addTxt(f2, 392, 54, '余 0.41 eV', 10.2, '#0e7490', 'middle', '700');
+    addTxt(f2, 336, 134, '耗 12.09 eV 激发至 n=3', 10.5, '#1e3a8a', 'middle', '700');
+  }
+
+  // 图3：巴尔末可见光谱条与 C(4,2)=6 示意
+  const f3 = mk('fig-3');
+  if (f3) {
+    addRect(f3, 18, 22, 414, 58, { fill: '#0f172a', fillStyle: 'solid', stroke: '#1f3a6e', strokeWidth: 2 });
+    const bars = [
+      { nm: 97, c: '#a855f7', lbl: '4→1' }, { nm: 103, c: '#9333ea', lbl: '3→1' }, { nm: 122, c: '#7c3aed', lbl: '2→1' },
+      { nm: 434, c: '#6366f1', lbl: '434' }, { nm: 486, c: '#06b6d4', lbl: '486' }, { nm: 656, c: '#ef4444', lbl: '656' },
+      { nm: 1875, c: '#9f1239', lbl: '4→3' }
+    ];
+    bars.forEach(b => {
+      const x = 18 + specX(b.nm, 414);
+      addLine(f3, x, 26, x, 76, { stroke: b.c, strokeWidth: b.nm>=400&&b.nm<=700?4.5:2.8 });
+      addTxt(f3, x, 94, b.lbl, 9.5, b.c, 'middle', '700');
+    });
+    addTxt(f3, 76, 18, '赖曼紫外 (→1)', 10.5, '#7c3aed', 'middle', '700');
+    addTxt(f3, 222, 18, '巴尔末可见 (→2, 单位 nm)', 10.5, '#0f172a', 'middle', '700');
+    addTxt(f3, 376, 18, '帕邢红外 (→3)', 10.5, '#9f1239', 'middle', '700');
+    addTxt(f3, 225, 128, 'n=4 一群原子最多发出 C(4,2) = 6 条（上列 434nm 5→2 供参考）', 10.8, '#334155', 'middle', '600');
+    addTxt(f3, 225, 146, 'n=4 单个原子逐级跌落最多发出 4 − 1 = 3 条谱线', 10.5, '#d6336c', 'middle', '700');
+  }
+}
+
+/* ---------- 4. 界面同步与发射逻辑 ---------- */
+function showToast(msg) {
+  const t = $('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function clearEmitted() {
+  emittedPhotons.forEach(p => scene.remove(p.mesh));
+  emittedPhotons.length = 0;
+}
+
+function updateFireBtnLabel() {
+  const btn = $('b-fire');
+  if (state.phase === 'playing') { btn.textContent = '⏸ 暂停'; return; }
+  if (state.phase === 'done') { btn.textContent = '▶ 重播'; return; }
+  if (state.phase === 'paused') { btn.textContent = '▶ 继续'; return; }
+  if (state.scenario === 'emit') btn.textContent = '▶ 触发自发跃迁';
+  else btn.textContent = state.mode === 'photon' ? '▶ 发射光子' : '▶ 发射电子';
+}
+
+function syncUI() {
+  $('s-n').value = state.n0;
+  $('o-n').textContent = `n = ${state.n0}`;
+  $('s-e').value = state.eIn.toFixed(2);
+  $('o-e').textContent = `${state.eIn.toFixed(2)} eV`;
+  $('b-mode').textContent = state.mode === 'photon' ? '⚡ 方式：光子照射' : '🔵 方式：电子碰撞';
+  $('b-mode').classList.toggle('mode-on', state.mode === 'photon');
+  $('b-group').textContent = state.groupMode === 'group' ? '👥 模式：一群原子' : '🎯 模式：单个原子';
+  $('b-group').classList.toggle('grp-on', state.groupMode === 'group');
+  updateFireBtnLabel();
+
+  const ev = evaluateInteraction(state);
+  const en0 = E_of(state.n0);
+  const rAng = state.curN * state.curN * R1_ANG;
+  $('r-level').textContent = state.subPhase === 'ionize' && state.phase !== 'idle'
+    ? 'n=∞ (已电离)' : `n=${state.curN} (${fmtE(E_of(state.curN))} eV)`;
+  $('r-rad').textContent = state.subPhase === 'ionize' && state.phase !== 'idle'
+    ? '自由电子' : `${state.curN * state.curN} r₁ (${rAng.toFixed(2)} Å)`;
+  $('r-in').textContent = state.scenario === 'emit'
+    ? `自发跃迁 (${state.groupMode==='group'?'一群':'单个'} n=${state.n0})`
+    : `${state.mode === 'photon' ? '光子' : '电子'} ${state.eIn.toFixed(2)} eV`;
+
+  let resTxt = '—';
+  if (ev.kind === 'absorb') resTxt = `精准吸收 ${ev.n0}→${ev.m}`;
+  else if (ev.kind === 'pass') resTxt = '不被吸收·直接穿走';
+  else if (ev.kind === 'collide') resTxt = `激发 ${ev.n0}→${ev.m} (余 ${ev.ek.toFixed(2)} eV)`;
+  else if (ev.kind === 'elastic') resTxt = '弹性散射';
+  else if (ev.kind === 'ionize') resTxt = `电离 (Eₖ=${ev.ek.toFixed(2)} eV)`;
+  else if (ev.kind === 'emit') resTxt = `辐射 ${ev.lines.length} 条谱线`;
+  $('r-res').textContent = resTxt;
+
+  $('n-trans').textContent = ev.kind === 'emit' ? `n=${ev.n0} → 低能级`
+    : ev.kind === 'ionize' ? `n=${ev.n0} → ∞ (电离)`
+    : ev.m !== ev.n0 ? `n=${ev.n0} → n=${ev.m}` : `n=${ev.n0} (不变)`;
+  $('n-em').textContent = ev.kind === 'ionize' ? `${fmtE(en0)} / 0 eV`
+    : ev.kind === 'emit' ? `${fmtE(en0)} / −13.60 eV`
+    : `${fmtE(en0)} / ${fmtE(E_of(ev.m))} eV`;
+  $('n-de').textContent = `${ev.dE.toFixed(2)} eV`;
+  if (ev.kind === 'emit' && ev.lines.length) {
+    const lams = ev.lines.map(t => t.lam);
+    const minL = Math.min(...lams), maxL = Math.max(...lams);
+    $('n-lam').textContent = lams.length > 1 ? `${minL.toFixed(0)}~${maxL.toFixed(0)} nm` : `${minL.toFixed(1)} nm (${ev.lines[0].series.short})`;
+  } else {
+    $('n-lam').textContent = ev.lam ? `${ev.lam.toFixed(1)} nm (${seriesOf(ev.n0).short})` : '—';
+  }
+  $('n-ek').textContent = ev.ek !== null ? `${ev.ek.toFixed(2)} eV` : '—';
+  const gCnt = state.n0 * (state.n0 - 1) / 2, sCnt = Math.max(0, state.n0 - 1);
+  $('n-cnt').textContent = `一群 ${gCnt} / 个 ${sCnt}`;
+  $('n-ion').textContent = `${(-en0).toFixed(2)} eV`;
+  $('n-status').textContent = ev.status;
+  $('live-sub').innerHTML = `👉 当前代入：<b>n = ${state.n0}</b>，E<sub>${state.n0}</sub> = <b>${fmtE(en0)} eV</b>，r<sub>${state.n0}</sub> = <b>${state.n0*state.n0} r₁</b>（${(state.n0*state.n0*R1_ANG).toFixed(2)} Å），距电离需 <b>≥ ${(-en0).toFixed(2)} eV</b>`;
+
+  ringMeshes.forEach((rm, idx) => {
+    const lv = idx + 1;
+    const isAct = (lv === state.curN);
+    rm.material.emissiveIntensity = isAct ? 1.1 : 0.25;
+    rm.material.opacity = isAct ? 0.95 : 0.42;
+  });
+
+  drawLiveLadder(ev);
+  drawMiniSpectrumSvg();
+  draw3DSpectrum();
+}
+
+function resetVisualsToReady() {
+  clearEmitted();
+  state.phase = 'idle';
+  state.subPhase = 'ready';
+  state.curN = state.n0;
+  state.curR = RING_R[state.n0];
+  state.targetR = RING_R[state.n0];
+  state.simT = 0;
+  state.hitDone = false;
+  state.inX = -4.2;
+  state.emittedSet.clear();
+  state.emitQueue = [];
+  state.cascadeStep = 0;
+  state.cascadeTimer = 0;
+  scattArrow.visible = false;
+  fxBadge.visible = false;
+  elecMesh.visible = true;
+  if (elecFace) elecFace.setMood('cool');
+  elecMesh.position.set(Math.cos(state.theta) * state.curR, ORBIT_Y, Math.sin(state.theta) * state.curR);
+
+  ghostElecs.forEach((g, idx) => {
+    g.visible = state.scenario === 'emit' && state.groupMode === 'group' && idx < Math.max(2, state.n0);
+  });
+
+  const ev = evaluateInteraction(state);
+  if (state.scenario === 'emit') {
+    inPhoton.visible = false;
+    projElec.visible = false;
+  } else if (state.mode === 'photon') {
+    inPhoton.visible = true;
+    inPhoton.position.set(-4.1, ORBIT_Y, 0);
+    inPhoton.rotation.set(0, 0, 0);
+    inPhoton.userData.mat.color.set(ev.color);
+    inPhoton.userData.mat.emissive.set(ev.color);
+    inPhoton.userData.halo.material.color.set(ev.color);
+    if (inPhoton.userData.lblEl) inPhoton.userData.lblEl.textContent = `hν ${state.eIn.toFixed(2)} eV`;
+    projElec.visible = false;
+  } else {
+    inPhoton.visible = false;
+    projElec.visible = true;
+    state.projPos.set(-4.9, ORBIT_Y, 0.92);
+    projElec.position.copy(state.projPos);
+    projElLbl.textContent = `e⁻ ${state.eIn.toFixed(2)} eV`;
+  }
+  syncUI();
+}
+
+function startAction() {
+  if (state.phase === 'playing') {
+    state.phase = 'paused';
+    updateFireBtnLabel();
+    return;
+  }
+  if (state.phase === 'paused') {
+    state.phase = 'playing';
+    updateFireBtnLabel();
+    return;
+  }
+  // idle 或 done -> 重新开始完整物理过程
+  resetVisualsToReady();
+  const ev = evaluateInteraction(state);
+  state.phase = 'playing';
+  if (ev.kind === 'emit') {
+    state.subPhase = 'emit';
+    if (state.n0 <= 1) {
+      state.phase = 'done';
+      showToast('基态 n=1 已经是最低能级，无法自发辐射光子！');
+      updateFireBtnLabel();
+      return;
+    }
+    state.emitQueue = ev.lines.map((tr, idx) => ({ tr, tLaunch: idx * (state.groupMode === 'group' ? 0.34 : 0.95), fired: false }));
+    state.cascadeStep = 0;
+  } else {
+    state.subPhase = 'approach';
+    state.hitDone = false;
+    if (state.mode === 'photon') {
+      state.inX = -4.6;
+      inPhoton.position.set(state.inX, ORBIT_Y, 0);
+      inPhoton.visible = true;
+    } else {
+      state.projPos.set(-5.0, ORBIT_Y, 0.92);
+      state.projVel.set(3.8, 0, 0);
+      projElec.position.copy(state.projPos);
+      projElec.visible = true;
+    }
+  }
+  updateFireBtnLabel();
+}
+
+function applyPreset(name, triggerFlash = false, autoPlay = true) {
+  state.preset = name;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  if (name === 'p1') {
+    Object.assign(state, { n0: 1, eIn: 12.09, mode: 'photon', groupMode: 'single', scenario: 'excite' });
+    showToast('✨ 预设①：12.09 eV 光子精准匹配 E₃−E₁，吸收跃迁至 n=3！<br>拖到 11.50 eV 可观察光子完全穿走');
+  } else if (name === 'p2') {
+    Object.assign(state, { n0: 1, eIn: 12.50, mode: 'electron', groupMode: 'single', scenario: 'excite' });
+    showToast('🔵 预设②：12.50 eV 电子碰撞基态氢原子 → 激发至 n=3，余 0.41 eV 飞走！');
+  } else if (name === 'p3') {
+    Object.assign(state, { n0: 4, eIn: 12.75, mode: 'photon', groupMode: 'group', scenario: 'emit' });
+    showToast('🌈 预设③：一群 n=4 氢原子自发跃迁，发出 C(4,2)=6 条谱线！');
+  } else if (name === 'p4') {
+    Object.assign(state, { n0: 1, eIn: 14.50, mode: 'photon', groupMode: 'single', scenario: 'excite' });
+    showToast('💥 预设④：E_in = 14.50 eV ≥ 13.60 eV，直接打飞电离！余 0.90 eV 化为动能');
+  }
+  resetVisualsToReady();
+  if (autoPlay) startAction();
+  if (triggerFlash) {
+    stage.classList.add('flash');
+    setTimeout(() => stage.classList.remove('flash'), 420);
+  }
+}
+
+/* ---------- 5. 事件绑定 ---------- */
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, false, true)));
+document.querySelectorAll('.demo[data-preset]').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true, true)));
+$('demo-miss').addEventListener('click', () => {
+  Object.assign(state, { n0: 1, eIn: 11.50, mode: 'photon', groupMode: 'single', scenario: 'excite' });
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.remove('active'));
+  resetVisualsToReady();
+  startAction();
+  showToast('🚫 11.50 eV 不匹配任何能级差 → 光子完全不被吸收直接穿走！');
+});
+
+$('s-n').addEventListener('input', e => {
+  state.n0 = parseInt(e.target.value, 10);
+  resetVisualsToReady();
+});
+$('s-e').addEventListener('input', e => {
+  state.eIn = parseFloat(e.target.value);
+  state.scenario = 'excite';
+  resetVisualsToReady();
+});
+$('b-mode').addEventListener('click', () => {
+  state.mode = state.mode === 'photon' ? 'electron' : 'photon';
+  state.scenario = 'excite';
+  resetVisualsToReady();
+});
+$('b-group').addEventListener('click', () => {
+  state.groupMode = state.groupMode === 'group' ? 'single' : 'group';
+  resetVisualsToReady();
+});
+$('b-fire').addEventListener('click', startAction);
+$('b-reset').addEventListener('click', () => applyPreset('p1', false, false));
+
+$('chk-labels').addEventListener('change', e => ringLabels.forEach(l => l.visible = e.target.checked));
+$('chk-spec').addEventListener('change', e => specGroup.visible = e.target.checked);
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    controls.enableDamping = false;
+    if (btn.dataset.view === 'persp') {
+      camera.position.set(0, 5.2, 10.6); controls.target.set(0, 0.85, -0.35);
+    } else if (btn.dataset.view === 'top') {
+      camera.position.set(0, 12.6, 0.01); controls.target.set(0, ORBIT_Y, 0);
+    } else {
+      camera.position.set(0, 1.55, 11.4); controls.target.set(0, 1.0, -0.8);
+    }
+    controls.update();
+    controls.enableDamping = true;
+  });
+});
+
+/* ---------- 6. 尺寸自适应、装订环与物理主循环 ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+function launchEmittedPhoton(tr, idx, total) {
+  const angle = total === 1 ? -0.3 : (-0.75 + (idx / Math.max(1, total - 1)) * 1.5);
+  const dir = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+  const txt = `${tr.hi}→${tr.lo} ${tr.lam.toFixed(0)}nm ${tr.tag}`;
+  const mesh = createWavePacket(tr.color, txt, 1.15);
+  mesh.position.set(dir.x * RING_R[tr.hi], ORBIT_Y + 0.04, dir.z * RING_R[tr.hi]);
+  mesh.rotation.y = -Math.atan2(dir.z, dir.x);
+  scene.add(mesh);
+  emittedPhotons.push({ mesh, dir, speed: 3.1, dist: RING_R[tr.hi], maxDist: 5.8 });
+  spawnFlashRing(RING_R[tr.hi], tr.color);
+  state.emittedSet.add(`${tr.hi}-${tr.lo}`);
+  draw3DSpectrum();
+  drawMiniSpectrumSvg();
+}
+
+resize();
+buildRings();
+drawStaticFigs();
+applyPreset('p1', false, false);
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.04, (now - lastT) / 1000);
+  lastT = now;
+
+  // 电子绕核高速公转（v ∝ 1/n）
+  if (state.subPhase !== 'ionize' || state.phase === 'idle') {
+    const omega = 2.6 / Math.pow(Math.max(1, state.curN), 1.08);
+    state.theta += omega * dt;
+    state.curR += (state.targetR - state.curR) * Math.min(1, dt * 6.5);
+    elecMesh.position.set(Math.cos(state.theta) * state.curR, ORBIT_Y, Math.sin(state.theta) * state.curR);
+  }
+  // 质子轻微量子呼吸光晕
+  protonAura.scale.setScalar(1 + 0.06 * Math.sin(now * 0.004));
+  // 群原子示意电子公转
+  ghostElecs.forEach((g, idx) => {
+    if (!g.visible) return;
+    const lv = Math.min(state.n0, 1 + (idx % Math.max(1, state.n0)));
+    const ang = now * 0.0012 * (1.8 / lv) + idx * 1.15;
+    g.position.set(Math.cos(ang) * RING_R[lv], ORBIT_Y, Math.sin(ang) * RING_R[lv]);
+  });
+
+  // 闪烁光环扩散衰减
+  for (let i = flashRings.length - 1; i >= 0; i--) {
+    const fr = flashRings[i];
+    fr.age += dt;
+    const u = fr.age / fr.maxAge;
+    if (u >= 1) { scene.remove(fr.mesh); flashRings.splice(i, 1); continue; }
+    fr.mesh.scale.setScalar(1 + u * 0.65);
+    fr.mesh.material.opacity = (1 - u) * 0.92;
+  }
+
+  if (fxTimer > 0) {
+    fxTimer -= dt;
+    if (fxTimer <= 0) fxBadge.visible = false;
+  }
+
+  // 主物理状态机推进
+  if (state.phase === 'playing') {
+    state.simT += dt;
+    const ev = evaluateInteraction(state);
+
+    if (state.subPhase === 'approach') {
+      if (state.mode === 'photon') {
+        state.inX += 4.2 * dt;
+        inPhoton.position.set(state.inX, ORBIT_Y, 0);
+        const hitX = -RING_R[state.n0];
+        if (!state.hitDone && state.inX >= hitX) {
+          state.hitDone = true;
+          if (ev.kind === 'absorb') {
+            inPhoton.visible = false;
+            state.curN = ev.m;
+            state.targetR = RING_R[ev.m];
+            state.emittedSet.add(`${ev.m}-${ev.n0}`);
+            spawnFlashRing(RING_R[ev.m], ev.color);
+            showFxBadge(`吸收 ${ev.dE.toFixed(2)}eV → n=${ev.m}!`, 'sync', [0, ORBIT_Y + 0.95, 0]);
+            if (elecFace) elecFace.setMood('happy');
+            state.subPhase = 'jump';
+            state.simT = 0;
+            syncUI();
+          } else if (ev.kind === 'ionize') {
+            inPhoton.visible = false;
+            spawnFlashRing(RING_R[state.n0], '#ef4444');
+            showFxBadge(`电离! Eₖ=${ev.ek.toFixed(2)} eV`, 'hit', [0, ORBIT_Y + 1.0, 0]);
+            if (elecFace) elecFace.setMood('zap');
+            state.ionPos.copy(elecMesh.position);
+            const outDir = state.ionPos.clone().setY(0);
+            if (outDir.lengthSq() < 1e-4) outDir.set(1, 0, 0);
+            outDir.normalize();
+            const spd = Math.max(0.75, 1.1 + Math.sqrt(ev.ek) * 1.65);
+            state.ionVel.copy(outDir.multiplyScalar(spd));
+            state.subPhase = 'ionize';
+            state.simT = 0;
+            syncUI();
+          } else {
+            // 光子完全不被吸收，直接穿透！
+            showFxBadge('✗ 不匹配 · 光子直接穿走', 'smoke', [0, ORBIT_Y + 0.9, 0]);
+            state.subPhase = 'pass';
+          }
+        }
+      } else {
+        // 自由电子入射至轨道附近
+        state.projPos.addScaledVector(state.projVel, dt);
+        projElec.position.copy(state.projPos);
+        if (!state.hitDone && state.projPos.x >= -0.45) {
+          state.hitDone = true;
+          if (ev.kind === 'collide') {
+            state.curN = ev.m;
+            state.targetR = RING_R[ev.m];
+            spawnFlashRing(RING_R[ev.m], '#38bdf8');
+            showFxBadge(`激发 n=${ev.m}！余 ${ev.ek.toFixed(2)}eV`, 'hit', [0, ORBIT_Y + 1.0, 0]);
+            if (elecFace) elecFace.setMood('happy');
+            const outSpd = Math.max(0.95, 0.8 + Math.sqrt(ev.ek) * 1.85);
+            state.projVel.set(Math.cos(0.48) * outSpd, 0, Math.sin(0.48) * outSpd);
+            projElLbl.textContent = `散射 e⁻ ${ev.ek.toFixed(2)} eV`;
+            scattArrow.setDirection(state.projVel.clone().normalize());
+            scattArrow.setLength(Math.min(1.6, 0.6 + Math.sqrt(ev.ek) * 0.7));
+            scattArrow.visible = true;
+            state.subPhase = 'scatter';
+            state.simT = 0;
+            syncUI();
+          } else if (ev.kind === 'ionize') {
+            spawnFlashRing(RING_R[state.n0], '#ef4444');
+            showFxBadge(`碰撞电离! Eₖ=${ev.ek.toFixed(2)} eV`, 'hit', [0, ORBIT_Y + 1.0, 0]);
+            if (elecFace) elecFace.setMood('zap');
+            state.ionPos.copy(elecMesh.position);
+            const outDir = state.ionPos.clone().setY(0);
+            if (outDir.lengthSq() < 1e-4) outDir.set(0.85, 0, -0.52);
+            outDir.normalize();
+            const spd = Math.max(0.75, 1.1 + Math.sqrt(ev.ek) * 1.5);
+            state.ionVel.copy(outDir.multiplyScalar(spd));
+            state.projVel.set(1.6, 0, 1.3);
+            state.subPhase = 'ionize';
+            state.simT = 0;
+            syncUI();
+          } else {
+            spawnFlashRing(RING_R[state.n0], '#94a3b8');
+            showFxBadge(`弹性散射 · 余 ${ev.ek.toFixed(2)}eV`, 'smoke', [0, ORBIT_Y + 0.9, 0]);
+            state.projVel.set(2.8, 0, 2.2);
+            state.subPhase = 'scatter';
+            state.simT = 0;
+          }
+        }
+      }
+    } else if (state.subPhase === 'pass') {
+      state.inX += 4.6 * dt;
+      inPhoton.position.set(state.inX, ORBIT_Y, 0);
+      if (state.inX > 5.8) {
+        inPhoton.visible = false;
+        state.phase = 'done';
+        updateFireBtnLabel();
+      }
+    } else if (state.subPhase === 'jump') {
+      if (state.simT > 1.15) {
+        state.phase = 'done';
+        updateFireBtnLabel();
+      }
+    } else if (state.subPhase === 'scatter') {
+      state.projPos.addScaledVector(state.projVel, dt);
+      projElec.position.copy(state.projPos);
+      scattArrow.position.copy(state.projPos);
+      if (state.projPos.length() > 6.2) {
+        scattArrow.visible = false;
+        state.phase = 'done';
+        updateFireBtnLabel();
+      }
+    } else if (state.subPhase === 'ionize') {
+      state.ionPos.addScaledVector(state.ionVel, dt);
+      elecMesh.position.copy(state.ionPos);
+      if ((ev.ek || 0) >= 0.02) {
+        scattArrow.position.copy(state.ionPos);
+        scattArrow.setDirection(state.ionVel.clone().normalize());
+        scattArrow.setLength(Math.min(1.5, 0.55 + Math.sqrt(ev.ek || 0) * 0.65));
+        scattArrow.visible = true;
+      } else {
+        scattArrow.visible = false;
+      }
+      if (state.mode === 'electron') {
+        state.projPos.addScaledVector(state.projVel, dt);
+        projElec.position.copy(state.projPos);
+      }
+      if (state.ionPos.length() > 6.0) {
+        scattArrow.visible = false;
+        state.phase = 'done';
+        updateFireBtnLabel();
+      }
+    } else if (state.subPhase === 'emit') {
+      let allFired = true;
+      state.emitQueue.forEach((item, idx) => {
+        if (!item.fired) {
+          allFired = false;
+          if (state.simT >= item.tLaunch) {
+            item.fired = true;
+            launchEmittedPhoton(item.tr, idx, state.emitQueue.length);
+            if (state.groupMode === 'single') {
+              state.curN = item.tr.lo;
+              state.targetR = RING_R[item.tr.lo];
+              syncUI();
+            }
+          }
+        }
+      });
+      if (allFired && emittedPhotons.length === 0) {
+        state.phase = 'done';
+        showFxBadge(`辐射完成 · 共 ${state.emittedSet.size} 条谱线`, 'sync', [0, ORBIT_Y + 0.95, 0]);
+        updateFireBtnLabel();
+      }
+    }
+
+    // 推进所有已发射光子波包
+    for (let i = emittedPhotons.length - 1; i >= 0; i--) {
+      const p = emittedPhotons[i];
+      p.dist += p.speed * dt;
+      p.mesh.position.set(p.dir.x * p.dist, ORBIT_Y + 0.04, p.dir.z * p.dist);
+      if (p.dist > p.maxDist) {
+        scene.remove(p.mesh);
+        emittedPhotons.splice(i, 1);
+      }
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStaticFigs(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

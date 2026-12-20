@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>交流发电机、理想变压器与远距离输电 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#0284c7; --c3:#16a34a; --c4:#f59e0b; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cce6fa;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(15,28,48,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.plabel.p-red{background:rgba(214,51,108,.94);color:#fff}
+.plabel.p-blue{background:rgba(2,132,199,.94);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.94);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.94);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.94);color:#1e293b;border:1.5px solid #94a3b8}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.24)}
+.hud-title{font-size:19.5px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 9px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);font-size:12.4px;line-height:1.55;min-width:265px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:#ffe08a}
+.readout .muted{opacity:.84;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.97);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.26s;text-align:center;max-width:84%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12px;font-weight:400;color:#475569;margin-top:2px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.6px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 11px;align-items:center}
+.sl{display:grid;grid-template-columns:70px 1fr 50px;align-items:center;gap:4px;font-size:11.8px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.2px;white-space:nowrap}
+.mode-pill{font-size:11.4px;text-align:center;color:#bfdbfe;background:rgba(56,189,248,.16);border:1px dashed rgba(125,211,252,.45);border-radius:8px;padding:2.5px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:26px 24px 90px 58px;font-size:15.8px;line-height:1.66}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:26px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.8px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.35;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:24px}
+h2{font-size:19.8px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13.5px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.22;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:7px 0 7px 4px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.72);font-size:16px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:14px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:445px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.5px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:17px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.4px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.52)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.6px;line-height:1.46}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.5px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.6px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.2px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.2px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a;color:#1e293b}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '发电机与正弦四值', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '理想变压器动态',   sections: ['s3'], foldTables: true },
+  { title: '远距离高压输电',   sections: ['s4'] },
+  { title: '例题与易错避坑',   sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/props-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">交流发电机、变压器与远距离输电<small>选择性必修二 · 交变电流</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>电动势 e / 线损发热</span>
+          <span><i style="background:var(--c2)"></i>磁通 Φ / 副线圈</span>
+          <span><i style="background:var(--c3)"></i>高效碧绿输电</span>
+          <span><i style="background:var(--c4)"></i>铜线圈 / 灯泡功率</span>
+        </div>
+        <div class="readout">
+          模式 <b id="r-mode">交流发电机</b><br>
+          <span id="r-line1">θ = <b>0°</b> ｜ Φ = <b>0.10 Wb</b> ｜ e = <b>0.0 V</b></span><br>
+          <span id="r-line2">E<sub>m</sub> = <b>100 V</b> ｜ E = <b>70.7 V</b> ｜ Ē = <b>63.7 V</b></span><br>
+          <span class="muted" id="r-sub">N=500 匝 · B=0.5 T · S=0.2 m²（NBS = 50 Wb）</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">📐 正视</button>
+      <button class="chip" data-view="top">🗺️ 俯视</button>
+      <label class="chip"><input type="checkbox" id="chk-field" checked> 磁感线/磁通</label>
+      <label class="chip"><input type="checkbox" id="chk-labels" checked> 3D 标注</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 发电机·中性面与正弦波</button>
+        <button class="pbtn" data-preset="p2">② 理想变压器动态分析</button>
+        <button class="pbtn" data-preset="p3">③ 低压输电·高线损对比</button>
+        <button class="pbtn" data-preset="p4">④ 高压输电·双变压器</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span>转速 <b>ω</b></span>
+          <input type="range" id="s-w" min="1" max="6" step="0.2" value="2" style="--c:#f59e0b"><output id="o-w">2.0 rad/s</output></label>
+        <label class="sl"><span>匝数比 <b>n₂/n₁</b></span>
+          <input type="range" id="s-ratio" min="0.5" max="5.0" step="0.1" value="0.5" style="--c:#38bdf8"><output id="o-ratio">0.5</output></label>
+        <label class="sl"><span>负载 <b>R</b></span>
+          <input type="range" id="s-R" min="2" max="20" step="0.5" value="10" style="--c:#a855f7"><output id="o-R">10.0 Ω</output></label>
+        <label class="sl"><span>升压倍数 <b>k</b></span>
+          <input type="range" id="s-k" min="1" max="10" step="1" value="10" style="--c:#22c55e"><output id="o-k">×10</output></label>
+        <label class="sl"><span>线阻 <b>r线</b></span>
+          <input type="range" id="s-r" min="1" max="20" step="1" value="10" style="--c:#f43f5e"><output id="o-r">10 Ω</output></label>
+        <div class="mode-pill" id="p-mode-tag">⚡ 当前：交流发电机</div>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+        <button class="act-btn" id="b-snap">🎯 跳至垂直中性面</button>
+        <button class="act-btn" id="b-cmp">⚡ 对比 1kV / 5kV</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>交流发电机、变压器与输电<span>选择性必修二 · 交变电流</span></h1>
+        <div class="date">No. 46<br>选择性必修二</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <!-- 第 1 页：s1 + s2 -->
+          <section id="s1">
+            <h2><span class="no">1</span>交流发电机：中性面与正弦波</h2>
+            <p>N 匝矩形线圈在匀强磁场中绕垂直磁感线的转轴匀速转动（ω 恒定），从<span class="hl">中性面（线圈平面 ⊥ B）</span>开始计时：</p>
+            <ul class="pen">
+              <li><b>中性面（θ = 0, π, 2π）</b>：磁通量 <span class="circ">Φ 最大（±BS）</span>，但磁通量变化率 |ΔΦ/Δt| = 0，故 <span class="circ">e = 0</span>，感应电流在此位置<b>改变方向</b>！</li>
+              <li><b>垂直中性面（θ = π/2, 3π/2）</b>：线圈平面 ∥ B，<span class="hl">Φ = 0</span>，两条切割边正交切割磁感线，|e| 达最大 <span class="circ">E<sub>m</sub> = NBSω</span>！</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 165"></svg>
+            <p class="cap">图1　Φ–t（蓝）与 e–t（红）呈 90° 相位差：Φ 过峰 e 过零，Φ 过零 e 过峰</p>
+            <button class="demo" data-preset="p1">▶ 3D 观察中性面换向与正弦波</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>交变电流「四值」与应用分工</h2>
+            <div class="formula key">
+              <div class="row">瞬时值：<b>e(t) = E<sub>m</sub> sin(ωt)</b>　　峰值：<b>E<sub>m</sub> = NBSω</b></div>
+              <div class="row">有效值：<b>E = <span class="frac"><span>E<sub>m</sub></span><span>√2</span></span> ≈ 0.707 E<sub>m</sub></b>　　半周期平均值：<b>Ē = N<span class="frac"><span>ΔΦ</span><span>Δt</span></span> = <span class="frac"><span>2E<sub>m</sub></span><span>π</span></span> ≈ 0.637 E<sub>m</sub></b></div>
+            </div>
+            <ul class="pen">
+              <li><b>有效值</b>用于电表读数、电器铭牌、焦耳热 Q = I²Rt；<b>峰值</b>用于耐压/击穿；<b>平均值</b>只用于求电量 q = Ē·Δt/R = NΔΦ/R！</li>
+            </ul>
+            <div class="tip" id="live-sub">👉 当前参数代入：…</div>
+          </section>
+
+          <!-- 第 2 页：s3 -->
+          <section id="s3">
+            <h2><span class="no">3</span>理想变压器与动态分析因果链</h2>
+            <p>闭合铁芯将原、副线圈磁通耦合为一体（无漏磁、无铜损铁损），<span class="hl">P<sub>入</sub> = P<sub>出</sub></span>：</p>
+            <div class="formula key">
+              <div class="row"><b><span class="frac"><span>U₁</span><span>U₂</span></span> = <span class="frac"><span>n₁</span><span>n₂</span></span></b>（U₁ 决定 U₂）　　<b>P₁ = P₂</b>（P₂ 决定 P₁）　　<b><span class="frac"><span>I₁</span><span>I₂</span></span> = <span class="frac"><span>n₂</span><span>n₁</span></span></b>（I₂ 决定 I₁）</div>
+            </div>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 155"></svg>
+            <p class="cap">图2　理想变压器闭合铁芯交变磁通耦合与原副因果箭头</p>
+            <table class="cmp">
+              <tr><th>调节操作</th><th>固定量</th><th>变化链（严格按因果先后）</th></tr>
+              <tr><td>负载电阻 R ↓</td><td>U₁, n₁/n₂</td><td>U₂ 不变 → I₂ = U₂/R ↑ → P₂ ↑ → P₁ ↑ → I₁ ↑</td></tr>
+              <tr><td>负载电阻 R ↑</td><td>U₁, n₁/n₂</td><td>U₂ 不变 → I₂ = U₂/R ↓ → P₂ ↓ → P₁ ↓ → I₁ ↓</td></tr>
+              <tr><td>副匝数 n₂ ↑</td><td>U₁, n₁, R</td><td>U₂ = U₁n₂/n₁ ↑ → I₂ ↑ → P₂ ↑ → I₁ = I₂n₂/n₁ 急剧 ↑</td></tr>
+              <tr><td>副匝数 n₂ ↓</td><td>U₁, n₁, R</td><td>U₂ ↓ → I₂ ↓ → P₂ ↓ → I₁ 急剧 ↓</td></tr>
+            </table>
+            <button class="demo" data-preset="p2">▶ 切换至理想变压器调节 R / n₂</button>
+          </section>
+
+          <!-- 第 3 页：s4 -->
+          <section id="s4">
+            <h2><span class="no">4</span>远距离高压输电：1/U² 降损奇迹</h2>
+            <p>输送功率 <span class="m">P</span><sub>发</sub> 恒定时，输电线电阻 <span class="m">r</span><sub>线</sub> 的发热损耗满足<span class="circ">平方反比律</span>：</p>
+            <div class="formula key">
+              <div class="row">I<sub>线</sub> = <span class="frac"><span>P<sub>发</sub></span><span>U<sub>送</sub></span></span>　　ΔU = I<sub>线</sub>r<sub>线</sub>　　<b>P<sub>损</sub> = I<sub>线</sub>²r<sub>线</sub> = (<span class="frac"><span>P<sub>发</sub></span><span>U<sub>送</sub></span></span>)² r<sub>线</sub></b>　　η = 1 − <span class="frac"><span>P<sub>损</sub></span><span>P<sub>发</sub></span></span></div>
+            </div>
+            <svg class="fig" id="fig-3" viewBox="0 0 440 165"></svg>
+            <p class="cap">图3　P发 = 100 kW, r线 = 10 Ω 时线损 P损 ∝ 1/U送² 随电压骤降曲线</p>
+            <table class="cmp">
+              <tr><th>输电电压 U送</th><th>输电电流 I线</th><th>线压降 ΔU</th><th>线损 P损</th><th>效率 η</th></tr>
+              <tr><td>1 kV（k=1）</td><td>100 A</td><td>1.00 kV</td><td><span class="red">100 kW（全烧）</span></td><td><span class="red">0%</span></td></tr>
+              <tr><td>5 kV（k=5）</td><td>20 A</td><td>0.20 kV</td><td>4.0 kW</td><td>96.0%</td></tr>
+              <tr><td>10 kV（k=10）</td><td>10 A</td><td>0.10 kV</td><td><b>1.0 kW（降为 1/100）</b></td><td><b>99.0%</b></td></tr>
+            </table>
+            <button class="demo" data-preset="p3">▶ 演示 1kV 低压导线烧红</button>
+            <button class="demo" data-preset="p4">▶ 升压至 10kV 双变压器清爽碧绿</button>
+          </section>
+
+          <!-- 第 4 页：s5 -->
+          <section id="s5">
+            <h2><span class="no">5</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1　N = 500 匝、面积 S = 0.2 m² 的线圈在 B = 0.5 T 磁场中以 ω = 2 rad/s 从中性面匀速转动。求峰值 E<sub>m</sub>、有效值 E 及前 1/4 周期（0→π/2）的平均值 Ē。</p>
+              <p class="ans">解：E<sub>m</sub> = NBSω = 500×0.5×0.2×2 = <span class="hl">100 V</span>；有效值 E = 100/√2 ≈ <span class="hl">70.7 V</span>；半/四分之一周期平均值 Ē = N·BS / (π/2ω) = 2NBSω/π = 200/π ≈ <span class="hl">63.7 V</span>。</p>
+              <button class="demo" data-preset="p1">▶ 一键回放发电机验证四值</button>
+            </div>
+            <div class="ex">
+              <p class="q">例2　某电站 P发 = 100 kW，输电线总电阻 r线 = 10 Ω。对比 U送 = 5 kV 与升压至 10 kV 两种方案的线损与输电效率（再经降压变压器送至用户 220 V）。</p>
+              <p class="ans">解：5 kV 时 I₁ = 100/5 = 20 A，P损₁ = 20²×10 = <span class="hl">4 kW</span>，η₁ = 96%；升至 10 kV（翻 2 倍）后 I₂ = 10 A，P损₂ = 10²×10 = <span class="hl">1 kW</span>（暴降为原来的 1/4！），η₂ = <span class="hlg">99%</span>，降压前 U到 = 9.90 kV，降压比 n₃:n₄ = 45:1。</p>
+              <button class="demo" data-preset="p4">▶ 一键切换 10kV 方案验算</button>
+            </div>
+            <ul class="check">
+              <li>求线损误套 P<sub>损</sub> = U<sub>送</sub>²/r<sub>线</sub>　<em>→ 错！U送 几乎全落在降压变压器上，必须用 I线²r线 或 ΔU²/r线！</em></li>
+              <li>误认为交流发电机转到 Φ 最大处电动势也最大　<em>→ 中性面 Φ 最大但 ΔΦ/Δt=0，e=0 正好换向！</em></li>
+              <li>求通过线圈横截面电量 q 时误用有效值 E　<em>→ 电量 q = ĪΔt = NΔΦ/R，必须用平均值！</em></li>
+              <li>变压器动态题误说“I₁ 决定 I₂”　<em>→ 因果方向：U₁ 决定 U₂，负载 R 与 U₂ 决定 I₂，I₂ 再反过来决定 I₁！</em></li>
+            </ul>
+            <p style="margin-top:8px" class="redpen">✔ 口诀：中面 Φ 满 e 为零，垂面 Φ 零 e 登峰；原定副压副定流，电压翻倍损剩四一！</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时物理监控</h3>
+            <div class="kv">
+              <span id="n-lbl1">转角 θ</span><b id="n-val1">0.0°</b>
+              <span id="n-lbl2">磁通 Φ</span><b id="n-val2">0.100 Wb</b>
+              <span id="n-lbl3">瞬时电动势 e</span><b id="n-val3">0.0 V</b>
+              <span id="n-lbl4">有效值 E</span><b id="n-val4">70.7 V</b>
+            </div>
+            <div class="status" id="n-status">🧭 中性面：Φ 最大，e = 0 换向</div>
+            <svg id="live-svg" viewBox="0 0 250 118"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3 id="n2-title">📐 四值速查</h3>
+            <div class="kv">
+              <span id="n2-k1">峰值 E<sub>m</sub></span><b id="n2-v1">100.0 V</b>
+              <span id="n2-k2">有效值 E</span><b id="n2-v2">70.7 V</b>
+              <span id="n2-k3">平均值 Ē</span><b id="n2-v3">63.7 V</b>
+              <span id="n2-k4">周期 T</span><b id="n2-v4">3.14 s</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const BOARD_Y = -1.8;
+
+/* ---------- 1. 常量与物理状态 ---------- */
+const GEN_N = 500, GEN_B = 0.5, GEN_S = 0.2;       // NBS = 50 Wb, Φm = BS = 0.10 Wb
+const GEN_NBS = GEN_N * GEN_B * GEN_S;             // 50
+const TX_U1 = 220, TX_N1 = 200;                    // 理想变压器原边 220V, 200匝
+const GRID_P = 100, GRID_U0 = 1;                   // P发 = 100 kW, 基压 U0 = 1 kV
+
+const state = {
+  preset: 'p1',
+  mode: 'gen',     // 'gen' | 'tx' | 'grid'
+  w: 2.0,          // rad/s (1~6)
+  ratio: 0.5,      // n2/n1 (0.5~5.0)
+  R: 10.0,         // Ω (2~20)
+  k: 10,           // 升压倍数 (1~10), U送 = k * 1 kV
+  rLine: 10,       // r线 Ω (1~20)
+  theta: 0,        // 发电机转角 (rad)
+  acPhase: 0,      // 变压器/输电动画相位
+  playing: true,
+  genFinished: false,
+  showField: true,
+  showLabels: true
+};
+
+const fmt = (v, d = 1) => Number(v).toFixed(d);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function calcGen() {
+  const phiM = GEN_B * GEN_S;
+  const phi = phiM * Math.cos(state.theta);
+  const Em = GEN_NBS * state.w;
+  const e = Em * Math.sin(state.theta);
+  const Erms = Em / Math.SQRT2;
+  const Eavg = (2 * Em) / Math.PI;
+  const T = (2 * Math.PI) / state.w;
+  const deg = ((state.theta * 180 / Math.PI) % 360 + 360) % 360;
+  return { phiM, phi, Em, e, Erms, Eavg, T, deg };
+}
+
+function calcTx() {
+  const n1 = TX_N1;
+  const n2 = Math.round(n1 * state.ratio);
+  const U1 = TX_U1;
+  const U2 = U1 * state.ratio;
+  const I2 = U2 / state.R;
+  const P2 = (U2 * U2) / state.R;
+  const P1 = P2;
+  const I1 = I2 * state.ratio;
+  return { n1, n2, U1, U2, I1, I2, P1, P2 };
+}
+
+function calcGrid() {
+  const Usend = state.k * GRID_U0;                 // kV
+  const Iline = GRID_P / Usend;                    // A
+  const dU = (Iline * state.rLine) / 1000;         // kV
+  const PlossRaw = (Iline * Iline * state.rLine) / 1000; // kW
+  const burnedAll = PlossRaw >= GRID_P;
+  const Ploss = Math.min(GRID_P, PlossRaw);
+  const Puser = Math.max(0, GRID_P - Ploss);
+  const Uarr = Math.max(0, Usend - dU);
+  const eta = Puser / GRID_P;                      // 0..1
+  const lossFrac = Ploss / GRID_P;                 // 0..1
+  const n3n4 = Uarr > 0 ? (Uarr * 1000) / 220 : 0;
+  return { Usend, Iline, dU, PlossRaw, Ploss, Puser, Uarr, eta, lossFrac, burnedAll, n3n4 };
+}
+
+/* ---------- 2. Three.js 场景、灯光与实验室背板 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+camera.position.set(2.4, 2.7, 7.8);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 4.2;
+controls.maxDistance = 24;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.target.set(0, 0.35, 0.25);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8d4ea, 1.12));
+const keyLight = new THREE.DirectionalLight(0xfffcf2, 1.25);
+keyLight.position.set(7, 13, 9);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.left = -10; keyLight.shadow.camera.right = 10;
+keyLight.shadow.camera.top = 7; keyLight.shadow.camera.bottom = -7;
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xcbe8ff, 0.45);
+rimLight.position.set(-8, 6, -6);
+scene.add(rimLight);
+
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'sky',
+  boardStyle: 'ruler',
+  addFloor: false,
+  floorY: BOARD_Y,
+  wallZ: -4.4,
+  width: 30,
+  height: 14,
+  boardW: 13.0,
+  boardH: 7.0,
+  boardY: 2.2,
+  label: 'AC 发电 · 理想变压器 · 高压输电'
+});
+
+// 统一实验底座板（顶面精确 y = BOARD_Y = -1.80）
+const boardMat = new THREE.MeshStandardMaterial({ color: 0xf4f8fc, roughness: 0.88, metalness: 0.04 });
+window.NB_ASSETS?.applyTex(THREE, boardMat, 'TEX-LAB-FLOOR', { repeat: [6, 3], tint: '#f4f8fc', roughness: 0.88 });
+const labBoard = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.32, 7.6), boardMat);
+labBoard.position.set(0, BOARD_Y - 0.16, -0.3);
+labBoard.receiveShadow = true;
+scene.add(labBoard);
+const plinth = new THREE.Mesh(
+  new THREE.BoxGeometry(16.3, 0.16, 7.9),
+  new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.25 })
+);
+plinth.position.set(0, BOARD_Y - 0.40, -0.3);
+scene.add(plinth);
+
+/* ---------- 3. 标签与工具函数 ---------- */
+const labelBuckets = { gen: [], tx: [], grid: [] };
+function makeLabel(text, cls, bucket, parent, x, y, z) {
+  const el = document.createElement('div');
+  el.className = cls;
+  el.innerHTML = text;
+  const obj = new CSS2DObject(el);
+  obj.position.set(x, y, z);
+  parent.add(obj);
+  labelBuckets[bucket].push(obj);
+  return { obj, el };
+}
+
+function makeArrow3D(color, radius = 0.036, headR = 0.095, headH = 0.25) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25, roughness: 0.35 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, 12), mat);
+  shaft.position.y = 0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(headR, headH, 14), mat);
+  head.position.y = 1.0;
+  g.add(shaft, head);
+  return {
+    group: g,
+    set(origin, dx, dy, dz, visible = true) {
+      const len = Math.hypot(dx, dy, dz);
+      if (!visible || len < 0.08) { g.visible = false; return; }
+      g.visible = true;
+      g.position.copy(origin);
+      const dir = new THREE.Vector3(dx, dy, dz).normalize();
+      g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      const slen = Math.max(0.12, len - headH * 0.85);
+      shaft.scale.set(1, slen, 1);
+      shaft.position.y = slen * 0.5;
+      head.position.y = slen + headH * 0.42;
+    }
+  };
+}
+
+function makeRectCoilLoop(halfX, halfZ, rCorner, tubeR, mat) {
+  const pts = [];
+  const seg = 5;
+  const corners = [
+    [halfX - rCorner, halfZ - rCorner, 0],
+    [-halfX + rCorner, halfZ - rCorner, Math.PI / 2],
+    [-halfX + rCorner, -halfZ + rCorner, Math.PI],
+    [halfX - rCorner, -halfZ + rCorner, Math.PI * 1.5]
+  ];
+  for (const [cx, cz, startA] of corners) {
+    for (let i = 0; i <= seg; i++) {
+      const a = startA + (i / seg) * (Math.PI / 2);
+      pts.push(new THREE.Vector3(cx + rCorner * Math.cos(a), 0, cz + rCorner * Math.sin(a)));
+    }
+  }
+  const curve = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.15);
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, 36, tubeR, 10, true), mat);
+}
+
+function createCoreMetalMat() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xdce7f5, roughness: 0.42, metalness: 0.52 });
+  window.NB_ASSETS?.applyTex(THREE, m, 'TEX-METAL-BRUSH', { repeat: [2, 2], tint: '#dde8f5', roughness: 0.42, metalness: 0.52 });
+  return m;
+}
+
+function makeTubeWire(pts, r, mat, segs = 28) {
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, r, 10, false), mat);
+  return { mesh, curve };
+}
+
+function buildGlowBulb(parent, x, baseY, z, height = 1.55) {
+  const socket = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.34, 0.22, 18),
+    new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.65, roughness: 0.32 })
+  );
+  socket.position.set(x, baseY + 0.11, z);
+  socket.castShadow = true;
+  parent.add(socket);
+
+  const haloMat = new THREE.MeshBasicMaterial({
+    color: 0xffdd57, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(height * 0.48, 22, 18), haloMat);
+  halo.position.set(x, baseY + 0.22 + height * 0.60, z);
+  parent.add(halo);
+
+  const haloOuterMat = new THREE.MeshBasicMaterial({
+    color: 0xffe885, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  const haloOuter = new THREE.Mesh(new THREE.SphereGeometry(height * 0.82, 22, 18), haloOuterMat);
+  haloOuter.position.copy(halo.position);
+  parent.add(haloOuter);
+
+  let bulb = null;
+  if (window.NB_ASSETS?.makePropSprite) {
+    bulb = window.NB_ASSETS.makePropSprite(THREE, 'PROP-CIRCUIT-BULB', {
+      height, anchorY: 'bottom', offset: [x, baseY + 0.20, z]
+    });
+    parent.add(bulb);
+  } else {
+    bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(height * 0.28, 20, 16),
+      new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffc107, emissiveIntensity: 0.3, transparent: true, opacity: 0.9 })
+    );
+    bulb.position.set(x, baseY + 0.22 + height * 0.42, z);
+    parent.add(bulb);
+  }
+  return {
+    setBrightness(level) {
+      const b = clamp(level, 0, 1);
+      haloMat.opacity = b * 0.56;
+      haloOuterMat.opacity = b * 0.24;
+      const sc = 0.65 + 0.55 * b;
+      halo.scale.setScalar(sc);
+      haloOuter.scale.setScalar(sc);
+      if (bulb && bulb.material && bulb.material.color) {
+        const tint = 0.38 + 0.62 * b;
+        bulb.material.color.setRGB(tint, tint * (0.94 + 0.06 * b), tint * (0.85 + 0.15 * b));
+      }
+    }
+  };
+}
+
+/* ---------- 4. 组 A：交流发电机（p1） ---------- */
+const genGroup = new THREE.Group();
+scene.add(genGroup);
+
+const standMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.65, metalness: 0.2 });
+const nMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x881337, emissiveIntensity: 0.18, roughness: 0.38 });
+const sMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1e3a8a, emissiveIntensity: 0.18, roughness: 0.38 });
+
+[[-2.85, nMat, 'N', 'plabel p-red'], [2.85, sMat, 'S', 'plabel p-blue']].forEach(([mx, mat, txt, cls]) => {
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.80, 2.40), standMat);
+  stand.position.set(mx, -1.40, 0);
+  stand.castShadow = stand.receiveShadow = true;
+  genGroup.add(stand);
+
+  const mag = new THREE.Mesh(new THREE.BoxGeometry(1.10, 3.00, 2.80), mat);
+  mag.position.set(mx, 0.50, 0);
+  mag.castShadow = mag.receiveShadow = true;
+  genGroup.add(mag);
+
+  makeLabel(txt, cls, 'gen', genGroup, mx, 2.34, 0);
+});
+
+// 匀强磁场 B 箭头（+x 方向）
+const genFieldGroup = new THREE.Group();
+genGroup.add(genFieldGroup);
+for (const fy of [-0.55, 0.50, 1.55]) {
+  for (const fz of [-0.65, 0.65]) {
+    const lineMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.44, roughness: 0.4 });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 4.18, 8), lineMat);
+    shaft.rotation.z = -Math.PI / 2;
+    shaft.position.set(-0.08, fy, fz);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.22, 10), lineMat);
+    tip.rotation.z = -Math.PI / 2;
+    tip.position.set(2.12, fy, fz);
+    genFieldGroup.add(shaft, tip);
+  }
+}
+makeLabel('匀强磁场 B', 'plabel p-blue', 'gen', genFieldGroup, 1.45, 1.88, -0.65);
+
+// 中性面指示框（x = 0 的 y-z 平面）
+const neutralMat = new THREE.MeshBasicMaterial({ color: 0x9333ea, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false });
+const neutralPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.58, 2.58), neutralMat);
+neutralPlane.rotation.y = Math.PI / 2;
+neutralPlane.position.set(0, 0.50, 0);
+genGroup.add(neutralPlane);
+const neutralBorderMat = new THREE.LineDashedMaterial({ color: 0x9333ea, dashSize: 0.16, gapSize: 0.10 });
+const neutralBorder = new THREE.LineLoop(
+  new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, -0.79, -1.29),
+    new THREE.Vector3(0, 1.79, -1.29),
+    new THREE.Vector3(0, 1.79, 1.29),
+    new THREE.Vector3(0, -0.79, 1.29)
+  ]),
+  neutralBorderMat
+);
+neutralBorder.computeLineDistances();
+genGroup.add(neutralBorder);
+const neutralLbl = makeLabel('中性面 (Φ最大, e=0)', 'plabel p-aux', 'gen', genGroup, 0, -1.06, -1.25);
+
+// 转轴支撑座（前后轴承，精确落在 BOARD_Y = -1.80）
+const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.62, roughness: 0.32 });
+const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.68, roughness: 0.28 });
+[-1.35, 2.45].forEach(pz => {
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.32, 2.30, 0.22), standMat);
+  post.position.set(0, -0.65, pz);
+  post.castShadow = true;
+  genGroup.add(post);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 12, 24), steelMat);
+  ring.position.set(0, 0.50, pz);
+  genGroup.add(ring);
+});
+
+// 旋转线圈与双滑环组件（绕 z 轴转动：rotation.z = -theta）
+const coilPivot = new THREE.Group();
+coilPivot.position.set(0, 0.50, 0);
+genGroup.add(coilPivot);
+
+const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 3.96, 16), steelMat);
+shaft.rotation.x = Math.PI / 2;
+shaft.position.set(0, 0, 0.55);
+coilPivot.add(shaft);
+
+// 绝缘套筒（支撑双滑环）
+const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72 });
+[1.55, 2.05].forEach(sz => {
+  const slv = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 20), sleeveMat);
+  slv.rotation.x = Math.PI / 2;
+  slv.position.set(0, 0, sz);
+  coilPivot.add(slv);
+});
+
+const copperMat = new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.55, roughness: 0.30 });
+const abMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x7c2d12, emissiveIntensity: 0.20, metalness: 0.45, roughness: 0.28 });
+const cdMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0c4a6e, emissiveIntensity: 0.20, metalness: 0.45, roughness: 0.28 });
+
+// AB 上边（y=+1.15）与 CD 下边（y=-1.15）
+const rodAB = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 1.90, 14), abMat);
+rodAB.rotation.x = Math.PI / 2;
+rodAB.position.set(0, 1.15, 0);
+const rodCD = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 1.90, 14), cdMat);
+rodCD.rotation.x = Math.PI / 2;
+rodCD.position.set(0, -1.15, 0);
+coilPivot.add(rodAB, rodCD);
+
+// 后边与前侧引出边
+const backBar = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 2.30, 12), copperMat);
+backBar.position.set(0, 0, -0.95);
+const frontTop = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.85, 12), abMat);
+frontTop.position.set(0, 0.725, 0.95);
+const frontBot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.85, 12), cdMat);
+frontBot.position.set(0, -0.725, 0.95);
+coilPivot.add(backBar, frontTop, frontBot);
+
+// 额外细绕线层暗示多匝 N = 500
+[-0.08, 0.08].forEach(ox => {
+  const thinMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.6, roughness: 0.35 });
+  const loop = new THREE.LineLoop(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(ox, 1.12, -0.92), new THREE.Vector3(ox, 1.12, 0.92),
+      new THREE.Vector3(ox, -1.12, 0.92), new THREE.Vector3(ox, -1.12, -0.92)
+    ]),
+    new THREE.LineBasicMaterial({ color: 0xf59e0b })
+  );
+  loop.userData.ref = thinMat;
+  coilPivot.add(loop);
+});
+
+// 半透明线圈面片（帮助看清中性面 vs 平行磁感线）
+const coilPlaneMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false });
+const coilPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.90, 2.30), coilPlaneMat);
+coilPlane.rotation.y = Math.PI / 2;
+coilPivot.add(coilPlane);
+
+// 双滑环（铜金）与引线
+const slip1 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.056, 14, 32), brassMat);
+slip1.position.set(0, 0, 1.55);
+const slip2 = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.056, 14, 32), brassMat);
+slip2.position.set(0, 0, 2.05);
+const lead1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.60, 10), abMat);
+lead1.rotation.x = Math.PI / 2;
+lead1.position.set(0, 0.31, 1.25);
+const lead2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.10, 10), cdMat);
+lead2.rotation.x = Math.PI / 2;
+lead2.position.set(0, -0.15, 1.50);
+const lead2Rad = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 10), cdMat);
+lead2Rad.position.set(0, -0.23, 2.05);
+const lead2In = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 10), cdMat);
+lead2In.position.set(0, -0.23, 0.95);
+coilPivot.add(slip1, slip2, lead1, lead2, lead2Rad, lead2In);
+
+// 线圈法向箭头 n̂（随线圈转动）与切割边电流箭头
+const normArrow = makeArrow3D(0xf59e0b, 0.038, 0.095, 0.24);
+coilPivot.add(normArrow.group);
+normArrow.set(new THREE.Vector3(0, 0, 0), 1.18, 0, 0, true);
+makeLabel('n̂', 'plabel p-gold', 'gen', coilPivot, 1.32, 0, 0);
+makeLabel('AB', 'plabel p-gold', 'gen', coilPivot, 0, 1.38, -0.25);
+makeLabel('CD', 'plabel p-blue', 'gen', coilPivot, 0, -1.38, -0.25);
+
+const genArrAB = makeArrow3D(0xe11d48, 0.042, 0.105, 0.25);
+const genArrCD = makeArrow3D(0xe11d48, 0.042, 0.105, 0.25);
+coilPivot.add(genArrAB.group, genArrCD.group);
+
+// 顶部实时世界磁通 Φ 矢量箭头
+const genPhiArrow = makeArrow3D(0x0284c7, 0.048, 0.12, 0.28);
+genGroup.add(genPhiArrow.group);
+const genPhiLbl = makeLabel('Φ', 'plabel p-blue', 'gen', genGroup, 0, 2.52, 0);
+
+// 固定石墨电刷 + 底座
+const brushMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.1 });
+[[-0.455, 1.55, -0.78], [0.455, 2.05, 0.78]].forEach(([bx, bz, px]) => {
+  const brush = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.14), brushMat);
+  brush.position.set(bx, 0.50, bz);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(px - bx) + 0.06, 0.07, 0.08), brassMat);
+  arm.position.set((bx + px) * 0.5, 0.50, bz);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.30, 0.14), standMat);
+  post.position.set(px, -0.65, bz);
+  genGroup.add(brush, arm, post);
+});
+makeLabel('滑环与电刷', 'plabel', 'gen', genGroup, 0, -0.18, 1.80);
+
+// 外电路演示灯泡（右前角，清晰无遮挡）
+const genWire1 = makeTubeWire([
+  new THREE.Vector3(-0.78, -1.55, 1.55),
+  new THREE.Vector3(-0.78, -1.72, 2.85),
+  new THREE.Vector3(2.15, -1.72, 2.85),
+  new THREE.Vector3(2.15, -1.66, 2.40)
+], 0.036, new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.45 }));
+const genWire2 = makeTubeWire([
+  new THREE.Vector3(0.78, -1.55, 2.05),
+  new THREE.Vector3(1.55, -1.66, 2.15),
+  new THREE.Vector3(2.00, -1.66, 2.15)
+], 0.036, new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 }));
+genGroup.add(genWire1.mesh, genWire2.mesh);
+const genBulb = buildGlowBulb(genGroup, 2.15, BOARD_Y, 2.15, 1.48);
+const genBulbLbl = makeLabel('外电路负载', 'plabel p-gold', 'gen', genGroup, 2.15, 0.45, 2.15);
+
+/* ---------- 5. 组 B：理想变压器（p2） ---------- */
+const txGroup = new THREE.Group();
+scene.add(txGroup);
+
+// 硅钢片绝缘垫脚（精确落在 BOARD_Y = -1.80）
+const coreMat = createCoreMetalMat();
+[-1.75, 1.75].forEach(fx => {
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 1.72), sleeveMat);
+  foot.position.set(fx, -1.68, 0);
+  foot.castShadow = true;
+  txGroup.add(foot);
+});
+// 闭合铁芯（4 段精确对接无重叠）
+const botYoke = new THREE.Mesh(new THREE.BoxGeometry(4.60, 0.65, 1.30), coreMat);
+botYoke.position.set(0, -1.235, 0);
+const topYoke = new THREE.Mesh(new THREE.BoxGeometry(4.60, 0.65, 1.30), coreMat);
+topYoke.position.set(0, 1.935, 0);
+const limbL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.52, 1.30), coreMat);
+limbL.position.set(-1.925, 0.35, 0);
+const limbR = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.52, 1.30), coreMat);
+limbR.position.set(1.925, 0.35, 0);
+[botYoke, topYoke, limbL, limbR].forEach(m => { m.castShadow = m.receiveShadow = true; txGroup.add(m); });
+
+const txCoreLbl = makeLabel('闭合硅钢铁芯（无漏磁 Φ）', 'plabel', 'tx', txGroup, 0, 2.65, 0);
+
+// 铁芯前表面交变磁通脉冲珠（20 颗）
+const txFluxGroup = new THREE.Group();
+txGroup.add(txFluxGroup);
+const txFluxBeads = [];
+const fluxPath = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-1.925, -1.235, 0.69),
+  new THREE.Vector3(1.925, -1.235, 0.69),
+  new THREE.Vector3(1.925, 1.935, 0.69),
+  new THREE.Vector3(-1.925, 1.935, 0.69)
+], true, 'catmullrom', 0.08);
+const beadGeo = new THREE.SphereGeometry(0.085, 12, 10);
+const fluxBeadMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+for (let i = 0; i < 20; i++) {
+  const b = new THREE.Mesh(beadGeo, fluxBeadMat);
+  txFluxGroup.add(b);
+  txFluxBeads.push(b);
+}
+
+// 原线圈 n1（左侧 5 匝橙铜线圈）
+const primCoilMat = new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.45, roughness: 0.30 });
+for (let i = 0; i < 5; i++) {
+  const loop = makeRectCoilLoop(0.52, 0.78, 0.14, 0.064, primCoilMat);
+  loop.position.set(-1.925, -0.60 + i * 0.48, 0);
+  txGroup.add(loop);
+}
+
+// 副线圈 n2（右侧最多 25 匝天蓝线圈，随 n2/n1 动态显示并均布）
+const secCoilMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.45, roughness: 0.30 });
+const secRings = [];
+for (let i = 0; i < 25; i++) {
+  const loop = makeRectCoilLoop(0.52, 0.78, 0.14, 0.048, secCoilMat);
+  loop.position.set(1.925, 0.35, 0);
+  txGroup.add(loop);
+  secRings.push(loop);
+}
+
+// 左侧交流电源箱 + 导线
+const srcBox = new THREE.Mesh(new THREE.BoxGeometry(1.30, 1.10, 1.10), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.25 }));
+srcBox.position.set(-4.55, -1.25, 0);
+srcBox.castShadow = true;
+txGroup.add(srcBox);
+const srcTrim = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.14, 1.14), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 }));
+srcTrim.position.set(-4.55, -0.68, 0);
+txGroup.add(srcTrim);
+makeLabel('AC 源 U₁ = 220V', 'plabel p-gold', 'tx', txGroup, -4.55, -0.15, 0);
+
+const txPrimLeadT = makeTubeWire([
+  new THREE.Vector3(-3.95, -0.95, 0.28),
+  new THREE.Vector3(-3.15, 0.35, 0.55),
+  new THREE.Vector3(-2.45, 1.32, 0.25)
+], 0.044, primCoilMat);
+const txPrimLeadB = makeTubeWire([
+  new THREE.Vector3(-3.95, -1.45, 0.28),
+  new THREE.Vector3(-3.20, -1.10, 0.55),
+  new THREE.Vector3(-2.45, -0.60, 0.25)
+], 0.044, primCoilMat);
+txGroup.add(txPrimLeadT.mesh, txPrimLeadB.mesh);
+
+// 右侧可变负载电阻 R 箱 + 滑片 + 灯泡
+const loadBox = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.85, 1.05), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 }));
+loadBox.position.set(4.55, -1.375, 0);
+loadBox.castShadow = true;
+txGroup.add(loadBox);
+const wiperRail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.25, 10), steelMat);
+wiperRail.rotation.z = Math.PI / 2;
+wiperRail.position.set(4.55, -0.90, 0.42);
+txGroup.add(wiperRail);
+const wiperKnob = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.22), new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.35 }));
+wiperKnob.position.set(4.55, -0.90, 0.42);
+txGroup.add(wiperKnob);
+
+const txBulb = buildGlowBulb(txGroup, 4.55, -0.95, 0, 1.55);
+
+const txSecLeadT = makeTubeWire([
+  new THREE.Vector3(2.45, 1.35, 0.25),
+  new THREE.Vector3(3.25, 0.35, 0.55),
+  new THREE.Vector3(3.92, -0.98, 0.25)
+], 0.044, secCoilMat);
+const txSecLeadB = makeTubeWire([
+  new THREE.Vector3(2.45, -0.65, 0.25),
+  new THREE.Vector3(3.20, -1.20, 0.55),
+  new THREE.Vector3(3.92, -1.50, 0.25)
+], 0.044, secCoilMat);
+txGroup.add(txSecLeadT.mesh, txSecLeadB.mesh);
+
+// 原副边电流珠（速度与大小直观对比 I1 vs I2）
+const txI1Beads = [], txI2Beads = [];
+const i1Mat = new THREE.MeshBasicMaterial({ color: 0xfb923c });
+const i2Mat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+for (let i = 0; i < 6; i++) {
+  const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), i1Mat);
+  const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), i2Mat);
+  txGroup.add(b1, b2);
+  txI1Beads.push(b1);
+  txI2Beads.push(b2);
+}
+
+const txLblPrim = makeLabel('原线圈 n₁=200', 'plabel p-gold', 'tx', txGroup, -2.0, 2.38, 0.65);
+const txLblSec  = makeLabel('副线圈 n₂=100', 'plabel p-blue', 'tx', txGroup,  2.0, 2.38, 0.65);
+const txLblLoad = makeLabel('负载 R=10Ω', 'plabel p-aux', 'tx', txGroup, 4.55, 1.32, 0);
+
+/* ---------- 6. 组 C：远距离高压输电（p3 & p4） ---------- */
+const gridGroup = new THREE.Group();
+scene.add(gridGroup);
+
+// 1) 发电站 (-6.2)
+const plantBase = new THREE.Mesh(new THREE.BoxGeometry(1.50, 1.30, 1.50), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.22 }));
+plantBase.position.set(-6.2, -1.15, 0);
+plantBase.castShadow = true;
+const plantRoof = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.16, 1.62), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 }));
+plantRoof.position.set(-6.2, -0.42, 0);
+const plantStack = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.85, 14), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 }));
+plantStack.position.set(-6.55, 0.08, -0.35);
+gridGroup.add(plantBase, plantRoof, plantStack);
+makeLabel('发电站<br>P发=100kW · U₀=1kV', 'plabel p-gold', 'grid', gridGroup, -6.2, 0.85, 0);
+
+// 2) 升压 & 降压双迷你变压器 (-4.1 与 +4.1)
+function buildMiniTx(cx, isStepUp) {
+  const g = new THREE.Group();
+  g.position.set(cx, 0, 0);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.18, 1.24), sleeveMat);
+  foot.position.set(0, -1.71, 0);
+  const mCore = createCoreMetalMat();
+  const by = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.28, 0.82), mCore); by.position.set(0, -1.48, 0);
+  const ty = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.28, 0.82), mCore); ty.position.set(0, 0.56, 0);
+  const ll = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.76, 0.82), mCore); ll.position.set(-0.39, -0.46, 0);
+  const rl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.76, 0.82), mCore); rl.position.set(0.39, -0.46, 0);
+  g.add(foot, by, ty, ll, rl);
+  [by, ty, ll, rl].forEach(m => m.castShadow = true);
+
+  // 高压瓷瓶端子
+  const termX = isStepUp ? 0.34 : -0.34;
+  [-0.42, 0.42].forEach(tz => {
+    const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.30, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 }));
+    ins.position.set(termX, 0.85, tz);
+    g.add(ins);
+  });
+
+  // 线圈：橙低压 + 蓝高压
+  const lvX = isStepUp ? -0.39 : 0.39;
+  const hvX = isStepUp ? 0.39 : -0.39;
+  for (let i = 0; i < 3; i++) {
+    const lp = makeRectCoilLoop(0.22, 0.48, 0.06, 0.042, primCoilMat);
+    lp.position.set(lvX, -1.02 + i * 0.52, 0);
+    g.add(lp);
+  }
+  const hvLoops = [];
+  for (let i = 0; i < 12; i++) {
+    const lp = makeRectCoilLoop(0.22, 0.48, 0.06, 0.032, secCoilMat);
+    lp.position.set(hvX, -0.46, 0);
+    g.add(lp);
+    hvLoops.push(lp);
+  }
+  gridGroup.add(g);
+  return { hvLoops };
+}
+const miniStepUp = buildMiniTx(-4.1, true);
+const miniStepDn = buildMiniTx(4.1, false);
+const gridLblUp = makeLabel('升压变压器 1:10', 'plabel p-blue', 'grid', gridGroup, -4.1, 1.38, 0);
+const gridLblDn = makeLabel('降压变压器', 'plabel p-blue', 'grid', gridGroup, 4.1, 1.38, 0);
+
+// 连接母线
+const busMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.5, roughness: 0.35 });
+const busL = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.82, 10), busMat);
+busL.rotation.z = Math.PI / 2; busL.position.set(-5.05, -1.05, 0);
+const busR = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.82, 10), busMat);
+busR.rotation.z = Math.PI / 2; busR.position.set(5.05, -1.15, 0);
+gridGroup.add(busL, busR);
+
+// 3) 两座晶格输电铁塔 (-1.8 和 +1.8)
+const towerMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.32 });
+const towerAccentMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.35, roughness: 0.35 });
+function makeStrut(p1, p2, r, mat) {
+  const v1 = new THREE.Vector3(...p1), v2 = new THREE.Vector3(...p2);
+  const diff = v2.clone().sub(v1);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, diff.length(), 8), mat);
+  m.position.copy(v1).addScaledVector(diff, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.normalize());
+  return m;
+}
+[-1.8, 1.8].forEach(tx => {
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 1.15), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 }));
+  pad.position.set(tx, -1.72, 0);
+  gridGroup.add(pad);
+
+  const bot = [[tx - 0.34, -1.64, -0.42], [tx + 0.34, -1.64, -0.42], [tx + 0.34, -1.64, 0.42], [tx - 0.34, -1.64, 0.42]];
+  const top = [[tx - 0.12, 2.24, -0.16], [tx + 0.12, 2.24, -0.16], [tx + 0.12, 2.24, 0.16], [tx - 0.12, 2.24, 0.16]];
+  for (let i = 0; i < 4; i++) {
+    gridGroup.add(makeStrut(bot[i], top[i], 0.036, towerMat));
+  }
+  // 三道横撑
+  [0.24, 0.52, 0.80].forEach(f => {
+    const ring = bot.map((b, i) => [b[0] + (top[i][0] - b[0]) * f, b[1] + (top[i][1] - b[1]) * f, b[2] + (top[i][2] - b[2]) * f]);
+    for (let i = 0; i < 4; i++) gridGroup.add(makeStrut(ring[i], ring[(i + 1) % 4], 0.022, towerMat));
+  });
+  // 塔尖避雷针与发光指示灯
+  gridGroup.add(makeStrut([tx, 2.24, 0], [tx, 2.75, 0], 0.024, towerMat));
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), towerAccentMat);
+  beacon.position.set(tx, 2.78, 0);
+  gridGroup.add(beacon);
+
+  // 横担 + 悬垂绝缘子串
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 1.76), towerMat);
+  arm.position.set(tx, 2.18, 0);
+  gridGroup.add(arm);
+  [-0.72, 0.72].forEach(tz => {
+    const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.26, 10), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35 }));
+    ins.position.set(tx, 2.04, tz);
+    gridGroup.add(ins);
+  });
+});
+
+// 4) 两条高架输电导线 + 热损发光光晕管 + 电流脉冲珠 + 热雾粒子
+const gridWireMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.55, roughness: 0.32, metalness: 0.35 });
+const gridHaloMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending });
+const gridCurves = [];
+[-1, 1].forEach(side => {
+  const pts = [
+    new THREE.Vector3(-3.76, 0.98, side * 0.42),
+    new THREE.Vector3(-2.78, 1.44, side * 0.60),
+    new THREE.Vector3(-1.80, 1.92, side * 0.72),
+    new THREE.Vector3(0, 1.56, side * 0.72),
+    new THREE.Vector3(1.80, 1.92, side * 0.72),
+    new THREE.Vector3(2.78, 1.44, side * 0.60),
+    new THREE.Vector3(3.76, 0.98, side * 0.42)
+  ];
+  const curve = new THREE.CatmullRomCurve3(pts);
+  gridCurves.push(curve);
+  const coreTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 52, 0.048, 10, false), gridWireMat);
+  const haloTube = new THREE.Mesh(new THREE.TubeGeometry(curve, 52, 0.145, 10, false), gridHaloMat);
+  gridGroup.add(coreTube, haloTube);
+});
+
+const gridPulseBeads = [];
+const gridPulseMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+for (let c = 0; c < 2; c++) {
+  for (let i = 0; i < 8; i++) {
+    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), gridPulseMat);
+    gridGroup.add(sp);
+    gridPulseBeads.push({ mesh: sp, c, idx: i });
+  }
+}
+
+// 发热红雾粒子（低压高线损时升腾）
+const heatWisps = [];
+const heatWispMat = new THREE.MeshBasicMaterial({ color: 0xff4500, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
+for (let i = 0; i < 12; i++) {
+  const wm = new THREE.Mesh(new THREE.SphereGeometry(0.18 + (i % 3) * 0.06, 12, 10), heatWispMat);
+  wm.userData.bx = -1.5 + (i / 11) * 3.0;
+  wm.userData.bz = (i % 2 === 0 ? -0.72 : 0.72);
+  wm.userData.ph = i * 0.55;
+  gridGroup.add(wm);
+  heatWisps.push(wm);
+}
+
+const gridLblLine = makeLabel('I线 = 10 A · P损 = 1.0 kW (η=99%)', 'plabel p-green', 'grid', gridGroup, 0, 2.55, 0);
+
+// 5) 用户端底座 + 发光灯泡
+const userBase = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.80, 1.35), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 }));
+userBase.position.set(6.15, -1.40, 0);
+userBase.castShadow = true;
+const userRoof = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.12, 1.42), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 }));
+userRoof.position.set(6.15, -0.94, 0);
+gridGroup.add(userBase, userRoof);
+const gridBulb = buildGlowBulb(gridGroup, 6.15, -0.88, 0, 1.82);
+const gridLblUser = makeLabel('用户端<br>P用 = 99 kW', 'plabel p-green', 'grid', gridGroup, 6.15, 1.55, 0);
+
+/* ---------- 7. 色彩插值与动态刷新 ---------- */
+const cGreen = new THREE.Color(0x10b981);
+const cAmber = new THREE.Color(0xf59e0b);
+const cRed   = new THREE.Color(0xff2424);
+function lossColor(frac) {
+  const f = clamp(frac, 0, 1);
+  if (f < 0.12) return cGreen.clone().lerp(cAmber, f / 0.12);
+  return cAmber.clone().lerp(cRed, clamp((f - 0.12) / 0.48, 0, 1));
+}
+
+function syncModeVisibility() {
+  genGroup.visible = (state.mode === 'gen');
+  txGroup.visible = (state.mode === 'tx');
+  gridGroup.visible = (state.mode === 'grid');
+  genFieldGroup.visible = (state.mode === 'gen' && state.showField);
+  txFluxGroup.visible = (state.mode === 'tx' && state.showField);
+  genPhiArrow.group.visible = (state.mode === 'gen' && state.showField);
+  genPhiLbl.obj.visible = (state.mode === 'gen' && state.showField && state.showLabels);
+
+  Object.entries(labelBuckets).forEach(([k, arr]) => {
+    const show = (k === state.mode) && state.showLabels;
+    arr.forEach(obj => { obj.visible = show; });
+  });
+  if (state.mode === 'gen' && !state.showField) genPhiLbl.obj.visible = false;
+
+  // 底部按钮按模式微调提示文案
+  $('b-snap').style.display = state.mode === 'gen' ? '' : 'none';
+  $('b-cmp').style.display = state.mode === 'grid' ? '' : 'none';
+  $('p-mode-tag').textContent = state.mode === 'gen'
+    ? '⚡ 当前：交流发电机'
+    : state.mode === 'tx'
+      ? '🧲 当前：理想变压器'
+      : '🗼 当前：远距离输电';
+}
+
+function setView(vName) {
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === vName));
+  controls.enableDamping = false;
+  if (state.mode === 'gen') {
+    if (vName === 'persp') camera.position.set(2.4, 2.7, 7.8);
+    else if (vName === 'front') camera.position.set(0, 0.7, 8.6);
+    else camera.position.set(0, 8.8, 0.8);
+    controls.target.set(0, 0.35, 0.25);
+  } else if (state.mode === 'tx') {
+    if (vName === 'persp') camera.position.set(1.2, 2.4, 9.8);
+    else if (vName === 'front') camera.position.set(0, 0.5, 10.6);
+    else camera.position.set(0, 10.2, 0.8);
+    controls.target.set(0, 0.25, 0);
+  } else {
+    if (vName === 'persp') camera.position.set(0.4, 2.9, 13.0);
+    else if (vName === 'front') camera.position.set(0, 0.4, 14.0);
+    else camera.position.set(0, 12.6, 1.2);
+    controls.target.set(0, 0.15, 0);
+  }
+  controls.update();
+  controls.enableDamping = true;
+}
+
+function updateUIAnd3D() {
+  if (state.mode === 'gen') {
+    const g = calcGen();
+    coilPivot.rotation.z = -state.theta;
+
+    const sinT = Math.sin(state.theta);
+    const cosT = Math.cos(state.theta);
+    const nearNeutral = Math.abs(sinT) < 0.18;
+    const nearPerp = Math.abs(cosT) < 0.18;
+
+    // 中性面 & 平行磁感面高亮
+    neutralMat.color.setHex(nearNeutral ? 0x16a34a : 0x9333ea);
+    neutralMat.opacity = nearNeutral ? 0.24 : 0.07;
+    neutralBorderMat.color.setHex(nearNeutral ? 0x16a34a : 0x9333ea);
+    neutralLbl.el.className = nearNeutral ? 'plabel p-green' : 'plabel p-aux';
+    neutralLbl.el.textContent = nearNeutral ? '✓ 此刻在中性面：Φ最大、e=0 换向!' : '中性面 (Φ最大, e=0)';
+
+    coilPlaneMat.color.setHex(nearPerp ? 0xe11d48 : (nearNeutral ? 0x22c55e : 0xfbbf24));
+    coilPlaneMat.opacity = nearPerp ? 0.26 : 0.13;
+
+    // 切割边电流箭头（sinθ≈0 时自动隐藏零矢量！）
+    const curLen = Math.abs(sinT) < 0.07 ? 0 : Math.sign(sinT) * (0.35 + 0.65 * Math.abs(sinT));
+    if (curLen === 0) {
+      genArrAB.set(new THREE.Vector3(), 0, 0, 0, false);
+      genArrCD.set(new THREE.Vector3(), 0, 0, 0, false);
+    } else {
+      genArrAB.set(new THREE.Vector3(0, 1.28, -curLen * 0.45), 0, 0, curLen, true);
+      genArrCD.set(new THREE.Vector3(0, -1.28, curLen * 0.45), 0, 0, -curLen, true);
+    }
+
+    // 实时磁通 Φ 矢量（cosθ≈0 时隐藏）
+    const phiLen = Math.abs(cosT) < 0.07 ? 0 : Math.sign(cosT) * (0.38 + 0.95 * Math.abs(cosT));
+    if (phiLen === 0 || !state.showField) {
+      genPhiArrow.set(new THREE.Vector3(), 0, 0, 0, false);
+      genPhiLbl.obj.visible = false;
+    } else {
+      genPhiArrow.set(new THREE.Vector3(0, 2.25, 0), phiLen, 0, 0, true);
+      genPhiLbl.obj.visible = state.showLabels;
+      genPhiLbl.el.textContent = `Φ = ${fmt(g.phi, 3)} Wb`;
+    }
+
+    genBulb.setBrightness(sinT * sinT * (state.w / 4.5));
+    genBulbLbl.el.innerHTML = `外电路负载<br>e = ${fmt(g.e)} V`;
+
+    // HUD & 便利贴
+    $('r-mode').textContent = '交流发电机（中性面与正弦波）';
+    $('r-line1').innerHTML = `θ = <b>${fmt(g.deg)}°</b> ｜ Φ = <b>${fmt(g.phi, 3)} Wb</b> ｜ e(t) = <b>${fmt(g.e)} V</b>`;
+    $('r-line2').innerHTML = `E<sub>m</sub> = <b>${fmt(g.Em)} V</b> ｜ E = <b>${fmt(g.Erms)} V</b> ｜ Ē = <b>${fmt(g.Eavg)} V</b>`;
+    $('r-sub').textContent = `N=${GEN_N} 匝 · B=${GEN_B} T · S=${GEN_S} m²（NBS = ${GEN_NBS} Wb）`;
+
+    $('n-lbl1').textContent = '转角 θ'; $('n-val1').textContent = `${fmt(g.deg)}°`;
+    $('n-lbl2').textContent = '瞬时磁通 Φ'; $('n-val2').textContent = `${fmt(g.phi, 3)} Wb`;
+    $('n-lbl3').textContent = '瞬时电动势 e'; $('n-val3').textContent = `${fmt(g.e)} V`;
+    $('n-lbl4').textContent = '有效值 E'; $('n-val4').textContent = `${fmt(g.Erms)} V`;
+    $('n-status').textContent = nearNeutral
+      ? '🧭 中性面附近：Φ 最大，e ≈ 0 即将/正在换向！'
+      : nearPerp
+        ? '🔥 垂直中性面：Φ ≈ 0，|e| 达峰值 Eₘ 最大！'
+        : (sinT > 0 ? '↻ 正半周期：AB 边感应电流向 +z 流出' : '↻ 负半周期：AB 边电流反向为 −z');
+
+    $('n2-title').textContent = '📐 发电机四值速查';
+    $('n2-k1').innerHTML = '峰值 E<sub>m</sub>'; $('n2-v1').textContent = `${fmt(g.Em)} V`;
+    $('n2-k2').textContent = '有效值 E'; $('n2-v2').textContent = `${fmt(g.Erms)} V`;
+    $('n2-k3').textContent = '平均值 Ē'; $('n2-v3').textContent = `${fmt(g.Eavg)} V`;
+    $('n2-k4').textContent = '周期 T'; $('n2-v4').textContent = `${fmt(g.T, 2)} s`;
+
+    $('live-sub').innerHTML = `👉 当前代入：ω = <b>${fmt(state.w)}</b> rad/s ⇒ E<sub>m</sub> = 50×${fmt(state.w)} = <b>${fmt(g.Em)} V</b>，E = E<sub>m</sub>/√2 = <b>${fmt(g.Erms)} V</b>，Ē = 2E<sub>m</sub>/π = <b>${fmt(g.Eavg)} V</b>。`;
+  } else if (state.mode === 'tx') {
+    const t = calcTx();
+    const visN2 = clamp(Math.round(5 * state.ratio), 3, 25);
+    secRings.forEach((loop, i) => {
+      if (i < visN2) {
+        loop.visible = true;
+        const frac = visN2 === 1 ? 0.5 : i / (visN2 - 1);
+        loop.position.y = -0.72 + frac * 2.12;
+      } else loop.visible = false;
+    });
+
+    // 滑动变阻器滑片
+    const rFrac = (state.R - 2) / 18;
+    wiperKnob.position.x = 3.98 + rFrac * 1.14;
+    txBulb.setBrightness(clamp(t.P2 / 25000, 0.08, 1));
+
+    // 交变磁通脉冲
+    const fluxShift = 0.06 * Math.sin(state.acPhase);
+    txFluxBeads.forEach((b, i) => {
+      const u = ((i / txFluxBeads.length) + fluxShift + 1) % 1;
+      b.position.copy(fluxPath.getPointAt(u));
+    });
+    fluxBeadMat.color.setHex(Math.sin(state.acPhase) >= 0 ? 0x38bdf8 : 0xa855f7);
+
+    // 原副电流珠动画（振幅∝I）
+    const s1 = clamp(0.6 + t.I1 / 60, 0.65, 1.55);
+    const s2 = clamp(0.6 + t.I2 / 60, 0.65, 1.55);
+    const shift1 = (0.28 * Math.sin(state.acPhase) * clamp(t.I1 / 30, 0.4, 1.8));
+    const shift2 = (0.28 * Math.sin(state.acPhase + Math.PI) * clamp(t.I2 / 30, 0.4, 1.8));
+    txI1Beads.forEach((b, i) => {
+      const curve = i < 3 ? txPrimLeadT.curve : txPrimLeadB.curve;
+      const u = clamp(((i % 3) + 0.5) / 3 + shift1, 0.05, 0.95);
+      b.position.copy(curve.getPointAt(u));
+      b.scale.setScalar(s1);
+    });
+    txI2Beads.forEach((b, i) => {
+      const curve = i < 3 ? txSecLeadT.curve : txSecLeadB.curve;
+      const u = clamp(((i % 3) + 0.5) / 3 + shift2, 0.05, 0.95);
+      b.position.copy(curve.getPointAt(u));
+      b.scale.setScalar(s2);
+    });
+
+    txLblPrim.el.innerHTML = `原边 n₁=${t.n1}<br>U₁=${t.U1}V · I₁=${fmt(t.I1, 2)}A`;
+    txLblSec.el.innerHTML = `副边 n₂=${t.n2}<br>U₂=${fmt(t.U2, 0)}V · I₂=${fmt(t.I2, 2)}A`;
+    txLblLoad.el.innerHTML = `负载 R=${fmt(state.R)}Ω<br>P₂=${fmt(t.P2 / 1000, 2)}kW`;
+
+    $('r-mode').textContent = `理想变压器（n₁:n₂ = 1:${fmt(state.ratio, 1)}）`;
+    $('r-line1').innerHTML = `U₁ = <b>${t.U1} V</b> → U₂ = <b>${fmt(t.U2, 0)} V</b> ｜ R = <b>${fmt(state.R)} Ω</b>`;
+    $('r-line2').innerHTML = `I₂ = <b>${fmt(t.I2, 2)} A</b> → I₁ = <b>${fmt(t.I1, 2)} A</b> ｜ P₁ = P₂ = <b>${fmt(t.P2 / 1000, 2)} kW</b>`;
+    $('r-sub').textContent = state.ratio > 1.01 ? '升压变压器：U₂ > U₁，I₁ > I₂' : state.ratio < 0.99 ? '降压变压器：U₂ < U₁，I₁ < I₂' : '等匝隔离：U₂ = U₁，I₁ = I₂';
+
+    $('n-lbl1').textContent = '匝数比 n₂/n₁'; $('n-val1').textContent = `${fmt(state.ratio, 1)}`;
+    $('n-lbl2').textContent = '副压 U₂'; $('n-val2').textContent = `${fmt(t.U2, 0)} V`;
+    $('n-lbl3').textContent = '电流 I₁ / I₂'; $('n-val3').textContent = `${fmt(t.I1, 1)} / ${fmt(t.I2, 1)} A`;
+    $('n-lbl4').textContent = '功率 P₁=P₂'; $('n-val4').textContent = `${fmt(t.P2 / 1000, 2)} kW`;
+    $('n-status').textContent = '🔄 因果链：U₁定U₂ → R定I₂ → I₂定I₁，P₂定P₁';
+
+    $('n2-title').textContent = '⚖️ 原副对比核验';
+    $('n2-k1').innerHTML = 'U₂ / U₁'; $('n2-v1').textContent = fmt(t.U2 / t.U1, 2);
+    $('n2-k2').innerHTML = 'I₁ / I₂'; $('n2-v2').textContent = fmt(t.I1 / t.I2, 2);
+    $('n2-k3').innerHTML = 'n₁ : n₂'; $('n2-v3').textContent = `${t.n1}:${t.n2}`;
+    $('n2-k4').innerHTML = '效率 P₂/P₁'; $('n2-v4').textContent = '100.0%';
+
+    $('live-sub').innerHTML = `👉 当前代入：U₁ = 220 V，n₂/n₁ = <b>${fmt(state.ratio, 1)}</b>，R = <b>${fmt(state.R)} Ω</b> ⇒ U₂ = <b>${fmt(t.U2, 0)} V</b>，I₂ = <b>${fmt(t.I2, 2)} A</b>，I₁ = <b>${fmt(t.I1, 2)} A</b>。`;
+  } else {
+    const gr = calcGrid();
+    // 迷你变压器高压匝数随 k 动态缩放
+    const visHV = clamp(Math.round(2 + state.k), 3, 12);
+    [miniStepUp.hvLoops, miniStepDn.hvLoops].forEach(arr => {
+      arr.forEach((lp, i) => {
+        if (i < visHV) {
+          lp.visible = true;
+          const f = visHV === 1 ? 0.5 : i / (visHV - 1);
+          lp.position.y = -1.16 + f * 1.40;
+        } else lp.visible = false;
+      });
+    });
+
+    // 导线颜色：低压发红发热 → 高压清爽碧绿！
+    const col = lossColor(gr.lossFrac);
+    gridWireMat.color.copy(col);
+    gridWireMat.emissive.copy(col);
+    gridWireMat.emissiveIntensity = 0.35 + 1.05 * gr.lossFrac;
+    gridHaloMat.color.copy(col);
+    gridHaloMat.opacity = 0.14 + 0.44 * gr.lossFrac;
+    towerAccentMat.color.copy(col);
+    towerAccentMat.emissive.copy(col);
+
+    // 热雾粒子只在损耗较高时升腾
+    const wispVis = gr.lossFrac > 0.10;
+    heatWispMat.opacity = wispVis ? clamp((gr.lossFrac - 0.10) * 0.48, 0, 0.42) : 0;
+    heatWispMat.color.copy(gr.lossFrac > 0.45 ? cRed : cAmber);
+    heatWisps.forEach((wm, i) => {
+      wm.visible = wispVis;
+      if (wispVis) {
+        const rise = ((state.acPhase * 0.45 + wm.userData.ph) % 1.4);
+        wm.position.set(wm.userData.bx, 1.62 + rise * 0.9, wm.userData.bz);
+        wm.scale.setScalar(0.75 + rise * 0.65);
+      }
+    });
+
+    // 交流电流珠：电流越大越亮、越密、抖动越猛！
+    const iAmp = clamp(gr.Iline / 100, 0.12, 1.0);
+    gridPulseMat.color.copy(gr.lossFrac > 0.35 ? new THREE.Color(0xfff1a8) : new THREE.Color(0xd1fae5));
+    gridPulseBeads.forEach(p => {
+      const uBase = p.idx / 8;
+      const u = clamp((uBase + 0.09 * Math.sin(state.acPhase) * (0.6 + iAmp * 1.4) + 1) % 1, 0, 1);
+      p.mesh.position.copy(gridCurves[p.c].getPointAt(u));
+      p.mesh.scale.setScalar(0.68 + 0.72 * iAmp);
+    });
+
+    // 用户灯泡亮度严格按 η = P用 / P发 实时反馈！
+    gridBulb.setBrightness(gr.eta);
+
+    gridLblUp.el.innerHTML = `升压 1:${state.k}<br>U送=${gr.Usend}kV`;
+    gridLblDn.el.innerHTML = gr.burnedAll
+      ? '降压 (无电到达)'
+      : `降压 ${fmt(gr.n3n4, 0)}:1<br>U到=${fmt(gr.Uarr, 2)}kV`;
+    gridLblLine.el.className = gr.lossFrac < 0.08 ? 'plabel p-green' : gr.lossFrac < 0.35 ? 'plabel p-gold' : 'plabel p-red';
+    gridLblLine.el.textContent = gr.burnedAll
+      ? `🔥 I线=${fmt(gr.Iline, 0)}A · P损=100kW (全烧在线上!)`
+      : `I线=${fmt(gr.Iline, 1)}A · ΔU=${fmt(gr.dU, 2)}kV · P损=${fmt(gr.Ploss, 1)}kW (η=${fmt(gr.eta * 100, 1)}%)`;
+    gridLblUser.el.className = gr.eta > 0.75 ? 'plabel p-green' : gr.eta > 0.15 ? 'plabel p-gold' : 'plabel p-red';
+    gridLblUser.el.innerHTML = `用户端<br>P用 = ${fmt(gr.Puser, 1)} kW`;
+
+    $('r-mode').textContent = state.k >= 8 ? '高压远距离输电（双变压器）' : '低压远距离输电（高线损对比）';
+    $('r-line1').innerHTML = `U送 = <b>${gr.Usend} kV</b> ｜ I线 = <b>${fmt(gr.Iline, 1)} A</b> ｜ ΔU = <b>${fmt(gr.dU, 2)} kV</b>`;
+    $('r-line2').innerHTML = `P损 = <b>${fmt(gr.Ploss, 1)} kW</b>${gr.burnedAll ? ' (全烧!)' : ''} ｜ P用 = <b>${fmt(gr.Puser, 1)} kW</b> ｜ η = <b>${fmt(gr.eta * 100, 1)}%</b>`;
+    $('r-sub').textContent = `P发 = ${GRID_P} kW · r线 = ${state.rLine} Ω · 相对 1kV 理论线损比 = 1/${state.k * state.k}`;
+
+    $('n-lbl1').textContent = '输电电压 U送'; $('n-val1').textContent = `${gr.Usend} kV`;
+    $('n-lbl2').textContent = '输电电流 I线'; $('n-val2').textContent = `${fmt(gr.Iline, 1)} A`;
+    $('n-lbl3').textContent = '线损 P损'; $('n-val3').textContent = gr.burnedAll ? '100 kW (满)' : `${fmt(gr.Ploss, 1)} kW`;
+    $('n-lbl4').textContent = '输电效率 η'; $('n-val4').textContent = `${fmt(gr.eta * 100, 1)}%`;
+    $('n-status').textContent = gr.burnedAll
+      ? `🔥 理论 I²r=${fmt(gr.PlossRaw, 0)}kW ≥ P发，全烧在线上！灯泡熄灭！`
+      : gr.eta >= 0.96
+        ? `✅ 高压碧绿！升压 ${state.k} 倍使线损骤降为 1/${state.k * state.k}`
+        : `⚠️ 线损偏高 (${fmt(gr.lossFrac * 100, 1)}%)，快调高升压倍数 k！`;
+
+    $('n2-title').textContent = '🗼 1kV vs 当前';
+    const ref1k = Math.min(GRID_P, (GRID_P * GRID_P * state.rLine) / 1000);
+    $('n2-k1').innerHTML = '1kV 理论 I²r'; $('n2-v1').textContent = `${fmt((GRID_P * GRID_P * state.rLine) / 1000, 0)} kW`;
+    $('n2-k2').innerHTML = '当前 P损'; $('n2-v2').textContent = `${fmt(gr.Ploss, 1)} kW`;
+    $('n2-k3').innerHTML = '降损倍数'; $('n2-v3').textContent = `1 / ${state.k * state.k}`;
+    $('n2-k4').innerHTML = '降压比 n₃:n₄'; $('n2-v4').textContent = gr.burnedAll ? '无电' : `${fmt(gr.n3n4, 1)}:1`;
+
+    $('live-sub').innerHTML = `👉 当前代入：U送 = <b>${gr.Usend} kV</b>，r线 = <b>${state.rLine} Ω</b> ⇒ I线 = <b>${fmt(gr.Iline, 1)} A</b>，P损 = ${fmt(gr.Iline, 1)}²×${state.rLine} W = <b>${fmt(gr.PlossRaw, 1)} kW</b>${gr.burnedAll ? '（超出 P发，全耗）' : ''}，η = <b>${fmt(gr.eta * 100, 1)}%</b>（相对 1kV 降为 1/${state.k * state.k}）。`;
+    void ref1k;
+  }
+
+  drawLiveSvg();
+}
+
+/* ---------- 8. rough.js 手绘教学图与实时便利贴 SVG ---------- */
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 7) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 0.85, bowing: 0.6, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.6;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    rect(x, y, w, h, o = {}) {
+      if (rc) return add(rc.rectangle(x, y, w, h, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.5 }));
+      return plain('rect', { x, y, width: w, height: h, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.5, rx: 3 });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.5 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.5 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 7, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.55 * Math.cos(a), y2 - h * 0.55 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)];
+      const p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.3 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1} ${p2}`, fill: c });
+    },
+    path(d, o = {}) {
+      return plain('path', { d, fill: 'none', stroke: o.c || '#0284c7', 'stroke-width': o.w || 1.9, ...(o.dash ? { 'stroke-dasharray': '4 3' } : {}) });
+    },
+    text(x, y, s, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 12, 'font-family': 'LXGW WenKai,Kaiti SC,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.textContent = s; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawStaticFigs() {
+  // 图1：Φ-t 与 e-t 90°相位差
+  const p1 = pen($('fig-1'), 11); p1.clear();
+  p1.arrow(28, 86, 418, 86, { c: '#475569', w: 1.4, h: 6 });
+  p1.arrow(38, 148, 38, 16, { c: '#475569', w: 1.4, h: 6 });
+  p1.text(416, 102, 'ωt', { a: 'end', s: 11.5 });
+  let dPhi = '', dE = '';
+  for (let i = 0; i <= 80; i++) {
+    const a = (i / 80) * Math.PI * 2;
+    const x = 38 + (i / 80) * 356;
+    const yp = 86 - 50 * Math.cos(a);
+    const ye = 86 - 54 * Math.sin(a);
+    dPhi += (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${yp.toFixed(1)} `;
+    dE += (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${ye.toFixed(1)} `;
+  }
+  p1.path(dPhi, { c: '#0284c7', w: 2.2 });
+  p1.path(dE, { c: '#e11d48', w: 2.2 });
+  [0, 1, 2, 3, 4].forEach(k => {
+    const x = 38 + (k / 4) * 356;
+    if (k > 0) p1.line(x, 28, x, 140, { c: '#94a3b8', w: 1, dash: true });
+    const lbl = ['0', 'π/2', 'π', '3π/2', '2π'][k];
+    p1.text(x, 155, lbl, { a: 'middle', s: 11, c: '#334155' });
+  });
+  p1.circle(38, 36, 4, { c: '#0284c7', fill: '#0284c7' });
+  p1.circle(127, 32, 4, { c: '#e11d48', fill: '#e11d48' });
+  p1.text(46, 26, 'Φ(t)=BS cosωt', { c: '#0284c7', b: true, s: 11.5 });
+  p1.text(142, 26, 'e(t)=Em sinωt', { c: '#e11d48', b: true, s: 11.5 });
+  p1.text(216, 141, '中性面(Φ峰, e=0)', { a: 'middle', c: '#15803d', s: 10.5, b: true });
+
+  // 图2：理想变压器铁芯与因果箭头
+  const p2 = pen($('fig-2'), 17); p2.clear();
+  p2.rect(140, 26, 160, 96, { c: '#475569', fill: '#e2e8f0', w: 2 });
+  p2.rect(168, 48, 104, 52, { c: '#475569', fill: '#fffdf6', w: 1.6 });
+  for (let i = 0; i < 4; i++) p2.line(130, 56 + i * 12, 174, 56 + i * 12, { c: '#ea580c', w: 3 });
+  for (let i = 0; i < 6; i++) p2.line(266, 52 + i * 9, 310, 52 + i * 9, { c: '#0284c7', w: 2.6 });
+  p2.arrow(195, 38, 245, 38, { c: '#0284c7', w: 1.8, h: 6 });
+  p2.text(220, 20, '公共交变磁通 Φ', { a: 'middle', c: '#0284c7', b: true, s: 11.5 });
+  p2.text(80, 58, 'AC U₁', { a: 'middle', c: '#c2410c', b: true, s: 12.5 });
+  p2.text(80, 80, 'I₁, P₁', { a: 'middle', c: '#c2410c', s: 11.5 });
+  p2.text(365, 58, '负载 R', { a: 'middle', c: '#0369a1', b: true, s: 12.5 });
+  p2.text(365, 80, 'U₂, I₂, P₂', { a: 'middle', c: '#0369a1', s: 11.5 });
+  p2.arrow(112, 48, 128, 48, { c: '#e11d48', w: 1.8, h: 5 });
+  p2.arrow(312, 92, 336, 92, { c: '#16a34a', w: 1.8, h: 5 });
+  p2.text(220, 144, 'U₁ 决定 U₂   |   R 与 U₂ 决定 I₂   |   I₂,P₂ 决定 I₁,P₁', { a: 'middle', c: '#1f3a6e', b: true, s: 11.2 });
+
+  // 图3：远距离输电 P损 ∝ 1/U² 骤降曲线
+  const p3 = pen($('fig-3'), 23); p3.clear();
+  p3.arrow(42, 134, 412, 134, { c: '#475569', w: 1.5, h: 6 });
+  p3.arrow(42, 134, 42, 16, { c: '#475569', w: 1.5, h: 6 });
+  p3.text(412, 152, 'U送 / kV', { a: 'end', s: 11.5 });
+  p3.text(48, 22, 'P损 / kW', { s: 11.5, c: '#e11d48', b: true });
+  let dLoss = '';
+  for (let i = 0; i <= 90; i++) {
+    const u = 1 + (i / 90) * 9;
+    const pl = Math.min(100, (100 * 100 * 10) / (u * u * 1000));
+    const sx = 42 + ((u - 1) / 9) * 350;
+    const sy = 134 - (pl / 100) * 104;
+    dLoss += (i === 0 ? 'M' : 'L') + `${sx.toFixed(1)},${sy.toFixed(1)} `;
+  }
+  p3.path(dLoss, { c: '#e11d48', w: 2.5 });
+  [[1, 100, '#e11d48', '1kV:100kW'], [5, 4, '#d97706', '5kV:4kW'], [10, 1, '#16a34a', '10kV:1kW']].forEach(([u, pl, c, txt]) => {
+    const sx = 42 + ((u - 1) / 9) * 350;
+    const sy = 134 - (pl / 100) * 104;
+    p3.circle(sx, sy, 4.5, { c, fill: c });
+    p3.text(u === 1 ? sx + 8 : sx, u === 1 ? sy + 4 : sy - 10, txt, { a: u === 1 ? 'start' : u === 10 ? 'end' : 'middle', c, b: true, s: 10.8 });
+    p3.text(sx, 150, `${u}`, { a: 'middle', s: 10.5, c: '#475569' });
+  });
+}
+
+function drawLiveSvg() {
+  const svg = $('live-svg');
+  const p = pen(svg, 5); p.clear();
+  if (state.mode === 'gen') {
+    p.arrow(14, 62, 238, 62, { c: '#64748b', w: 1.1, h: 4.5 });
+    p.arrow(18, 108, 18, 14, { c: '#64748b', w: 1.1, h: 4.5 });
+    let dPhi = '', dE = '';
+    for (let i = 0; i <= 50; i++) {
+      const a = (i / 50) * Math.PI * 2;
+      const x = 18 + (i / 50) * 212;
+      dPhi += (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${(62 - 38 * Math.cos(a)).toFixed(1)} `;
+      dE += (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${(62 - 42 * Math.sin(a)).toFixed(1)} `;
+    }
+    p.path(dPhi, { c: '#0284c7', w: 1.8 });
+    p.path(dE, { c: '#e11d48', w: 1.9 });
+    const frac = (((state.theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+    const cx = 18 + frac * 212;
+    p.line(cx, 16, cx, 106, { c: '#d97706', w: 1.3, dash: true });
+    p.circle(cx, 62 - 38 * Math.cos(state.theta), 3.6, { c: '#0284c7', fill: '#0284c7' });
+    p.circle(cx, 62 - 42 * Math.sin(state.theta), 3.8, { c: '#e11d48', fill: '#e11d48' });
+    p.text(236, 20, 'Φ–t / e–t (90°差)', { a: 'end', s: 10.2, c: '#1f3a6e', b: true });
+  } else if (state.mode === 'tx') {
+    const t = calcTx();
+    p.text(12, 16, '原副电流对比 & P₂(R) 曲线', { s: 10.2, c: '#1f3a6e', b: true });
+    const maxI = Math.max(20, t.I1, t.I2);
+    const w1 = clamp((t.I1 / maxI) * 145, 4, 145);
+    const w2 = clamp((t.I2 / maxI) * 145, 4, 145);
+    p.rect(42, 26, w1, 16, { c: '#ea580c', fill: '#fdba74', w: 1.2 });
+    p.rect(42, 48, w2, 16, { c: '#0284c7', fill: '#7dd3fc', w: 1.2 });
+    p.text(36, 38, 'I₁', { a: 'end', s: 10.5, c: '#c2410c', b: true });
+    p.text(36, 60, 'I₂', { a: 'end', s: 10.5, c: '#0369a1', b: true });
+    p.text(46 + w1, 38, `${fmt(t.I1, 1)}A`, { s: 9.8, c: '#9a3412' });
+    p.text(46 + w2, 60, `${fmt(t.I2, 1)}A`, { s: 9.8, c: '#075985' });
+    // P2 vs R curve
+    p.arrow(22, 108, 232, 108, { c: '#64748b', w: 1.1, h: 4.5 });
+    const pMax = (t.U2 * t.U2) / 2;
+    let dP = '';
+    for (let i = 0; i <= 36; i++) {
+      const rv = 2 + (i / 36) * 18;
+      const pv = (t.U2 * t.U2) / rv;
+      const x = 22 + (i / 36) * 204;
+      const y = 108 - clamp((pv / pMax) * 34, 0, 34);
+      dP += (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${y.toFixed(1)} `;
+    }
+    p.path(dP, { c: '#16a34a', w: 1.8 });
+    const rx = 22 + ((state.R - 2) / 18) * 204;
+    const ry = 108 - clamp((t.P2 / pMax) * 34, 0, 34);
+    p.circle(rx, ry, 3.8, { c: '#e11d48', fill: '#e11d48' });
+    p.text(232, 102, 'R', { a: 'end', s: 9.8, c: '#475569' });
+  } else {
+    const gr = calcGrid();
+    p.arrow(22, 102, 236, 102, { c: '#64748b', w: 1.1, h: 4.5 });
+    p.arrow(22, 102, 22, 14, { c: '#64748b', w: 1.1, h: 4.5 });
+    let dL = '';
+    for (let i = 0; i <= 54; i++) {
+      const u = 1 + (i / 54) * 9;
+      const pl = Math.min(100, (GRID_P * GRID_P * state.rLine) / (u * u * 1000));
+      const x = 22 + ((u - 1) / 9) * 206;
+      const y = 102 - (pl / 100) * 78;
+      dL += (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${y.toFixed(1)} `;
+    }
+    p.path(dL, { c: '#e11d48', w: 2.0 });
+    const cx = 22 + ((state.k - 1) / 9) * 206;
+    const cy = 102 - (gr.Ploss / 100) * 78;
+    const dotC = gr.lossFrac < 0.08 ? '#16a34a' : gr.lossFrac < 0.35 ? '#d97706' : '#e11d48';
+    p.circle(cx, cy, 4.4, { c: dotC, fill: dotC });
+    p.text(236, 20, `P损 ∝ 1/U² (r=${state.rLine}Ω)`, { a: 'end', s: 10.2, c: '#1f3a6e', b: true });
+    p.text(22, 114, '1kV', { a: 'start', s: 9.5, c: '#64748b' });
+    p.text(114, 114, '5kV', { a: 'middle', s: 9.5, c: '#64748b' });
+    p.text(228, 114, '10kV', { a: 'end', s: 9.5, c: '#64748b' });
+  }
+}
+
+/* ---------- 9. 预设、控件与交互 ---------- */
+function showToast(msg) {
+  const t = $('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function syncSliders() {
+  $('s-w').value = state.w; $('o-w').textContent = `${fmt(state.w)} rad/s`;
+  $('s-ratio').value = state.ratio; $('o-ratio').textContent = fmt(state.ratio, 1);
+  $('s-R').value = state.R; $('o-R').textContent = `${fmt(state.R)} Ω`;
+  $('s-k').value = state.k; $('o-k').textContent = `×${state.k}`;
+  $('s-r').value = state.rLine; $('o-r').textContent = `${state.rLine} Ω`;
+}
+
+function applyPreset(name, flash = false) {
+  state.preset = name;
+  state.genFinished = false;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+
+  if (name === 'p1') {
+    Object.assign(state, { mode: 'gen', w: 2.0, theta: 0, playing: true });
+    showToast('🧭 交流发电机：中性面 Φ最大/e=0 换向，垂面 Φ=0/e=Eₘ 最大！');
+  } else if (name === 'p2') {
+    Object.assign(state, { mode: 'tx', ratio: 0.5, R: 10.0, playing: true });
+    showToast('🧲 理想变压器：调 R 看 I₂、I₁ 联动，调 n₂/n₁ 看 U₂ 与绕组匝数！');
+  } else if (name === 'p3') {
+    Object.assign(state, { mode: 'grid', k: 1, rLine: 10, playing: true });
+    showToast('🔥 低压 1kV 警示：I=100A，P损=100kW 全烧在线上！<small>点下方「对比 1kV / 5kV」瞬切 5kV (P损=4kW, η=96%)</small>');
+  } else if (name === 'p4') {
+    Object.assign(state, { mode: 'grid', k: 10, rLine: 10, playing: true });
+    showToast('✅ 高压 10kV：线损暴降为 1kW（仅为 1kV 的 1/100），清爽碧绿效率 99%！');
+  }
+
+  $('b-play').textContent = state.playing ? '⏸ 暂停' : '▶ 播放';
+  syncSliders();
+  syncModeVisibility();
+  setView('persp');
+  updateUIAnd3D();
+
+  if (flash) {
+    stage.classList.add('flash');
+    setTimeout(() => stage.classList.remove('flash'), 420);
+  }
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+$('s-w').addEventListener('input', e => {
+  state.w = +e.target.value;
+  if (state.mode !== 'gen') { state.mode = 'gen'; syncModeVisibility(); setView('persp'); }
+  syncSliders(); updateUIAnd3D();
+});
+$('s-ratio').addEventListener('input', e => {
+  state.ratio = +e.target.value;
+  if (state.mode !== 'tx') { state.mode = 'tx'; syncModeVisibility(); setView('persp'); }
+  syncSliders(); updateUIAnd3D();
+});
+$('s-R').addEventListener('input', e => {
+  state.R = +e.target.value;
+  if (state.mode !== 'tx') { state.mode = 'tx'; syncModeVisibility(); setView('persp'); }
+  syncSliders(); updateUIAnd3D();
+});
+$('s-k').addEventListener('input', e => {
+  state.k = +e.target.value;
+  if (state.mode !== 'grid') { state.mode = 'grid'; syncModeVisibility(); setView('persp'); }
+  syncSliders(); updateUIAnd3D();
+});
+$('s-r').addEventListener('input', e => {
+  state.rLine = +e.target.value;
+  if (state.mode !== 'grid') { state.mode = 'grid'; syncModeVisibility(); setView('persp'); }
+  syncSliders(); updateUIAnd3D();
+});
+
+$('chk-field').addEventListener('change', e => { state.showField = e.target.checked; syncModeVisibility(); updateUIAnd3D(); });
+$('chk-labels').addEventListener('change', e => { state.showLabels = e.target.checked; syncModeVisibility(); updateUIAnd3D(); });
+
+$('b-play').addEventListener('click', () => {
+  if (state.mode === 'gen' && state.genFinished) {
+    state.theta = 0;
+    state.genFinished = false;
+    state.playing = true;
+    $('b-play').textContent = '⏸ 暂停';
+    updateUIAnd3D();
+    return;
+  }
+  state.playing = !state.playing;
+  $('b-play').textContent = state.playing ? '⏸ 暂停' : '▶ 播放';
+});
+$('b-reset').addEventListener('click', () => applyPreset(state.preset));
+$('b-snap').addEventListener('click', () => {
+  state.playing = false;
+  state.genFinished = false;
+  $('b-play').textContent = '▶ 播放';
+  const nearNeutral = Math.abs(Math.sin(state.theta)) < 0.25;
+  state.theta = nearNeutral ? Math.PI / 2 : 0;
+  $('b-snap').textContent = nearNeutral ? '🧭 跳至中性面' : '🎯 跳至垂直中性面';
+  showToast(nearNeutral ? '🔥 已定格垂直中性面：Φ = 0，e = +Eₘ 峰值！' : '🧭 已定格中性面：Φ = +BS 最大，e = 0 换向！');
+  updateUIAnd3D();
+});
+$('b-cmp').addEventListener('click', () => {
+  state.k = state.k === 1 ? 5 : 1;
+  syncSliders();
+  updateUIAnd3D();
+  showToast(state.k === 5
+    ? '⚡ U送 = 5 kV ⇒ I线 = 20 A，P损 = 4 kW（效率 96%！）'
+    : '🔥 U送 = 1 kV ⇒ I线 = 100 A，P损 = 100 kW（全烧在线上！）');
+});
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => setView(btn.dataset.view));
+});
+
+/* ---------- 10. 自适应尺寸、线圈装订与主循环 ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStaticFigs();
+applyPreset('p1');
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.035, (now - lastT) / 1000);
+  lastT = now;
+
+  if (state.playing) {
+    if (state.mode === 'gen') {
+      state.theta += state.w * dt;
+      if (state.theta >= Math.PI * 4) {
+        state.theta = Math.PI * 4;
+        state.playing = false;
+        state.genFinished = true;
+        $('b-play').textContent = '▶ 重播';
+        showToast('✅ 已完成 2 个完整周期并回到中性面（e = 0）！');
+      }
+      updateUIAnd3D();
+    } else {
+      state.acPhase += dt * (2.6 + state.w * 0.4);
+      updateUIAnd3D();
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStaticFigs(); drawLiveSvg(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>匀强磁场粒子圆周与常见边界 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#0284c7; --c3:#16a34a; --c4:#ff7a1a; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cfe7f8;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:9.5px}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-blue{background:rgba(2,132,199,.90);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.94);color:#1e293b;border:1.5px solid #94a3b8}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 170px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.5px;display:flex;flex-wrap:wrap;gap:3px 9px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.4px;line-height:1.55;min-width:265px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12px var(--hand);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.82);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.10);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
+.sl{display:grid;grid-template-columns:92px 1fr 56px;align-items:center;gap:6px;font-size:12.4px}
+.sl .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]:disabled{opacity:.42;cursor:not-allowed}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:24px 22px 86px 56px;font-size:15.6px;line-height:1.66}
+.paper::before{content:"";position:absolute;left:42px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:12px}
+.head h1{font-size:25px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.35;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:18px}
+.main section{margin-bottom:20px}
+h2{font-size:19.5px;color:#1a2233;display:inline-block;margin:3px 0 7px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.22;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:7px 0 7px 4px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.72);font-size:15.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:6px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:13.8px;line-height:1.52}
+svg.fig{display:block;width:100%;max-width:450px;height:auto;margin:5px 0 3px;background:rgba(255,255,255,.52);border-radius:8px;border:1px solid rgba(148,163,184,.28)}
+.cap{font-size:12.2px;color:#64748b;margin:-1px 0 5px}
+.demo{font:700 13.2px var(--hand);color:var(--ink);background:rgba(255,255,255,.88);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233;font-size:14.6px}
+.ans{color:#24518f;font-size:14.2px;margin-top:2px}
+.check{list-style:none;font-size:14.3px}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#15803d;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.56)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:17px 12px 10px;transform:rotate(0.8deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.4px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:88px;height:18px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.2px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#475569;font-size:12.4px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:5px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a;color:#1e293b}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px;background:rgba(255,255,255,.55);border-radius:6px}
+.sticky2{margin-top:14px;background:#d8f5e1;transform:rotate(-1deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '找圆心与单边界', sections: ['s1'] },
+  { title: '双平行边界临界', sections: ['s2'] },
+  { title: '圆形与矩形边界', sections: ['s3'] },
+  { title: '例题与易错避坑', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">匀强磁场粒子圆周与边界<small>3D 交互演示 · 拖动旋转 / 滚轮缩放</small></div>
+        <div class="legend">
+          <span><i style="background:#16a34a"></i>速度 v</span>
+          <span><i style="background:#e11d48"></i>洛伦兹力 F<sub>L</sub></span>
+          <span><i style="background:#f59e0b"></i>轨迹弧</span>
+          <span><i style="background:#dc2626"></i>圆心 O</span>
+          <span><i style="background:#38bdf8"></i>磁场区</span>
+        </div>
+        <div class="readout">
+          场景 <b id="r-mode">单直线边界</b> ｜ 粒子 <b id="r-qsign">−q</b> ｜ 磁场 <b id="r-bdir">× 入屏</b><br>
+          半径 R = <b id="r-r">2.00</b> m ｜ 周期 T = <b id="r-T">3.14</b> s ｜ 偏转角 α = <b id="r-alpha">60.0°</b><br>
+          磁场内时间 t = <b id="r-t">0.52</b> s (<b id="r-tfrac">T/6</b>) ｜ <b id="r-state">待发射</b><br>
+          <span class="muted">m = 1.0×10⁻⁴ kg，|q| = 1.0×10⁻⁴ C（比荷 |q|/m = 1.0 C/kg），忽略重力</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">📐 正视</button>
+      <button class="chip" data-view="side">🔍 侧视</button>
+      <label class="chip"><input type="checkbox" id="chk-vec" checked> 矢量 v/F<sub>L</sub></label>
+      <label class="chip"><input type="checkbox" id="chk-geom" checked> 圆心与半径</label>
+      <label class="chip"><input type="checkbox" id="chk-field" checked> 磁感线 ×/·</label>
+      <label class="chip"><input type="checkbox" id="chk-lbl" checked> 3D 标签</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 单直线·对称进出</button>
+        <button class="pbtn" data-preset="p2">② 双平行·相切临界</button>
+        <button class="pbtn" data-preset="p3">③ 圆形场·径向进出</button>
+        <button class="pbtn" data-preset="p4">④ 正方形·最长/最短</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">速度 <b>v</b></span>
+          <input type="range" id="s-v" min="2" max="12" step="0.2" value="4.0" style="--c:#22c55e"><output id="o-v">4.0 m/s</output></label>
+        <label class="sl"><span class="nm">磁感应 <b>B</b></span>
+          <input type="range" id="s-b" min="0.5" max="3.0" step="0.1" value="2.0" style="--c:#38bdf8"><output id="o-b">2.0 T</output></label>
+        <label class="sl"><span class="nm" id="lbl-th">入射角 <b>θ</b></span>
+          <input type="range" id="s-th" min="-60" max="60" step="1" value="30" style="--c:#f59e0b"><output id="o-th">30°</output></label>
+        <label class="sl"><span class="nm" id="lbl-d">边界宽 <b>d</b></span>
+          <input type="range" id="s-d" min="1.0" max="5.5" step="0.1" value="3.0" style="--c:#a855f7"><output id="o-d">无界</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+        <button class="act-btn" id="b-charge">⊖ 电荷：−q</button>
+        <button class="act-btn" id="b-bdir">⊗ 磁场：× 入屏</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>匀强磁场粒子圆周与常见边界<span>选择性必修第二册 · 安培力与洛伦兹力</span></h1>
+        <div class="date">No. 38<br>磁场圆周与边界</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <!-- 第 1 页：找圆心定半径 + 单直线边界 -->
+          <section id="s1">
+            <h2><span class="no">1</span>找圆心 · 定半径 · 单直线边界</h2>
+            <p>带电粒子垂直射入匀强磁场时，洛伦兹力始终与速度垂直且不做功，充当向心力做匀速圆周运动；<span class="hl">飞出磁场后洛伦兹力消失</span>，沿切线做匀速直线运动。</p>
+            <div class="formula key">
+              <div class="row">
+                <span class="m">qvB</span> = <span class="frac"><span>mv²</span><span>R</span></span>
+                ⇒ <b>R = <span class="frac"><span>mv</span><span>|q|B</span></span></b>
+                　｜　<b>T = <span class="frac"><span>2πm</span><span>|q|B</span></span></b>
+                　｜　<b>t = <span class="frac"><span>α</span><span>2π</span></span>T = <span class="frac"><span>αm</span><span>|q|B</span></span></b>
+              </div>
+            </div>
+            <ul class="pen">
+              <li><b>找圆心两法</b>：① 已知两处速度方向 → 作两条<span class="hl">速度垂线</span>，交点即圆心 O；② 已知入/出射点及一处速度 → 作速度垂线与<span class="hlg">弦中垂线</span>，交点即圆心 O。</li>
+              <li><b>单直线边界对称律</b>：粒子以与边界夹角 <span class="m">θ</span> 射入，必以<span class="circ">相同夹角 θ 射出</span>！在「×」场中斜向右上入射时，<b>负电荷</b>走劣弧 <span class="m">α</span> = 2<span class="m">θ</span>，<b>正电荷</b>走优弧 <span class="m">α</span> = 360° − 2<span class="m">θ</span>。</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 165"></svg>
+            <p class="cap">图1　单直线边界对称进出：劣弧 2θ（左）与优弧 360°−2θ（右）及速度垂线定圆心 O</p>
+            <div class="tip" id="live-sub">👉 当前参数代入：…</div>
+            <button class="demo" data-preset="p1">▶ 演示单直线边界 (θ=30°)</button>
+          </section>
+
+          <!-- 第 2 页：双平行直线边界与相切临界 -->
+          <section id="s2">
+            <h2><span class="no">2</span>双平行直线边界 · 相切临界</h2>
+            <p>宽度为 <span class="m">d</span> 的平行匀强磁场条带，最核心考法是判断粒子<span class="hl">从哪一侧射出</span>：临界状态即轨迹圆恰好与右边界<span class="circ">相切</span>！</p>
+            <div class="formula key">
+              <div class="row">从左边界以与边界夹角 <span class="m">θ</span> 射入时，相切临界宽度：<b>d<sub>crit</sub> = R(1 + cosθ)</b></div>
+            </div>
+            <ul class="pen">
+              <li><b>d ≥ R(1 + cosθ)</b>：粒子<span class="hlg">不穿出右边界</span>，在右界处相切折返，最终仍从左边界射出（偏转角 360° − 2<span class="m">θ</span> 或劣弧 2<span class="m">θ</span>，视电荷正负定圆心在左/右）。</li>
+              <li><b>d &lt; R(1 + cosθ)</b>（如增大速度 <span class="m">v</span> 或减小 <span class="m">B</span>）：粒子<span class="red">直接穿出右边界</span>，出射速度方向由几何 sin 关系决定。</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 170"></svg>
+            <p class="cap">图2　双平行直线边界：恰好相切 d = R(1+cosθ)（蓝）与速度增大穿出右界（橙）</p>
+            <div class="tip" id="live-p2">👉 临界判据：切换至预设 ② 查看实时 d 与 d_crit 对比</div>
+            <button class="demo" data-preset="p2">▶ 演示相切临界 (d=3.00 m, θ=60°)</button>
+          </section>
+
+          <!-- 第 3 页：圆形与矩形/正方形磁场边界 -->
+          <section id="s3">
+            <h2><span class="no">3</span>圆形径向磁场与正方形时间极值</h2>
+            <ul class="pen">
+              <li><b>圆形匀强磁场</b>：粒子沿半径方向射入（<span class="hl">径向射入</span>），由两个全等直角三角形 △OO<sub>B</sub>P<sub>in</sub> ≅ △OO<sub>B</sub>P<sub>out</sub> 可证：<span class="circ">必沿半径方向射出！</span></li>
+              <li><b>正方形/矩形边界</b>：同速粒子半径 <span class="m">R</span> 固定，由 <span class="m">t</span> = (<span class="m">α</span>/2π)<span class="m">T</span> 与 <span class="m">c</span> = 2<span class="m">R</span>sin(<span class="m">α</span>/2) 知：<span class="hl">弦越长（≤ 2R），圆心角越大，时间越长</span>！</li>
+            </ul>
+            <div class="formula">
+              <div class="row">圆形场径向进出：<b>tan(<span class="frac"><span>α</span><span>2</span></span>) = <span class="frac"><span>r<sub>B</sub></span><span>R</span></span></b>　｜　对角线最长弦：<span class="m">c</span><sub>max</sub> = √2<span class="m">L</span> ⇒ <b>α<sub>max</sub> = 2 arcsin(<span class="frac"><span>L</span><span>√2 R</span></span>)</b></div>
+            </div>
+            <svg class="fig" id="fig-3" viewBox="0 0 440 165"></svg>
+            <p class="cap">图3　圆形场直角三角形定偏转角（左）与正方形边界最长弦/最短弦对比（右）</p>
+            <table class="cmp">
+              <tr><th>边界模型</th><th>几何关键关系</th><th>偏转角 α / 运动时间 t</th></tr>
+              <tr><td>单直线边界</td><td>弦长 L = 2R sinθ</td><td>劣弧 2θ / 优弧 360°−2θ</td></tr>
+              <tr><td>双平行边界</td><td>d<sub>crit</sub> = R(1 + cosθ)</td><td>相切折返左界 / 增大 v 穿右界</td></tr>
+              <tr><td>圆形磁场(径向)</td><td>O<sub>B</sub>P<sub>in</sub> ⊥ P<sub>in</sub>O，tan(α/2)=r<sub>B</sub>/R</td><td>α = 2 arctan(r<sub>B</sub>/R)，与方位角无关</td></tr>
+              <tr><td>正方形(边长 L)</td><td>R≥L 对角线；R≤L/2 半圆</td><td>L/2&lt;R&lt;L 时 α<sub>max</sub>=90°+2arcsin(L/R−1)</td></tr>
+            </table>
+            <button class="demo" data-preset="p3">▶ 演示圆形场径向进出</button>
+            <button class="demo" data-preset="p4">▶ 演示正方形最长/最短对比</button>
+          </section>
+
+          <!-- 第 4 页：口算例题与易错避坑 -->
+          <section id="s4">
+            <h2><span class="no">4</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1　比荷 |q|/m = 1.0 C/kg 的粒子以 v = 4.0 m/s、与边界夹角 θ = 30° 射入 B = 2.0 T（×入屏）的单直线匀强磁场。求轨道半径 R、周期 T，及负电荷与正电荷各自在磁场内的运动时间 t。</p>
+              <p class="ans">解：R = v/B = 4.0/2.0 = <span class="hl">2.00 m</span>；T = 2π/B = <span class="hl">π ≈ 3.14 s</span>。向右上入射时，<b>−q</b> 顺时针偏转走劣弧 α = 2θ = 60° = π/3，故 t<sub>−</sub> = T/6 = <span class="hl">0.52 s</span>；<b>+q</b> 逆时针偏转走优弧 α = 360°−60° = 300°，故 t<sub>+</sub> = 5T/6 = <span class="hl">2.62 s</span>。</p>
+              <button class="demo" data-preset="p1">▶ 代入 ① 并切换 +q/−q 验证</button>
+            </div>
+            <div class="ex">
+              <p class="q">例2　半径 r<sub>B</sub> = 2.0 m 的圆形匀强磁场中 B = 2.0 T，上述粒子以 v = 4.0 m/s 沿半径方向射入，求偏转角 α 与运动时间 t。</p>
+              <p class="ans">解：R = v/B = 2.00 m = r<sub>B</sub>，由直角三角形得 tan(α/2) = r<sub>B</sub>/R = 1 ⇒ α/2 = 45° ⇒ <span class="hl">α = 90°</span>，t = (90°/360°)T = T/4 = π/4 ≈ <span class="hl">0.79 s</span>，且粒子必沿半径方向射出！</p>
+              <button class="demo" data-preset="p3">▶ 代入 ③ 一键验算</button>
+            </div>
+            <ul class="check">
+              <li>误以为时间 t 一定随速度 v 增大而增大　<em>→ 单直线边界中 T=2πm/(|q|B) 与 v 无关，相同 θ 下 t 恒定！</em></li>
+              <li>忽略正负电荷在同向磁场中的优劣弧之分　<em>→ 同一入射方向，一侧圆心在场外走劣弧 2θ，另一侧在场内走优弧 360°−2θ！</em></li>
+              <li>双平行边界误用 d = R(1 − cosθ) 判穿出右界　<em>→ 当圆心偏右时最远点是 R(1+cosθ)；偏左时才是 R(1−cosθ) 且从左界退回！</em></li>
+              <li>出磁场后继续给粒子画洛伦兹力箭头　<em>→ 离开磁场 B = 0 则 F<sub>L</sub> = 0，粒子必须沿出射切线做匀速直线运动！</em></li>
+            </ul>
+            <p style="margin-top:10px" class="redpen">✔ 口诀：速度垂线定圆心，半径公式记在心；单界对称分优劣，平行相切一加余；圆形径入必径出，弦长角大时间久！</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时圆周读数</h3>
+            <div class="kv">
+              <span>轨道半径 R</span><b id="n-r">2.00 m</b>
+              <span>周期 T</span><b id="n-T">3.14 s</b>
+              <span>偏转角 α</span><b id="n-alpha">60.0°</b>
+              <span>运动时间 t</span><b id="n-t">0.52 s (T/6)</b>
+            </div>
+            <div class="status" id="n-status">🎯 单直线边界 · 对称劣弧 2θ</div>
+            <svg id="live-svg" viewBox="0 0 248 164"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>🧭 几何与临界速查</h3>
+            <div class="kv">
+              <span>圆心 O(x,y)</span><b id="n-center">(1.00, −3.03)</b>
+              <span>有效弦长 c</span><b id="n-chord">2.00 m</b>
+              <span id="n-crit-lbl">周期占比</span><b id="n-crit">16.7%</b>
+              <span>边界状态</span><b id="n-regime">对称劣弧</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const DEG = Math.PI / 180;
+const RAD = 180 / Math.PI;
+const QM = 1.0; // m = 1.0e-4 kg, |q| = 1.0e-4 C => |q|/m = 1.0 C/kg
+const R_BALL = 0.24;
+const SLAB_FRONT = 0.02;
+const SLAB_DEPTH = 0.34;
+const SLAB_MID_Z = SLAB_FRONT - SLAB_DEPTH * 0.5; // -0.15
+const PART_Z = SLAB_FRONT + R_BALL; // 0.26 (back touches slab front strictly, zero clipping)
+const Y_LINE_P1 = -1.3;
+const VIEW_X = 6.2, VIEW_Y = 4.15;
+
+const wrap2pi = a => { let r = a % (2 * Math.PI); if (r < 0) r += 2 * Math.PI; return r; };
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const fmt = (x, n = 2) => (Math.abs(x) < 1e-6 ? 0 : x).toFixed(n).replace('-', '−');
+
+/* ---------- 1. 全局状态 ---------- */
+const state = {
+  preset: 'p1',
+  v: 4.0,
+  B: 2.0,
+  thetaDeg: 30,
+  d: 3.0,
+  qSign: -1, // -1 => -q, +1 => +q
+  bSign: -1, // -1 => × 入屏 (-Z), +1 => · 出屏 (+Z)
+  playing: false,
+  finished: false,
+  curS: 0,
+  showVec: true,
+  showGeom: true,
+  showField: true,
+  showLbl: true
+};
+
+const PRESETS = {
+  p1: { v: 4.0, B: 2.0, thetaDeg: 30, d: 3.0, qSign: -1, bSign: -1, dMin: 1.0, dMax: 5.5, dLabel: '边界宽 <b>d</b>', dDisabled: true },
+  p2: { v: 4.0, B: 2.0, thetaDeg: 60, d: 3.0, qSign: 1, bSign: -1, dMin: 1.2, dMax: 5.4, dLabel: '边界宽 <b>d</b>', dDisabled: false },
+  p3: { v: 4.0, B: 2.0, thetaDeg: 0, d: 2.0, qSign: 1, bSign: -1, dMin: 1.0, dMax: 3.3, dLabel: '场半径 <b>r<sub>B</sub></b>', dDisabled: false },
+  p4: { v: 6.0, B: 2.0, thetaDeg: -10, d: 2.6, qSign: 1, bSign: -1, dMin: 1.8, dMax: 4.6, dLabel: '方框边长 <b>L</b>', dDisabled: false }
+};
+
+let sol = null;
+let roughLib = null;
+let toastTimer = null;
+
+function showToast(msg, ms = 2400) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* ---------- 2. 精确解析物理求解器 ---------- */
+function niceFrac(alphaRad) {
+  const frac = alphaRad / (2 * Math.PI);
+  const cands = [
+    [1, 12], [1, 8], [1, 6], [1, 4], [1, 3], [3, 8], [5, 12], [1, 2],
+    [7, 12], [5, 8], [2, 3], [3, 4], [5, 6], [7, 8], [11, 12], [1, 1]
+  ];
+  for (const [p, q] of cands) {
+    if (Math.abs(frac - p / q) < 0.012) {
+      if (p === 1 && q === 1) return 'T';
+      return p === 1 ? `T/${q}` : `${p}T/${q}`;
+    }
+  }
+  return `${(frac * 100).toFixed(1)}% T`;
+}
+
+function solvePhysics() {
+  const { preset, v, B, thetaDeg, d, qSign, bSign } = state;
+  const R = v / (QM * B);
+  const T = (2 * Math.PI) / (QM * B);
+  const sTurn = -(qSign * bSign); // +1 CCW, -1 CW
+  const thRad = thetaDeg * DEG;
+
+  let x0 = 0, y0 = 0, psi0 = 0;
+  let cx = 0, cy = 0, phi0 = 0, alpha = 0;
+  let xOut = 0, yOut = 0, psiOut = 0;
+  let modeName = '', regime = '', statusMsg = '', critLbl = '周期占比', critVal = '';
+  let tangentPt = null, extra = {};
+
+  if (preset === 'p1') {
+    modeName = '单直线边界';
+    x0 = 0; y0 = Y_LINE_P1;
+    // θ 是速度与直线边界的夹角（>0 向右上射入，<0 向左上射入）
+    if (thetaDeg >= 0) psi0 = thRad;
+    else psi0 = Math.PI + thRad;
+
+    cx = x0 + R * sTurn * (-Math.sin(psi0));
+    cy = y0 + R * sTurn * Math.cos(psi0);
+    phi0 = Math.atan2(y0 - cy, x0 - cx);
+
+    if (Math.abs(thetaDeg) < 0.5) {
+      // 沿边界水平入射：若向场内偏则走完整圆，向场外偏则立即离开
+      if (cy > y0) {
+        alpha = 2 * Math.PI;
+        regime = '相切整圆 360°';
+        statusMsg = '⭕ 沿边界切向射入，向场内做完整圆周！';
+      } else {
+        alpha = 0;
+        regime = '立即出界 0°';
+        statusMsg = '↩️ 向场外偏转，立即离开磁场！';
+      }
+      xOut = x0; yOut = y0;
+    } else {
+      const dy = y0 - cy;
+      const dx = Math.sqrt(Math.max(0, R * R - dy * dy));
+      const cands = [cx - dx, cx + dx];
+      let best = Infinity, bx = x0;
+      for (const px of cands) {
+        const phi = Math.atan2(y0 - cy, px - cx);
+        const da = wrap2pi(sTurn * (phi - phi0));
+        if (da > 1e-4 && da < best) { best = da; bx = px; }
+      }
+      alpha = best === Infinity ? 0 : best;
+      xOut = bx; yOut = y0;
+      const isMinor = alpha <= Math.PI + 1e-4;
+      regime = isMinor ? '对称劣弧 2θ' : '对称优弧 360°−2θ';
+      statusMsg = isMinor
+        ? `🎯 单直线边界：劣弧偏转 α = 2|θ| = ${(alpha * RAD).toFixed(1)}°`
+        : `🌀 单直线边界：优弧偏转 α = 360°−2|θ| = ${(alpha * RAD).toFixed(1)}°`;
+    }
+    psiOut = psi0 + sTurn * alpha;
+    critLbl = '周期占比';
+    critVal = `${(alpha / (2 * Math.PI) * 100).toFixed(1)}%`;
+    extra = { yLine: y0 };
+
+  } else if (preset === 'p2') {
+    modeName = '双平行边界';
+    const xL = -d * 0.5, xR = d * 0.5;
+    const absTh = Math.max(0.05, Math.abs(thetaDeg)) * DEG;
+    x0 = xL;
+    // θ 与边界夹角：θ>0 右下斜入，θ<0 右上斜入（对称于水平中线）
+    psi0 = thetaDeg >= 0 ? (-Math.PI * 0.5 + absTh) : (Math.PI * 0.5 - absTh);
+    y0 = sTurn > 0 ? -1.1 : 1.1;
+    cx = x0 + R * sTurn * (-Math.sin(psi0));
+    cy = y0 + R * sTurn * Math.cos(psi0);
+    phi0 = Math.atan2(y0 - cy, x0 - cx);
+
+    const curvesRightIn = cx > xL;
+    const xMax = cx + R;
+    const dCrit = curvesRightIn ? R * (1 + Math.cos(absTh)) : R * (1 - Math.cos(absTh));
+    const hitsTangent = curvesRightIn && Math.abs(d - dCrit) < 0.025;
+    const piercesRight = curvesRightIn && (xMax > xR + 0.025);
+
+    if (hitsTangent) {
+      tangentPt = { x: xR, y: cy };
+      const dy = Math.sqrt(Math.max(0, R * R - (xL - cx) ** 2));
+      const cands = [{ x: xL, y: cy - dy }, { x: xL, y: cy + dy }];
+      let best = Infinity, bp = { x: xL, y: y0 };
+      for (const p of cands) {
+        const da = wrap2pi(sTurn * (Math.atan2(p.y - cy, p.x - cx) - phi0));
+        if (da > 1e-4 && da < best) { best = da; bp = p; }
+      }
+      alpha = best; xOut = bp.x; yOut = bp.y;
+      regime = '恰好相切临界';
+      statusMsg = `🎯 恰好相切右边界！d = R(1+cosθ) = ${dCrit.toFixed(2)} m`;
+    } else {
+      const cands = [];
+      for (const xe of [xL, xR]) {
+        const dx = xe - cx;
+        if (Math.abs(dx) <= R + 1e-6) {
+          const dy = Math.sqrt(Math.max(0, R * R - dx * dx));
+          cands.push({ x: xe, y: cy - dy, side: xe === xR ? 'R' : 'L' });
+          cands.push({ x: xe, y: cy + dy, side: xe === xR ? 'R' : 'L' });
+        }
+      }
+      let best = Infinity, bp = null;
+      for (const p of cands) {
+        const da = wrap2pi(sTurn * (Math.atan2(p.y - cy, p.x - cx) - phi0));
+        if (da > 1e-4 && da < best) { best = da; bp = p; }
+      }
+      alpha = bp ? best : 0;
+      xOut = bp ? bp.x : x0; yOut = bp ? bp.y : y0;
+      if (bp && bp.side === 'R') {
+        regime = '穿出右边界';
+        statusMsg = `🚀 d (${d.toFixed(2)}) < d临界 (${dCrit.toFixed(2)})，穿出右边界！`;
+      } else {
+        regime = '折返左边界';
+        statusMsg = curvesRightIn
+          ? `🛡️ d (${d.toFixed(2)}) > d临界 (${dCrit.toFixed(2)})，未触右界折返左界`
+          : `↩️ 圆心在左侧，走劣弧折返左边界`;
+      }
+    }
+    psiOut = psi0 + sTurn * alpha;
+    critLbl = curvesRightIn ? '临界宽度 d_crit' : '最远达 x−x_L';
+    critVal = curvesRightIn ? `${dCrit.toFixed(2)} m` : `${(xMax - xL).toFixed(2)} m`;
+    extra = { xL, xR, xMax, dCrit, tangentPt, curvesRightIn, piercesRight };
+
+  } else if (preset === 'p3') {
+    modeName = '圆形磁场';
+    const rB = d;
+    const beta = thRad;
+    x0 = -rB * Math.cos(beta);
+    y0 = -rB * Math.sin(beta);
+    psi0 = beta; // 严格指向圆心 O_B = (0,0)
+    cx = x0 + R * sTurn * (-Math.sin(psi0));
+    cy = y0 + R * sTurn * Math.cos(psi0);
+    phi0 = Math.atan2(y0 - cy, x0 - cx);
+
+    // 解析结论：△ O_B P_in O 为直角三角形，tan(α/2) = rB / R
+    alpha = 2 * Math.atan2(rB, R);
+    const phiOut = phi0 + sTurn * alpha;
+    xOut = cx + R * Math.cos(phiOut);
+    yOut = cy + R * Math.sin(phiOut);
+    psiOut = psi0 + sTurn * alpha;
+    regime = '径向入→径向出';
+    statusMsg = `⭕ 径向射入必径向射出！tan(α/2) = r_B/R = ${(rB / R).toFixed(2)}`;
+    critLbl = 'tan(α/2)=r_B/R';
+    critVal = (rB / R).toFixed(2);
+    extra = { rB };
+
+  } else {
+    // p4: 正方形磁场边界（边长 L = d，中心在原点）
+    modeName = '正方形边界';
+    const L = d, h = L * 0.5;
+    x0 = -h; y0 = 0; // 左边中点入射，保证 [-60°, +60°] 均严格进入场内
+    psi0 = thRad;
+    cx = x0 + R * sTurn * (-Math.sin(psi0));
+    cy = y0 + R * sTurn * Math.cos(psi0);
+    phi0 = Math.atan2(y0 - cy, x0 - cx);
+
+    const cands = [];
+    for (const xe of [-h, h]) {
+      const dx = xe - cx;
+      if (Math.abs(dx) <= R + 1e-6) {
+        const dy = Math.sqrt(Math.max(0, R * R - dx * dx));
+        for (const py of [cy - dy, cy + dy]) {
+          if (py >= -h - 1e-5 && py <= h + 1e-5) cands.push({ x: xe, y: clamp(py, -h, h) });
+        }
+      }
+    }
+    for (const ye of [-h, h]) {
+      const dy = ye - cy;
+      if (Math.abs(dy) <= R + 1e-6) {
+        const dx = Math.sqrt(Math.max(0, R * R - dy * dy));
+        for (const px of [cx - dx, cx + dx]) {
+          if (px >= -h - 1e-5 && px <= h + 1e-5) cands.push({ x: clamp(px, -h, h), y: ye });
+        }
+      }
+    }
+    let best = Infinity, bp = null;
+    for (const p of cands) {
+      const da = wrap2pi(sTurn * (Math.atan2(p.y - cy, p.x - cx) - phi0));
+      if (da > 1e-4 && da < best) { best = da; bp = p; }
+    }
+    alpha = bp ? best : 0;
+    xOut = bp ? bp.x : x0; yOut = bp ? bp.y : y0;
+    psiOut = psi0 + sTurn * alpha;
+
+    // 理论最长弧参考（三段严格闭合公式）
+    let maxAlpha = 0, maxPts = [];
+    if (R >= L) {
+      // 对角线最长弦 sqrt(2)*L（严格位于正方形内）
+      maxAlpha = 2 * Math.asin(clamp(L / (Math.SQRT2 * R), 0, 1));
+      const dc = Math.sqrt(Math.max(0, R * R - (L * L) * 0.5));
+      const mcx = -dc / Math.SQRT2, mcy = dc / Math.SQRT2;
+      const pA = Math.atan2(-h - mcy, -h - mcx);
+      const pB = Math.atan2(h - mcy, h - mcx);
+      const da = wrap2pi(pB - pA);
+      for (let i = 0; i <= 40; i++) {
+        const a = pA + da * (i / 40);
+        maxPts.push([mcx + R * Math.cos(a), mcy + R * Math.sin(a)]);
+      }
+    } else if (R > h) {
+      // L/2 < R < L：与上、右两边相切的最长内切弧
+      maxAlpha = Math.PI * 0.5 + 2 * Math.asin(clamp(L / R - 1, 0, 1));
+      const mcx = h - R, mcy = h - R;
+      const span = Math.sqrt(Math.max(0, R * R - (L - R) ** 2));
+      const pA = Math.atan2(-h - mcy, (mcx + span) - mcx);
+      const pB = Math.atan2((mcy + span) - mcy, -h - mcx);
+      const da = wrap2pi(pB - pA);
+      for (let i = 0; i <= 48; i++) {
+        const a = pA + da * (i / 48);
+        maxPts.push([mcx + R * Math.cos(a), mcy + R * Math.sin(a)]);
+      }
+    } else {
+      // R <= L/2：半圆折返 t_max = T/2
+      maxAlpha = Math.PI;
+      const mcx = -h, mcy = 0;
+      for (let i = 0; i <= 40; i++) {
+        const a = -Math.PI * 0.5 + Math.PI * (i / 40);
+        maxPts.push([mcx + R * Math.cos(a), mcy + R * Math.sin(a)]);
+      }
+    }
+    const tMax = (maxAlpha / (2 * Math.PI)) * T;
+
+    // 最短示例参考：从左边中点以 +45° 斜射入紧贴上边退出
+    const sPsi = sTurn > 0 ? 48 * DEG : -48 * DEG;
+    const scx = -h + R * sTurn * (-Math.sin(sPsi));
+    const scy = R * sTurn * Math.cos(sPsi);
+    const sp0 = Math.atan2(0 - scy, -h - scx);
+    const yeTarget = sTurn > 0 ? h : -h;
+    let shortPts = [], shortAlpha = 0;
+    const sdx = Math.abs(yeTarget - scy) <= R ? Math.sqrt(Math.max(0, R * R - (yeTarget - scy) ** 2)) : -1;
+    if (sdx >= 0) {
+      let sBest = Infinity;
+      for (const px of [scx - sdx, scx + sdx]) {
+        if (px >= -h - 1e-4 && px <= h + 1e-4) {
+          const da = wrap2pi(sTurn * (Math.atan2(yeTarget - scy, px - scx) - sp0));
+          if (da > 1e-4 && da < sBest) sBest = da;
+        }
+      }
+      if (sBest < Infinity) {
+        shortAlpha = sBest;
+        for (let i = 0; i <= 24; i++) {
+          const a = sp0 + sTurn * sBest * (i / 24);
+          shortPts.push([scx + R * Math.cos(a), scy + R * Math.sin(a)]);
+        }
+      }
+    }
+
+    const ratio = maxAlpha > 1e-4 ? (alpha / maxAlpha) * 100 : 0;
+    regime = R >= L ? '对角线最长弧' : (R > h ? '双边相切最长' : '半圆上限 T/2');
+    statusMsg = `📐 当前 t = ${((alpha / (2 * Math.PI)) * T).toFixed(2)} s ｜ 最长上限 t_max = ${tMax.toFixed(2)} s（${ratio.toFixed(0)}%）`;
+    critLbl = '最长 t_max';
+    critVal = `${tMax.toFixed(2)} s`;
+    extra = { L, h, maxAlpha, tMax, maxPts, shortPts, shortAlpha };
+  }
+
+  const tIn = (alpha / (2 * Math.PI)) * T;
+  const arcLen = R * alpha;
+  const chord = Math.hypot(xOut - x0, yOut - y0);
+  const exitUx = Math.cos(psiOut), exitUy = Math.sin(psiOut);
+
+  // 计算出磁场后飞至视域边界（最多 3.2 m）的直线滑行距离
+  let maxCoast = 3.0;
+  if (Math.abs(exitUx) > 1e-4) {
+    const tx = exitUx > 0 ? (VIEW_X - xOut) / exitUx : (-VIEW_X - xOut) / exitUx;
+    if (tx > 0) maxCoast = Math.min(maxCoast, tx);
+  }
+  if (Math.abs(exitUy) > 1e-4) {
+    const ty = exitUy > 0 ? (VIEW_Y - yOut) / exitUy : (-VIEW_Y - yOut) / exitUy;
+    if (ty > 0) maxCoast = Math.min(maxCoast, ty);
+  }
+  const postLen = clamp(maxCoast, 0.25, 3.0);
+
+  return {
+    preset, R, T, sTurn, x0, y0, psi0, cx, cy, phi0,
+    alpha, xOut, yOut, psiOut, exitUx, exitUy,
+    tIn, arcLen, postLen, totalS: arcLen + postLen, chord,
+    tFracStr: niceFrac(alpha),
+    modeName, regime, statusMsg, critLbl, critVal, extra
+  };
+}
+
+function particleAt(s, S) {
+  if (s <= S.arcLen) {
+    const da = s / S.R;
+    const phi = S.phi0 + S.sTurn * da;
+    const x = S.cx + S.R * Math.cos(phi);
+    const y = S.cy + S.R * Math.sin(phi);
+    const psi = S.psi0 + S.sTurn * da;
+    const vx = Math.cos(psi), vy = Math.sin(psi);
+    const fx = (S.cx - x) / S.R, fy = (S.cy - y) / S.R;
+    return { x, y, vx, vy, fx, fy, inField: true, da };
+  }
+  const dist = s - S.arcLen;
+  return {
+    x: S.xOut + S.exitUx * dist,
+    y: S.yOut + S.exitUy * dist,
+    vx: S.exitUx, vy: S.exitUy,
+    fx: 0, fy: 0, inField: false, da: S.alpha
+  };
+}
+
+/* ---------- 3. Three.js 场景与实验室背景 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'sky',
+  boardStyle: 'circle',
+  label: '匀强磁场 · 洛伦兹力实验台',
+  wallZ: -4.2,
+  floorY: -4.6,
+  width: 32,
+  height: 16,
+  boardY: 0.9,
+  addFloor: false
+});
+
+const camera = new THREE.PerspectiveCamera(42, 1.2, 0.1, 140);
+camera.position.set(3.2, 1.6, 12.6);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.target.set(0, -0.1, 0);
+controls.minDistance = 4.5;
+controls.maxDistance = 26;
+controls.update();
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const dirLight = new THREE.DirectionalLight(0xfffaf0, 1.05);
+dirLight.position.set(7, 10, 12);
+scene.add(dirLight);
+const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
+fillLight.position.set(-8, -2, 8);
+scene.add(fillLight);
+
+// 水平实验地面（严格顶面 y = -4.60）
+const floorMat = new THREE.MeshStandardMaterial({ color: '#f3f7fb', emissive: '#e2ecf6', emissiveIntensity: 0.2, roughness: 0.88 });
+if (window.NB_ASSETS) {
+  window.NB_ASSETS.applyTex(THREE, floorMat, 'TEX-LAB-FLOOR', { repeat: [6, 3], tint: '#ffffff' });
+}
+const floorSlab = new THREE.Mesh(new THREE.BoxGeometry(32, 0.36, 12.0), floorMat);
+floorSlab.position.set(0, -4.78, 1.8);
+scene.add(floorSlab);
+const floorGrid = new THREE.GridHelper(28, 28, '#b6c8dc', '#d7e3ef');
+floorGrid.position.set(0, -4.59, 0.8);
+scene.add(floorGrid);
+
+// 铝质支架底座（连接底部 y = -4.60 到磁场区后框 y = -3.4）
+const standMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.45, roughness: 0.4 });
+const padMat = new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.35, roughness: 0.55 });
+[-4.2, 4.2].forEach(sx => {
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 1.4), padMat);
+  pad.position.set(sx, -4.53, -0.36);
+  scene.add(pad);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.25, 14), standMat);
+  col.position.set(sx, -3.9, -0.38);
+  scene.add(col);
+});
+
+const fieldRegionGroup = new THREE.Group();
+const fieldSymbolsGroup = new THREE.Group();
+const geomGroup = new THREE.Group();
+const vecGroup = new THREE.Group();
+const labelGroup = new THREE.Group();
+scene.add(fieldRegionGroup, fieldSymbolsGroup, geomGroup, vecGroup, labelGroup);
+
+// 辅助清理函数
+function clearGroup(g) {
+  while (g.children.length) {
+    const c = g.children[0];
+    g.remove(c);
+    if (c.element && c.element.parentNode) c.element.parentNode.removeChild(c.element);
+    if (c.geometry && !c.userData.sharedGeom) c.geometry.dispose();
+    if (c.material && !c.userData.sharedMat) {
+      if (Array.isArray(c.material)) c.material.forEach(m => m.dispose());
+      else c.material.dispose();
+    }
+  }
+}
+
+function makeTextLabel(text, cls, x, y, z) {
+  const el = document.createElement('div');
+  el.className = 'plabel ' + (cls || '');
+  el.textContent = text;
+  const obj = new CSS2DObject(el);
+  obj.position.set(x, y, z);
+  return obj;
+}
+
+function makeVecArrow(colorHex, labelText, labelColor) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.25, roughness: 0.35 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 1, 12), mat);
+  shaft.rotation.z = -Math.PI * 0.5;
+  shaft.position.x = 0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.28, 14), mat);
+  head.rotation.z = -Math.PI * 0.5;
+  g.add(shaft, head);
+
+  const lblEl = document.createElement('div');
+  lblEl.className = 'vlabel';
+  lblEl.style.color = labelColor;
+  lblEl.innerHTML = labelText;
+  const lbl = new CSS2DObject(lblEl);
+  g.add(lbl);
+
+  return {
+    group: g,
+    lbl,
+    set(ox, oy, oz, dx, dy, len) {
+      const mag = Math.hypot(dx, dy);
+      if (mag < 1e-4 || len < 0.08) { g.visible = false; return; }
+      g.visible = true;
+      g.position.set(ox, oy, oz);
+      g.rotation.z = Math.atan2(dy, dx);
+      const shaftLen = Math.max(0.05, len - 0.26);
+      shaft.scale.set(1, shaftLen, 1);
+      shaft.position.x = shaftLen * 0.5;
+      head.position.x = shaftLen + 0.13;
+      lbl.position.set(len + 0.34, 0, 0);
+    }
+  };
+}
+
+// 共享磁感线符号几何
+const sharedXBarGeom = new THREE.BoxGeometry(0.24, 0.046, 0.055);
+const sharedDotGeom = new THREE.SphereGeometry(0.068, 12, 12);
+const sharedSymRingGeom = new THREE.TorusGeometry(0.155, 0.02, 8, 20);
+const sharedSymMat = new THREE.MeshStandardMaterial({ color: '#1d4ed8', emissive: '#1e40af', emissiveIntensity: 0.22, roughness: 0.45 });
+
+function addFieldSymbol(x, y, z, bSign) {
+  const sg = new THREE.Group();
+  sg.position.set(x, y, z);
+  const ring = new THREE.Mesh(sharedSymRingGeom, sharedSymMat);
+  ring.userData.sharedGeom = true; ring.userData.sharedMat = true;
+  sg.add(ring);
+  if (bSign < 0) {
+    const b1 = new THREE.Mesh(sharedXBarGeom, sharedSymMat);
+    b1.rotation.z = Math.PI * 0.25;
+    const b2 = new THREE.Mesh(sharedXBarGeom, sharedSymMat);
+    b2.rotation.z = -Math.PI * 0.25;
+    b1.userData.sharedGeom = b2.userData.sharedGeom = true;
+    b1.userData.sharedMat = b2.userData.sharedMat = true;
+    sg.add(b1, b2);
+  } else {
+    const dot = new THREE.Mesh(sharedDotGeom, sharedSymMat);
+    dot.userData.sharedGeom = true; dot.userData.sharedMat = true;
+    sg.add(dot);
+  }
+  fieldSymbolsGroup.add(sg);
+}
+
+// 粒子球体 + 双表情贴图
+const partGroup = new THREE.Group();
+const partMat = new THREE.MeshStandardMaterial({ color: '#0284c7', emissive: '#0369a1', emissiveIntensity: 0.22, roughness: 0.28, metalness: 0.1 });
+const partMesh = new THREE.Mesh(new THREE.SphereGeometry(R_BALL, 26, 22), partMat);
+partGroup.add(partMesh);
+let posFace = null, negFace = null;
+if (window.NB_SPRITES) {
+  posFace = window.NB_SPRITES.attachFace(THREE, partMesh, 'charge-pos', 'happy', { billboard: true, size: 0.44, offset: [0, 0, R_BALL + 0.02] });
+  negFace = window.NB_SPRITES.attachFace(THREE, partMesh, 'charge-neg', 'happy', { billboard: true, size: 0.44, offset: [0, 0, R_BALL + 0.02] });
+}
+scene.add(partGroup);
+
+// 实时矢量箭头（粒子层 z = PART_Z）
+const vArrow = makeVecArrow('#16a34a', '<b>v</b>', '#15803d');
+const fArrow = makeVecArrow('#e11d48', 'F<sub>L</sub>', '#be123c');
+vecGroup.add(vArrow.group, fArrow.group);
+
+// 动态轨迹管
+let activeArcMesh = null;
+let activePostMesh = null;
+const activeArcMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#ea580c', emissiveIntensity: 0.36, roughness: 0.28 });
+const activePostMat = new THREE.MeshStandardMaterial({ color: '#0d9488', emissive: '#0f766e', emissiveIntensity: 0.28, roughness: 0.35 });
+
+function buildLine(pts, colorHex, dashed = false, z = 0.06, opacity = 0.9) {
+  const vecs = pts.map(p => new THREE.Vector3(p[0], p[1], z));
+  const geom = new THREE.BufferGeometry().setFromPoints(vecs);
+  const mat = dashed
+    ? new THREE.LineDashedMaterial({ color: colorHex, dashSize: 0.18, gapSize: 0.12, transparent: opacity < 1, opacity })
+    : new THREE.LineBasicMaterial({ color: colorHex, transparent: opacity < 1, opacity });
+  const line = new THREE.Line(geom, mat);
+  if (dashed) line.computeLineDistances();
+  return line;
+}
+
+function addRightAngleMark(parent, px, py, ux, uy, vx, vy, size = 0.24, colorHex = '#dc2626', z = 0.08) {
+  const p1 = [px + ux * size, py + uy * size];
+  const p2 = [px + (ux + vx) * size, py + (uy + vy) * size];
+  const p3 = [px + vx * size, py + vy * size];
+  parent.add(buildLine([p1, p2, p3], colorHex, false, z, 0.95));
+}
+
+function rebuildStaticScene() {
+  clearGroup(fieldRegionGroup);
+  clearGroup(fieldSymbolsGroup);
+  clearGroup(geomGroup);
+  clearGroup(labelGroup);
+
+  const iceMat = new THREE.MeshPhysicalMaterial({
+    color: '#7dd3fc', emissive: '#bae6fd', emissiveIntensity: 0.22,
+    transparent: true, opacity: 0.30, roughness: 0.22, metalness: 0.05, depthWrite: false
+  });
+  const keyWallMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#d97706', emissiveIntensity: 0.3, roughness: 0.35 });
+
+  // 1) 磁场冰蓝区 + 3D 磁感线符号阵列
+  if (sol.preset === 'p1') {
+    const W = 10.6, H = 4.6;
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(W, H, SLAB_DEPTH), iceMat);
+    slab.position.set(0, Y_LINE_P1 + H * 0.5, SLAB_MID_Z);
+    fieldRegionGroup.add(slab);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(W + 0.2, 0.1, SLAB_DEPTH + 0.08), keyWallMat);
+    bar.position.set(0, Y_LINE_P1, SLAB_MID_Z);
+    fieldRegionGroup.add(bar);
+    // 顶部与两侧虚线框暗示半无界匀强磁场
+    fieldRegionGroup.add(buildLine([[-W * 0.5, Y_LINE_P1], [-W * 0.5, Y_LINE_P1 + H], [W * 0.5, Y_LINE_P1 + H], [W * 0.5, Y_LINE_P1]], '#0284c7', true, SLAB_FRONT, 0.72));
+    for (let x = -4.5; x <= 4.5; x += 1.5) {
+      for (let y = Y_LINE_P1 + 0.65; y <= Y_LINE_P1 + H - 0.5; y += 1.1) {
+        addFieldSymbol(x, y, SLAB_MID_Z, state.bSign);
+      }
+    }
+    labelGroup.add(makeTextLabel('直线边界 y = 0', 'p-gold', -4.2, Y_LINE_P1 - 0.32, 0.15));
+    labelGroup.add(makeTextLabel(state.bSign < 0 ? 'B（× 入屏）' : 'B（· 出屏）', 'p-blue', 4.1, Y_LINE_P1 + H - 0.45, 0.15));
+  } else if (sol.preset === 'p2') {
+    const { xL, xR, xMax, tangentPt, curvesRightIn } = sol.extra;
+    const H = 6.6;
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(state.d, H, SLAB_DEPTH), iceMat);
+    slab.position.set(0, 0.2, SLAB_MID_Z);
+    fieldRegionGroup.add(slab);
+    [xL, xR].forEach(bx => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.1, H + 0.15, SLAB_DEPTH + 0.08), keyWallMat);
+      bar.position.set(bx, 0.2, SLAB_MID_Z);
+      fieldRegionGroup.add(bar);
+    });
+    const nx = Math.max(1, Math.floor((state.d - 0.5) / 1.05) + 1);
+    for (let i = 0; i < nx; i++) {
+      const x = nx === 1 ? 0 : (xL + 0.55) + (state.d - 1.1) * (i / (nx - 1));
+      for (let y = -2.4; y <= 2.9; y += 1.05) addFieldSymbol(x, y, SLAB_MID_Z, state.bSign);
+    }
+    labelGroup.add(makeTextLabel('左边界', 'p-gold', xL, 3.72, 0.15));
+    labelGroup.add(makeTextLabel('右边界', 'p-gold', xR, 3.72, 0.15));
+    if (curvesRightIn) {
+      geomGroup.add(buildLine([[xMax, -3.1], [xMax, 3.5]], '#9333ea', true, 0.06, 0.65));
+      if (Math.abs(xMax - xR) > 0.15) {
+        labelGroup.add(makeTextLabel('x_max', 'p-aux', xMax, -3.35, 0.15));
+      }
+    }
+    if (tangentPt) {
+      const tDot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 16), new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#d97706', emissiveIntensity: 0.4 }));
+      tDot.position.set(tangentPt.x, tangentPt.y, 0.15);
+      geomGroup.add(tDot);
+      labelGroup.add(makeTextLabel('相切点', 'p-gold', tangentPt.x + 0.65, tangentPt.y, 0.2));
+    }
+  } else if (sol.preset === 'p3') {
+    const { rB } = sol.extra;
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rB, rB, SLAB_DEPTH, 48), iceMat);
+    cyl.rotation.x = Math.PI * 0.5;
+    cyl.position.set(0, 0, SLAB_MID_Z);
+    fieldRegionGroup.add(cyl);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(rB, 0.048, 12, 64), keyWallMat);
+    rim.position.set(0, 0, SLAB_FRONT);
+    fieldRegionGroup.add(rim);
+    const obPin = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), new THREE.MeshStandardMaterial({ color: '#7c3aed', emissive: '#6d28d9', emissiveIntensity: 0.35 }));
+    obPin.position.set(0, 0, 0.13);
+    geomGroup.add(obPin);
+    labelGroup.add(makeTextLabel('场心 O_B', 'p-aux', 0.35, -0.35, 0.2));
+
+    const step = 0.95;
+    for (let x = -3.4; x <= 3.4; x += step) {
+      for (let y = -3.4; y <= 3.4; y += step) {
+        if (Math.hypot(x, y) < rB - 0.32) addFieldSymbol(x, y, SLAB_MID_Z, state.bSign);
+      }
+    }
+    // 径向直角三角形辅助线 O_B -> P_in, O_B -> P_out, O_B -> O
+    geomGroup.add(buildLine([[0, 0], [sol.x0, sol.y0]], '#7c3aed', true, 0.07, 0.85));
+    geomGroup.add(buildLine([[0, 0], [sol.xOut, sol.yOut]], '#7c3aed', true, 0.07, 0.85));
+    geomGroup.add(buildLine([[0, 0], [sol.cx, sol.cy]], '#9333ea', true, 0.07, 0.72));
+    // 右角符号（P_in 与 P_out 处）
+    const uInR = [sol.x0 / rB, sol.y0 / rB];
+    const uInO = [(sol.cx - sol.x0) / sol.R, (sol.cy - sol.y0) / sol.R];
+    addRightAngleMark(geomGroup, sol.x0, sol.y0, -uInR[0], -uInR[1], uInO[0], uInO[1], 0.24, '#7c3aed', 0.09);
+    const uOutR = [sol.xOut / rB, sol.yOut / rB];
+    const uOutO = [(sol.cx - sol.xOut) / sol.R, (sol.cy - sol.yOut) / sol.R];
+    addRightAngleMark(geomGroup, sol.xOut, sol.yOut, -uOutR[0], -uOutR[1], uOutO[0], uOutO[1], 0.24, '#7c3aed', 0.09);
+  } else {
+    const { L, h, maxPts, shortPts } = sol.extra;
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(L, L, SLAB_DEPTH), iceMat);
+    slab.position.set(0, 0, SLAB_MID_Z);
+    fieldRegionGroup.add(slab);
+    const framePts = [
+      [0, h, L + 0.1, 0.08], [0, -h, L + 0.1, 0.08],
+      [-h, 0, 0.08, L + 0.1], [h, 0, 0.08, L + 0.1]
+    ];
+    framePts.forEach(([fx, fy, fw, fh]) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, SLAB_DEPTH + 0.06), keyWallMat);
+      bar.position.set(fx, fy, SLAB_MID_Z);
+      fieldRegionGroup.add(bar);
+    });
+    const step = 0.85;
+    for (let x = -h + 0.45; x <= h - 0.4; x += step) {
+      for (let y = -h + 0.45; y <= h - 0.4; y += step) {
+        addFieldSymbol(x, y, SLAB_MID_Z, state.bSign);
+      }
+    }
+    labelGroup.add(makeTextLabel(`正方形 L=${L.toFixed(1)} m`, 'p-gold', 0, h + 0.34, 0.15));
+    // 最长弧（绿虚线）与最短示例弧（紫虚线）
+    if (maxPts && maxPts.length > 1) {
+      geomGroup.add(buildLine(maxPts, '#16a34a', true, 0.10, 0.92));
+      const mid = maxPts[Math.floor(maxPts.length / 2)];
+      labelGroup.add(makeTextLabel('最长弧 t_max', 'p-green', mid[0], mid[1] - 0.34, 0.18));
+    }
+    if (shortPts && shortPts.length > 1) {
+      geomGroup.add(buildLine(shortPts, '#9333ea', true, 0.10, 0.82));
+      const mid = shortPts[Math.floor(shortPts.length / 2)];
+      labelGroup.add(makeTextLabel('短弦参考', 'p-aux', mid[0] + 0.12, mid[1] + 0.28, 0.18));
+    }
+  }
+
+  // 2) 圆心 O、完整轨迹虚线圆、两条半径虚线、偏转角 α 扇形、入/出射锚点
+  if (sol.alpha > 1e-3 && sol.R < 26) {
+    const circPts = [];
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
+      circPts.push([sol.cx + sol.R * Math.cos(a), sol.cy + sol.R * Math.sin(a)]);
+    }
+    geomGroup.add(buildLine(circPts, '#3b82f6', true, 0.05, 0.42));
+
+    // 圆心红球 O
+    const oBall = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 20, 16),
+      new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#b91c1c', emissiveIntensity: 0.32, roughness: 0.3 })
+    );
+    oBall.position.set(sol.cx, sol.cy, 0.16);
+    geomGroup.add(oBall);
+    if (Math.abs(sol.cx) < 7 && Math.abs(sol.cy) < 5.5) {
+      labelGroup.add(makeTextLabel(`O (${sol.cx.toFixed(1)}, ${sol.cy.toFixed(1)})`, 'p-red', sol.cx, sol.cy - 0.36, 0.22));
+    }
+
+    // 两条半径虚线 O -> P_in 和 O -> P_out
+    geomGroup.add(buildLine([[sol.cx, sol.cy], [sol.x0, sol.y0]], '#dc2626', true, 0.075, 0.88));
+    geomGroup.add(buildLine([[sol.cx, sol.cy], [sol.xOut, sol.yOut]], '#dc2626', true, 0.075, 0.88));
+
+    // 弦 P_in -> P_out
+    if (sol.chord > 0.15) {
+      geomGroup.add(buildLine([[sol.x0, sol.y0], [sol.xOut, sol.yOut]], '#64748b', true, 0.055, 0.55));
+    }
+
+    // 偏转角 α 扇形透明片（半径 min(0.75, 0.42*R)）
+    const sr = Math.min(0.75, 0.42 * sol.R);
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    const segs = Math.max(12, Math.ceil(sol.alpha * 18));
+    for (let i = 0; i <= segs; i++) {
+      const a = sol.phi0 + sol.sTurn * sol.alpha * (i / segs);
+      shape.lineTo(Math.cos(a) * sr, Math.sin(a) * sr);
+    }
+    shape.closePath();
+    const fan = new THREE.Mesh(
+      new THREE.ShapeGeometry(shape),
+      new THREE.MeshBasicMaterial({ color: '#f59e0b', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
+    );
+    fan.position.set(sol.cx, sol.cy, 0.055);
+    geomGroup.add(fan);
+    const midA = sol.phi0 + sol.sTurn * sol.alpha * 0.5;
+    labelGroup.add(makeTextLabel(`α=${(sol.alpha * RAD).toFixed(0)}°`, 'p-gold', sol.cx + Math.cos(midA) * (sr + 0.34), sol.cy + Math.sin(midA) * (sr + 0.34), 0.18));
+
+    // 预定全轨迹浅灰蓝参考弧 & 出射切线参考虚线
+    const fullArcPts = [];
+    for (let i = 0; i <= 64; i++) {
+      const a = sol.phi0 + sol.sTurn * sol.alpha * (i / 64);
+      fullArcPts.push([sol.cx + sol.R * Math.cos(a), sol.cy + sol.R * Math.sin(a)]);
+    }
+    geomGroup.add(buildLine(fullArcPts, '#f59e0b', true, 0.09, 0.45));
+  }
+
+  // 出射切线虚线（场外匀速直线参考）
+  geomGroup.add(buildLine(
+    [[sol.xOut, sol.yOut], [sol.xOut + sol.exitUx * sol.postLen, sol.yOut + sol.exitUy * sol.postLen]],
+    '#0d9488', true, 0.08, 0.65
+  ));
+
+  // 入射与出射锚点 + 垂线直角符号
+  const pInDot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 12), new THREE.MeshStandardMaterial({ color: '#16a34a' }));
+  pInDot.position.set(sol.x0, sol.y0, 0.11);
+  geomGroup.add(pInDot);
+  labelGroup.add(makeTextLabel('P_in', 'p-green', sol.x0 - 0.32, sol.y0 - 0.32, 0.2));
+
+  if (sol.chord > 0.12) {
+    const pOutDot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 12), new THREE.MeshStandardMaterial({ color: '#0284c7' }));
+    pOutDot.position.set(sol.xOut, sol.yOut, 0.11);
+    geomGroup.add(pOutDot);
+    labelGroup.add(makeTextLabel('P_out', 'p-blue', sol.xOut + 0.36, sol.yOut - 0.30, 0.2));
+  }
+
+  // 粒子外观切换 (+q / -q)
+  if (state.qSign > 0) {
+    partMat.color.set('#f43f5e');
+    partMat.emissive.set('#be123c');
+    if (posFace) posFace.mesh.visible = true;
+    if (negFace) negFace.mesh.visible = false;
+  } else {
+    partMat.color.set('#0284c7');
+    partMat.emissive.set('#0369a1');
+    if (posFace) posFace.mesh.visible = false;
+    if (negFace) negFace.mesh.visible = true;
+  }
+
+  applyVisibility();
+}
+
+function applyVisibility() {
+  vecGroup.visible = state.showVec;
+  geomGroup.visible = state.showGeom;
+  fieldSymbolsGroup.visible = state.showField;
+  labelGroup.visible = state.showLbl;
+  vArrow.lbl.visible = state.showLbl && state.showVec;
+  fArrow.lbl.visible = state.showLbl && state.showVec && fArrow.group.visible;
+}
+
+function rebuildActiveTrail(curS) {
+  if (activeArcMesh) { scene.remove(activeArcMesh); activeArcMesh.geometry.dispose(); activeArcMesh = null; }
+  if (activePostMesh) { scene.remove(activePostMesh); activePostMesh.geometry.dispose(); activePostMesh = null; }
+
+  const arcS = Math.min(curS, sol.arcLen);
+  if (arcS > 0.04) {
+    const pts = [];
+    const n = Math.max(8, Math.ceil((arcS / sol.R) * 28));
+    for (let i = 0; i <= n; i++) {
+      const p = particleAt(arcS * (i / n), sol);
+      pts.push(new THREE.Vector3(p.x, p.y, PART_Z));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    activeArcMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(12, n), 0.052, 8, false), activeArcMat);
+    scene.add(activeArcMesh);
+  }
+
+  if (curS > sol.arcLen + 0.04) {
+    const pts = [];
+    const p1 = new THREE.Vector3(sol.xOut, sol.yOut, PART_Z);
+    const p2 = particleAt(curS, sol);
+    pts.push(p1, new THREE.Vector3(p2.x, p2.y, PART_Z));
+    const curve = new THREE.CatmullRomCurve3(pts);
+    activePostMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.048, 8, false), activePostMat);
+    scene.add(activePostMesh);
+  }
+}
+
+/* ---------- 4. 实时读数与便利贴 SVG ---------- */
+function updateReadoutsAndSvg(pState) {
+  const { R, T, alpha, tIn, tFracStr, modeName, regime, statusMsg, critLbl, critVal, chord } = sol;
+  const alphaDeg = alpha * RAD;
+  const pct = (alpha / (2 * Math.PI)) * 100;
+
+  $('r-mode').textContent = modeName;
+  $('r-qsign').textContent = state.qSign > 0 ? '+q' : '−q';
+  $('r-bdir').textContent = state.bSign < 0 ? '× 入屏' : '· 出屏';
+  $('r-r').textContent = R.toFixed(2);
+  $('r-T').textContent = T.toFixed(2);
+  $('r-alpha').textContent = `${alphaDeg.toFixed(1)}°`;
+  $('r-t').textContent = tIn.toFixed(2);
+  $('r-tfrac').textContent = tFracStr;
+  $('r-state').textContent = state.finished ? '已飞出视域' : (state.playing ? (pState.inField ? '场内圆周' : '场外匀速直线') : '待发射');
+
+  $('n-r').textContent = `${R.toFixed(2)} m`;
+  $('n-T').textContent = `${T.toFixed(2)} s`;
+  $('n-alpha').textContent = `${alphaDeg.toFixed(1)}°`;
+  $('n-t').textContent = `${tIn.toFixed(2)} s (${tFracStr})`;
+  $('n-status').textContent = statusMsg;
+  $('n-center').textContent = `(${fmt(sol.cx)}, ${fmt(sol.cy)})`;
+  $('n-chord').textContent = `${chord.toFixed(2)} m`;
+  $('n-crit-lbl').textContent = critLbl;
+  $('n-crit').textContent = critVal;
+  $('n-regime').textContent = regime;
+
+  $('b-charge').textContent = state.qSign > 0 ? '⊕ 电荷：+q' : '⊖ 电荷：−q';
+  $('b-bdir').textContent = state.bSign < 0 ? '⊗ 磁场：× 入屏' : '⊙ 磁场：· 出屏';
+
+  $('live-sub').innerHTML = `👉 当前代入：v = <b>${state.v.toFixed(1)}</b> m/s，B = <b>${state.B.toFixed(1)}</b> T，|q|/m = 1.0 C/kg ⇒ <b>R = ${R.toFixed(2)} m</b>，<b>T = ${T.toFixed(2)} s</b>，偏转角 <b>α = ${alphaDeg.toFixed(1)}°</b>，时间 <b>t = ${tIn.toFixed(2)} s (${tFracStr})</b>。`;
+  if (sol.preset === 'p2') {
+    const dc = sol.extra.dCrit;
+    $('live-p2').innerHTML = `👉 当前判据：d = <b>${state.d.toFixed(2)} m</b>，临界 d<sub>crit</sub> = <b>${dc.toFixed(2)} m</b> ⇒ <b>${regime}</b>！`;
+  } else {
+    $('live-p2').innerHTML = `👉 提示：点击下方按钮切到「② 双平行边界」即可实时调节 d 与速度 v 观察相切临界！`;
+  }
+
+  drawLiveSvg(pState, alphaDeg, pct, tFracStr);
+}
+
+function drawLiveSvg(pState, alphaDeg, pct, tFracStr) {
+  const svg = $('live-svg');
+  // 左侧：自动缩放几何示意图 (x: 6..126, y: 12..148)
+  const pts = [[sol.x0, sol.y0], [sol.xOut, sol.yOut]];
+  if (sol.R < 10) pts.push([sol.cx, sol.cy]);
+  const nArc = 16;
+  for (let i = 0; i <= nArc; i++) {
+    const p = particleAt(sol.arcLen * (i / nArc), sol);
+    pts.push([p.x, p.y]);
+  }
+  if (sol.preset === 'p3') pts.push([-sol.extra.rB, -sol.extra.rB], [sol.extra.rB, sol.extra.rB]);
+  if (sol.preset === 'p4') pts.push([-sol.extra.h, -sol.extra.h], [sol.extra.h, sol.extra.h]);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y] of pts) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const span = Math.max(2.0, maxX - minX, maxY - minY) * 1.25;
+  const midX = (minX + maxX) * 0.5, midY = (minY + maxY) * 0.5;
+  const sc = 98 / span;
+  const sx = x => 66 + (x - midX) * sc;
+  const sy = y => 80 - (y - midY) * sc;
+
+  let bShape = '';
+  if (sol.preset === 'p1') {
+    const yL = sy(Y_LINE_P1);
+    bShape = `<rect x="10" y="${Math.max(12, yL - 50)}" width="112" height="${Math.max(0, Math.min(50, yL - 12))}" fill="#bae6fd" opacity="0.48"/>
+              <line x1="10" y1="${yL}" x2="122" y2="${yL}" stroke="#d97706" stroke-width="2.2"/>`;
+  } else if (sol.preset === 'p2') {
+    const xl = sx(sol.extra.xL), xr = sx(sol.extra.xR);
+    bShape = `<rect x="${xl}" y="18" width="${Math.max(2, xr - xl)}" height="122" fill="#bae6fd" opacity="0.48"/>
+              <line x1="${xl}" y1="18" x2="${xl}" y2="140" stroke="#d97706" stroke-width="2"/>
+              <line x1="${xr}" y1="18" x2="${xr}" y2="140" stroke="#d97706" stroke-width="2"/>`;
+  } else if (sol.preset === 'p3') {
+    bShape = `<circle cx="${sx(0)}" cy="${sy(0)}" r="${sol.extra.rB * sc}" fill="#bae6fd" opacity="0.48" stroke="#d97706" stroke-width="2"/>`;
+  } else {
+    const h = sol.extra.h;
+    bShape = `<rect x="${sx(-h)}" y="${sy(h)}" width="${2 * h * sc}" height="${2 * h * sc}" fill="#bae6fd" opacity="0.48" stroke="#d97706" stroke-width="2"/>`;
+  }
+
+  let arcPath = '';
+  for (let i = 0; i <= 28; i++) {
+    const p = particleAt(sol.arcLen * (i / 28), sol);
+    arcPath += (i === 0 ? 'M' : 'L') + sx(p.x).toFixed(1) + ',' + sy(p.y).toFixed(1);
+  }
+  const cxS = sx(sol.cx), cyS = sy(sol.cy);
+  const p0x = sx(sol.x0), p0y = sy(sol.y0);
+  const p1x = sx(sol.xOut), p1y = sy(sol.yOut);
+  const curX = clamp(sx(pState.x), 8, 124), curY = clamp(sy(pState.y), 12, 146);
+
+  // 右侧：偏转角 α / 周期占比 t/T 扇形图 (cx=190, cy=74, r=40)
+  const pieX = 190, pieY = 74, pieR = 39;
+  const aRad = clamp(sol.alpha, 0, Math.PI * 2 - 1e-4);
+  const large = aRad > Math.PI ? 1 : 0;
+  const ex = pieX + pieR * Math.cos(-Math.PI * 0.5 + aRad);
+  const ey = pieY + pieR * Math.sin(-Math.PI * 0.5 + aRad);
+  const piePath = sol.alpha >= Math.PI * 2 - 1e-3
+    ? `<circle cx="${pieX}" cy="${pieY}" r="${pieR}" fill="#fbbf24" stroke="#d97706" stroke-width="1.8"/>`
+    : `<path d="M${pieX},${pieY} L${pieX},${pieY - pieR} A${pieR},${pieR} 0 ${large},1 ${ex.toFixed(1)},${ey.toFixed(1)} Z" fill="#fbbf24" opacity="0.88" stroke="#d97706" stroke-width="1.6"/>`;
+
+  svg.innerHTML = `
+    <rect x="4" y="4" width="124" height="156" rx="6" fill="#fffdf6" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="66" y="16" text-anchor="middle" font-size="10.5" fill="#334155" font-weight="700">找圆心定半径</text>
+    ${bShape}
+    ${sol.R < 10 ? `<line x1="${cxS.toFixed(1)}" y1="${cyS.toFixed(1)}" x2="${p0x.toFixed(1)}" y2="${p0y.toFixed(1)}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3,2"/>
+    <line x1="${cxS.toFixed(1)}" y1="${cyS.toFixed(1)}" x2="${p1x.toFixed(1)}" y2="${p1y.toFixed(1)}" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3,2"/>
+    <circle cx="${cxS.toFixed(1)}" cy="${cyS.toFixed(1)}" r="3.4" fill="#dc2626"/>
+    <text x="${(cxS + 5).toFixed(1)}" y="${(cyS + 3).toFixed(1)}" font-size="9.5" fill="#dc2626" font-weight="700">O</text>` : ''}
+    <path d="${arcPath}" fill="none" stroke="#f59e0b" stroke-width="2.4"/>
+    <circle cx="${p0x.toFixed(1)}" cy="${p0y.toFixed(1)}" r="2.8" fill="#16a34a"/>
+    <circle cx="${p1x.toFixed(1)}" cy="${p1y.toFixed(1)}" r="2.8" fill="#0284c7"/>
+    <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="4.2" fill="${state.qSign > 0 ? '#f43f5e' : '#0284c7'}" stroke="#fff" stroke-width="1.2"/>
+    <text x="66" y="153" text-anchor="middle" font-size="9.5" fill="#64748b">R = ${sol.R.toFixed(2)} m</text>
+
+    <rect x="134" y="4" width="110" height="156" rx="6" fill="#fffdf6" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="189" y="16" text-anchor="middle" font-size="10.5" fill="#334155" font-weight="700">偏转角与 t/T</text>
+    <circle cx="${pieX}" cy="${pieY}" r="${pieR}" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="3,2"/>
+    ${piePath}
+    <circle cx="${pieX}" cy="${pieY}" r="2.2" fill="#1e293b"/>
+    <text x="189" y="131" text-anchor="middle" font-size="11" fill="#b45309" font-weight="700">α = ${alphaDeg.toFixed(1)}°</text>
+    <text x="189" y="148" text-anchor="middle" font-size="10" fill="#1e3a6e">t/T = ${pct.toFixed(1)}% (${tFracStr})</text>
+  `;
+}
+
+function updateParticleFrame() {
+  const p = particleAt(state.curS, sol);
+  partGroup.position.set(p.x, p.y, PART_Z);
+
+  const vLen = clamp(0.75 + state.v * 0.14, 0.9, 2.25);
+  vArrow.set(p.x, p.y, PART_Z, p.vx, p.vy, vLen);
+
+  // 场外 B = 0 => 洛伦兹力 F_L = 0，严格隐藏力箭头！
+  if (p.inField && !state.finished) {
+    const fLen = clamp(0.72 + state.B * 0.34, 0.85, 1.85);
+    fArrow.set(p.x, p.y, PART_Z, p.fx, p.fy, fLen);
+  } else {
+    fArrow.group.visible = false;
+  }
+
+  const mood = state.finished ? 'happy' : (state.playing ? (p.inField ? 'happy' : 'wow') : 'idle');
+  if (posFace) posFace.setMood(mood);
+  if (negFace) negFace.setMood(mood);
+
+  applyVisibility();
+  rebuildActiveTrail(state.curS);
+  updateReadoutsAndSvg(p);
+}
+
+function recomputeAndDraw(resetMotion = true) {
+  sol = solvePhysics();
+  if (resetMotion) {
+    state.curS = 0;
+    state.playing = false;
+    state.finished = false;
+    $('b-play').textContent = '▶ 播放';
+  }
+  rebuildStaticScene();
+  updateParticleFrame();
+}
+
+/* ---------- 5. 笔记静态手绘图 (rough.js + 纯 SVG 降级) ---------- */
+function drawStatic() {
+  const mk = (id) => {
+    const el = $(id);
+    if (!el) return null;
+    el.innerHTML = '';
+    const rc = roughLib ? roughLib.svg(el) : null;
+    const ns = 'http://www.w3.org/2000/svg';
+    const add = (tag, attrs) => {
+      const node = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      el.appendChild(node);
+      return node;
+    };
+    const line = (x1, y1, x2, y2, opt = {}) => {
+      if (rc) el.appendChild(rc.line(x1, y1, x2, y2, { roughness: 1.0, strokeWidth: 1.7, ...opt }));
+      else add('line', { x1, y1, x2, y2, stroke: opt.stroke || '#1f3a6e', 'stroke-width': opt.strokeWidth || 1.7, 'stroke-dasharray': (opt.strokeLineDash || []).join(',') });
+    };
+    const rect = (x, y, w, h, opt = {}) => {
+      if (rc) el.appendChild(rc.rectangle(x, y, w, h, { roughness: 0.9, ...opt }));
+      else add('rect', { x, y, width: w, height: h, fill: opt.fill || 'none', stroke: opt.stroke || '#1f3a6e', 'stroke-width': opt.strokeWidth || 1.5, opacity: opt.fillOpacity || 1 });
+    };
+    const circle = (cx, cy, d, opt = {}) => {
+      if (rc) el.appendChild(rc.circle(cx, cy, d, { roughness: 0.85, ...opt }));
+      else add('circle', { cx, cy, r: d * 0.5, fill: opt.fill || 'none', stroke: opt.stroke || '#1f3a6e', 'stroke-width': opt.strokeWidth || 1.6 });
+    };
+    const arc = (cx, cy, d, start, stop, opt = {}) => {
+      if (rc) el.appendChild(rc.arc(cx, cy, d, d, start, stop, false, { roughness: 0.8, strokeWidth: 2.2, ...opt }));
+      else {
+        const r = d * 0.5;
+        const x1 = cx + r * Math.cos(start), y1 = cy + r * Math.sin(start);
+        const x2 = cx + r * Math.cos(stop), y2 = cy + r * Math.sin(stop);
+        const large = Math.abs(stop - start) > Math.PI ? 1 : 0;
+        add('path', { d: `M${x1},${y1} A${r},${r} 0 ${large},1 ${x2},${y2}`, fill: 'none', stroke: opt.stroke || '#f59e0b', 'stroke-width': opt.strokeWidth || 2.2, 'stroke-dasharray': (opt.strokeLineDash || []).join(',') });
+      }
+    };
+    const text = (x, y, s, color = '#1f3a6e', size = 12, anchor = 'middle') => {
+      const t = add('text', { x, y, fill: color, 'font-size': size, 'text-anchor': anchor, 'font-weight': 700 });
+      t.textContent = s;
+    };
+    return { el, add, line, rect, circle, arc, text };
+  };
+
+  // 图1：单直线边界劣弧 2θ vs 优弧 360°-2θ
+  const f1 = mk('fig-1');
+  if (f1) {
+    f1.add('rect', { x: 14, y: 18, width: 186, height: 86, fill: '#bae6fd', opacity: 0.35 });
+    f1.line(14, 104, 200, 104, { stroke: '#d97706', strokeWidth: 2.4 });
+    f1.line(58, 104, 108, 146, { stroke: '#dc2626', strokeLineDash: [4, 3], strokeWidth: 1.5 });
+    f1.line(158, 104, 108, 146, { stroke: '#dc2626', strokeLineDash: [4, 3], strokeWidth: 1.5 });
+    f1.add('path', { d: 'M58,104 A65.3,65.3 0 0,1 158,104', fill: 'none', stroke: '#f59e0b', 'stroke-width': 2.6 });
+    f1.circle(108, 146, 7, { fill: '#dc2626', fillStyle: 'solid', stroke: '#dc2626' });
+    f1.text(108, 159, 'O（场外）· 劣弧 α=2θ', '#b45309', 11.5);
+    f1.text(44, 96, 'θ', '#15803d', 12);
+    f1.text(170, 96, 'θ', '#15803d', 12);
+    f1.text(108, 36, '×  ×  ×  ×', '#1d4ed8', 13);
+
+    f1.add('rect', { x: 236, y: 18, width: 190, height: 112, fill: '#bae6fd', opacity: 0.35 });
+    f1.line(236, 130, 426, 130, { stroke: '#d97706', strokeWidth: 2.4 });
+    f1.line(288, 130, 330, 82, { stroke: '#dc2626', strokeLineDash: [4, 3], strokeWidth: 1.5 });
+    f1.line(372, 130, 330, 82, { stroke: '#dc2626', strokeLineDash: [4, 3], strokeWidth: 1.5 });
+    f1.add('path', { d: 'M372,130 A63.8,63.8 0 1,0 288,130', fill: 'none', stroke: '#e11d48', 'stroke-width': 2.5 });
+    f1.circle(330, 82, 7, { fill: '#dc2626', fillStyle: 'solid', stroke: '#dc2626' });
+    f1.text(330, 149, 'O（场内）· 优弧 360°−2θ', '#be123c', 11.5);
+    f1.text(330, 72, 'O', '#dc2626', 11);
+  }
+
+  // 图2：双平行直线边界相切 vs 穿出（精确几何：xL=100, xR=214, d=114, R=76, θ=60°）
+  const f2 = mk('fig-2');
+  if (f2) {
+    f2.add('rect', { x: 100, y: 14, width: 114, height: 140, fill: '#bae6fd', opacity: 0.34 });
+    f2.line(100, 12, 100, 156, { stroke: '#d97706', strokeWidth: 2.5 });
+    f2.line(214, 12, 214, 156, { stroke: '#d97706', strokeWidth: 2.5 });
+    f2.add('path', { d: 'M100,150.8 A76,76 0 1,0 100,19.2', fill: 'none', stroke: '#0284c7', 'stroke-width': 2.4 });
+    f2.add('path', { d: 'M100,150.8 A104,104 0 0,0 214,144.2', fill: 'none', stroke: '#ea580c', 'stroke-width': 2.3, 'stroke-dasharray': '5,3' });
+    f2.line(100, 85, 214, 85, { stroke: '#dc2626', strokeLineDash: [4, 3], strokeWidth: 1.4 });
+    f2.circle(138, 85, 6, { fill: '#dc2626', fillStyle: 'solid', stroke: '#dc2626' });
+    f2.circle(214, 85, 7, { fill: '#f59e0b', fillStyle: 'solid', stroke: '#b45309' });
+    f2.text(320, 68, '恰好相切折返', '#0369a1', 12);
+    f2.text(320, 88, 'd_crit = R(1 + cosθ)', '#0369a1', 11.5);
+    f2.text(320, 122, 'v 增大穿出右界 →', '#ea580c', 12);
+    f2.text(157, 34, '×  ×  ×', '#1d4ed8', 12.5);
+  }
+
+  // 图3：圆形磁场直角三角形 + 正方形最长弦
+  const f3 = mk('fig-3');
+  if (f3) {
+    // 左：圆形场
+    f3.circle(102, 86, 102, { fill: '#bae6fd', fillStyle: 'solid', stroke: '#d97706', strokeWidth: 2.2 });
+    f3.line(51, 86, 102, 86, { stroke: '#7c3aed', strokeLineDash: [4, 3], strokeWidth: 1.5 });
+    f3.line(102, 86, 102, 35, { stroke: '#7c3aed', strokeLineDash: [4, 3], strokeWidth: 1.5 });
+    f3.line(51, 86, 51, 35, { stroke: '#dc2626', strokeLineDash: [4, 3], strokeWidth: 1.5 });
+    f3.line(51, 35, 102, 35, { stroke: '#dc2626', strokeLineDash: [4, 3], strokeWidth: 1.5 });
+    f3.add('path', { d: 'M51,86 A51,51 0 0,0 102,35', fill: 'none', stroke: '#f59e0b', 'stroke-width': 2.6 });
+    f3.circle(51, 35, 6, { fill: '#dc2626', fillStyle: 'solid', stroke: '#dc2626' });
+    f3.circle(102, 86, 5, { fill: '#7c3aed', fillStyle: 'solid', stroke: '#7c3aed' });
+    f3.text(102, 154, 'tan(α/2) = r_B / R', '#7c3aed', 11.5);
+    f3.text(42, 34, 'O', '#dc2626', 11);
+    f3.text(114, 92, 'O_B', '#7c3aed', 10.5);
+
+    // 右：正方形
+    f3.add('rect', { x: 268, y: 34, width: 102, height: 102, fill: '#bae6fd', opacity: 0.36 });
+    f3.rect(268, 34, 102, 102, { stroke: '#d97706', strokeWidth: 2.2 });
+    f3.line(268, 136, 370, 34, { stroke: '#16a34a', strokeLineDash: [4, 3], strokeWidth: 1.4 });
+    f3.add('path', { d: 'M268,136 A130,130 0 0,0 370,34', fill: 'none', stroke: '#16a34a', 'stroke-width': 2.6 });
+    f3.add('path', { d: 'M268,85 A110,110 0 0,0 315,34', fill: 'none', stroke: '#9333ea', 'stroke-width': 2.2, 'stroke-dasharray': '4,3' });
+    f3.text(319, 154, '绿：对角线最长弦 · 紫：短弦', '#15803d', 11.2);
+  }
+}
+
+/* ---------- 6. 控件事件与预设切换 ---------- */
+function applyPreset(name) {
+  const p = PRESETS[name] || PRESETS.p1;
+  state.preset = name;
+  state.v = p.v;
+  state.B = p.B;
+  state.thetaDeg = p.thetaDeg;
+  state.d = p.d;
+  state.qSign = p.qSign;
+  state.bSign = p.bSign;
+
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  $('s-v').value = p.v; $('o-v').textContent = `${p.v.toFixed(1)} m/s`;
+  $('s-b').value = p.B; $('o-b').textContent = `${p.B.toFixed(1)} T`;
+  $('s-th').value = p.thetaDeg; $('o-th').textContent = `${p.thetaDeg}°`;
+  $('lbl-th').innerHTML = name === 'p3' ? '径向角 <b>θ</b>' : (name === 'p4' ? '入射角 <b>θ</b>' : '夹角 <b>θ</b>');
+
+  const sd = $('s-d');
+  sd.min = p.dMin; sd.max = p.dMax; sd.value = p.d; sd.disabled = !!p.dDisabled;
+  $('lbl-d').innerHTML = p.dLabel;
+  $('o-d').textContent = p.dDisabled ? '无界' : `${p.d.toFixed(1)} m`;
+
+  recomputeAndDraw(true);
+  stage.classList.remove('flash'); void stage.offsetWidth; stage.classList.add('flash');
+  setTimeout(() => stage.classList.remove('flash'), 320);
+
+  if (name === 'p2') showToast('🎯 恰好相切临界：d = R(1+cos60°) = 3.00 m，试着把速度 v 拉到 5.0+！', 2800);
+  else if (name === 'p3') showToast('⭕ 径向射入必径向射出！tan(α/2) = r_B/R = 1 ⇒ α = 90°', 2600);
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+
+$('s-v').addEventListener('input', e => {
+  state.v = parseFloat(e.target.value);
+  $('o-v').textContent = `${state.v.toFixed(1)} m/s`;
+  recomputeAndDraw(true);
+});
+$('s-b').addEventListener('input', e => {
+  state.B = parseFloat(e.target.value);
+  $('o-b').textContent = `${state.B.toFixed(1)} T`;
+  recomputeAndDraw(true);
+});
+$('s-th').addEventListener('input', e => {
+  state.thetaDeg = parseInt(e.target.value, 10);
+  $('o-th').textContent = `${state.thetaDeg}°`;
+  recomputeAndDraw(true);
+});
+$('s-d').addEventListener('input', e => {
+  state.d = parseFloat(e.target.value);
+  $('o-d').textContent = `${state.d.toFixed(1)} m`;
+  recomputeAndDraw(true);
+});
+
+$('b-play').addEventListener('click', () => {
+  if (state.finished || state.curS >= sol.totalS - 1e-3) {
+    state.curS = 0;
+    state.finished = false;
+    state.playing = true;
+    $('b-play').textContent = '⏸ 暂停';
+  } else {
+    state.playing = !state.playing;
+    $('b-play').textContent = state.playing ? '⏸ 暂停' : '▶ 继续';
+  }
+  updateParticleFrame();
+});
+
+$('b-reset').addEventListener('click', () => applyPreset(state.preset));
+
+$('b-charge').addEventListener('click', () => {
+  state.qSign = -state.qSign;
+  recomputeAndDraw(true);
+  showToast(state.qSign > 0 ? '⊕ 已切换为正电荷 +q（左手四指顺速度方向）' : '⊖ 已切换为负电荷 −q（左手四指逆速度方向）', 2000);
+});
+
+$('b-bdir').addEventListener('click', () => {
+  state.bSign = -state.bSign;
+  recomputeAndDraw(true);
+  showToast(state.bSign < 0 ? '⊗ 磁场切换为「× 入屏」（−Z 方向）' : '⊙ 磁场切换为「· 出屏」（+Z 方向）', 2000);
+});
+
+$('chk-vec').addEventListener('change', e => { state.showVec = e.target.checked; applyVisibility(); });
+$('chk-geom').addEventListener('change', e => { state.showGeom = e.target.checked; applyVisibility(); });
+$('chk-field').addEventListener('change', e => { state.showField = e.target.checked; applyVisibility(); });
+$('chk-lbl').addEventListener('change', e => { state.showLbl = e.target.checked; applyVisibility(); });
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    controls.enableDamping = false;
+    if (btn.dataset.view === 'persp') camera.position.set(3.2, 1.6, 12.6);
+    else if (btn.dataset.view === 'front') camera.position.set(0, -0.05, 13.0);
+    else camera.position.set(10.2, 1.4, 7.6);
+    controls.target.set(0, -0.1, 0);
+    controls.update();
+    controls.enableDamping = true;
+  });
+});
+
+/* ---------- 7. 自适应尺寸、线圈装订与主循环 ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStatic();
+applyPreset('p1');
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.033, (now - lastT) / 1000);
+  lastT = now;
+
+  if (state.playing) {
+    const prevS = state.curS;
+    const speedAnim = state.v * 0.44; // 清晰慢放，保持不同 v 的相对快慢关系
+    state.curS += speedAnim * dt;
+    if (prevS <= sol.arcLen && state.curS > sol.arcLen) {
+      showToast('🚀 粒子飞出磁场！洛伦兹力 F_L = 0，沿切线做匀速直线运动', 2000);
+    }
+    const p = particleAt(Math.min(state.curS, sol.totalS), sol);
+    if (state.curS >= sol.totalS || Math.abs(p.x) > VIEW_X + 0.1 || Math.abs(p.y) > VIEW_Y + 0.1) {
+      state.curS = Math.min(state.curS, sol.totalS);
+      state.playing = false;
+      state.finished = true;
+      $('b-play').textContent = '▶ 重播';
+    }
+    updateParticleFrame();
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

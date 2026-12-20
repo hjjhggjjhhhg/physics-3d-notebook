@@ -158,6 +158,10 @@ window.NB_PAGES = [
 <!-- 必须用普通 script（禁止 type="module"）以确保 file:// 协议直接打开零 CORS 错误 -->
 <link rel="stylesheet" href="../shared/notebook-ux.css">
 <script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<!-- 如用到 PROP-* 立绘/表面贴图时取消下方注释：<script src="../shared/props-pack.js"></script> -->
+<script src="../shared/asset-kit.js"></script>
 </head>
 <body>
 <div id="app">
@@ -198,21 +202,21 @@ window.NB_PAGES = [
         <label class="sl"><span class="nm">参数 <b>b</b></span>
           <input type="range" id="s-b" min="0" max="10" step="0.5" value="3" style="--c:#fb923c"><output id="o-b">3.0</output></label>
       </div>
-      <div class="btns">
-        <button class="btn primary" id="b-play">▶ 播放</button>
-        <button class="btn" id="b-reset">↺ 重置</button>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
       </div>
     </div>
   </section>
 
-  <div class="binding" id="binding"></div>
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
 
   <!-- ===================== 右：方格笔记本 ===================== -->
   <section id="notebook">
     <div class="paper">
       <div class="head">
         <h1>模型名称<span>所属专题 · 经典模型</span></h1>
-        <div class="date">No. 06<br>2026.12.19</div>
+        <div class="date">No. 54<br>拓展专题</div>
       </div>
       <div class="toc"></div>
 
