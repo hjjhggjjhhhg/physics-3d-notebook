@@ -156,6 +156,7 @@ window.NB_PAGES = [
 <script defer src="../shared/notebook-ux.js"></script>
 <script src="../shared/lab-backdrop.js"></script>
 <script src="../shared/textures-pack.js"></script>
+<script src="../shared/props-pack.js"></script>
 <script src="../shared/asset-kit.js"></script>
 </head>
 <body>
@@ -525,7 +526,7 @@ pcbBoard.receiveShadow = true;
 scene.add(pcbBoard);
 
 const plinthMat = new THREE.MeshStandardMaterial({ color: '#d8bc95', roughness: 0.78 });
-window.NB_ASSETS?.applyTex(THREE, plinthMat, 'TEX-WOOD-BOARD', { repeat: [4, 2], tint: '#f7e4c7' });
+window.NB_ASSETS?.applyTex(THREE, plinthMat, 'TEX-OPTICS-TABLE', { repeat: [4, 2], tint: '#dce6f0' });
 const plinth = new THREE.Mesh(new THREE.BoxGeometry(11.1, 0.17, 6.1), plinthMat);
 plinth.position.set(0, -0.365, 0.25);
 plinth.receiveShadow = true;

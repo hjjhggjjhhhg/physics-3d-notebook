@@ -685,7 +685,8 @@ const rodGroup = new THREE.Group();
 rodGroup.position.set(2.5, ROD_Y_LOCAL, 0);
 railGroup.add(rodGroup);
 
-const rodMat = new THREE.MeshStandardMaterial({ color: '#d97736', metalness: 0.72, roughness: 0.26 });
+const rodMat = new THREE.MeshStandardMaterial({ color: '#d97736', metalness: 0.62, roughness: 0.28 });
+window.NB_ASSETS?.applyTex(THREE, rodMat, 'TEX-COPPER-COIL', { repeat: [1, 3], tint: '#f6d0a8', metalness: 0.58, roughness: 0.30 });
 const rodGeo = new THREE.CylinderGeometry(ROD_R, ROD_R, ROD_LEN, 28);
 rodGeo.rotateX(Math.PI / 2);
 const rodMesh = new THREE.Mesh(rodGeo, rodMat);

@@ -759,7 +759,7 @@ scene.add(fillLight);
 // 水平实验地面（严格顶面 y = -4.60）
 const floorMat = new THREE.MeshStandardMaterial({ color: '#f3f7fb', emissive: '#e2ecf6', emissiveIntensity: 0.2, roughness: 0.88 });
 if (window.NB_ASSETS) {
-  window.NB_ASSETS.applyTex(THREE, floorMat, 'TEX-LAB-FLOOR', { repeat: [6, 3], tint: '#ffffff' });
+  window.NB_ASSETS.applyTex(THREE, floorMat, 'TEX-CLOUD-CHAMBER', { repeat: [6, 3], tint: '#e2ecfa' });
 }
 const floorSlab = new THREE.Mesh(new THREE.BoxGeometry(32, 0.36, 12.0), floorMat);
 floorSlab.position.set(0, -4.78, 1.8);

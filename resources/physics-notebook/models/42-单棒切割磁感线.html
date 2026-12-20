@@ -670,7 +670,8 @@ scene.add(bumperGroup);
 /* -------- 铜质切割导体棒（底面严格 y = 0.78 零穿轨） -------- */
 const rodGroup = new THREE.Group();
 rodGroup.position.set(X0_3D, ROD_Y, 0);
-const copperMat = new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.28, metalness: 0.72, emissive: '#9a3412', emissiveIntensity: 0.12 });
+const copperMat = new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.30, metalness: 0.58, emissive: '#9a3412', emissiveIntensity: 0.10 });
+if (window.NB_ASSETS) window.NB_ASSETS.applyTex(THREE, copperMat, 'TEX-COPPER-COIL', { repeat: [1, 3], tint: '#f6c89f', metalness: 0.58, roughness: 0.30 });
 const rodBody = new THREE.Mesh(new THREE.CylinderGeometry(ROD_R, ROD_R, 1.0, 28).rotateX(Math.PI / 2), copperMat);
 rodBody.castShadow = true;
 const capMat = new THREE.MeshStandardMaterial({ color: '#9a3412', roughness: 0.35, metalness: 0.65 });

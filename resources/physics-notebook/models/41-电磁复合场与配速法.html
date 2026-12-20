@@ -428,7 +428,8 @@ boxEdges.position.set(0, BOX_CY, 0);
 chamberGroup.add(boxEdges);
 
 // 箱底轻量金属托框
-const rimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.35, roughness: 0.5 });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.25, roughness: 0.62 });
+window.NB_ASSETS?.applyTex(THREE, rimMat, 'TEX-CLOUD-CHAMBER', { repeat: [4, 2], tint: '#d8e6f8', roughness: 0.62 });
 const baseSlab = new THREE.Mesh(new THREE.BoxGeometry(BX + 0.08, 0.05, BZ + 0.08), rimMat);
 baseSlab.position.set(0, BOX_BOT - 0.025, 0);
 chamberGroup.add(baseSlab);

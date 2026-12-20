@@ -149,6 +149,7 @@ window.NB_PAGES = [
 <script defer src="../shared/notebook-ux.js"></script>
 <script src="../shared/lab-backdrop.js"></script>
 <script src="../shared/textures-pack.js"></script>
+<script src="../shared/props-pack.js"></script>
 <script src="../shared/asset-kit.js"></script>
 </head>
 <body>
@@ -368,7 +369,7 @@ const tableTop = new THREE.Mesh(
 );
 tableTop.position.set(0, -0.18, 0);
 scene.add(tableTop);
-window.NB_ASSETS?.applyTex(THREE, tableTop, 'TEX-WOOD-BOARD', { repeat: [4, 2], tint: '#ecd8bd', roughness: 0.68 });
+window.NB_ASSETS?.applyTex(THREE, tableTop, 'TEX-OPTICS-TABLE', { repeat: [4, 2], tint: '#d8e3ee', roughness: 0.72 });
 
 const railMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.6, roughness: 0.32 });
 window.NB_ASSETS?.applyTex(THREE, railMat, 'TEX-METAL-BRUSH', { repeat: [3, 1], tint: '#d4dce6', metalness: 0.55, roughness: 0.34 });
@@ -419,6 +420,14 @@ const lCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.12, 22
 lCollar.rotation.z = Math.PI / 2; lCollar.position.x = -0.45;
 const lTip = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), new THREE.MeshBasicMaterial({ color: 0xff3b3b }));
 laserGroup.add(lBody, lNozzle, lCollar, lTip);
+/* [BATCH2-PROP] */
+if (window.NB_ASSETS?.makePropCard) {
+  const prismProp = window.NB_ASSETS.makePropCard(THREE, 'PROP-PRISM-CRYSTAL', {
+    height: 1.15, anchorY: 'bottom', offset: [4.65, 0.0, 1.35], shadow: true
+  });
+  scene.add(prismProp);
+}
+/* [/BATCH2-PROP] */
 scene.add(laserGroup);
 
 // 动态容器：玻璃体、光束与 3D 标签

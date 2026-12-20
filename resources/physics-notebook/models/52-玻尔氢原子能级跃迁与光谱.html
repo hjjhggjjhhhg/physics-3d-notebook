@@ -542,7 +542,7 @@ scene.add(coreLight);
 
 // 实验室亮蓝紫瓷砖地板（y = FLOOR_Y = -1.45）
 const floorMat = new THREE.MeshStandardMaterial({ color: '#c7d2fe', emissive: '#a5b4fc', emissiveIntensity: 0.16, roughness: 0.82 });
-if (window.NB_ASSETS) window.NB_ASSETS.applyTex(THREE, floorMat, 'TEX-LAB-FLOOR', { repeat: [8, 6], tint: '#dde5ff' });
+if (window.NB_ASSETS) window.NB_ASSETS.applyTex(THREE, floorMat, 'TEX-CLOUD-CHAMBER', { repeat: [8, 6], tint: '#d8e2ff' });
 const labFloor = new THREE.Mesh(new THREE.PlaneGeometry(34, 24), floorMat);
 labFloor.rotation.x = -Math.PI / 2;
 labFloor.position.set(0, FLOOR_Y, 3.2);

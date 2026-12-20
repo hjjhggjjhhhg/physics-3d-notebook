@@ -528,9 +528,10 @@ const copperMat = new THREE.MeshStandardMaterial({
   color: 0xd97724,
   emissive: 0x000000,
   emissiveIntensity: 0,
-  metalness: 0.65,
-  roughness: 0.26
+  metalness: 0.56,
+  roughness: 0.30
 });
+window.NB_ASSETS?.applyTex(THREE, copperMat, 'TEX-COPPER-COIL', { repeat: [1, 3], tint: '#f6c89f', metalness: 0.56, roughness: 0.30 });
 const wireR = 0.056;
 const barTop = new THREE.Mesh(new THREE.CylinderGeometry(wireR, wireR, 1, 16), copperMat);
 barTop.rotation.z = Math.PI / 2;

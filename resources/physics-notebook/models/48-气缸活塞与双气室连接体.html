@@ -851,9 +851,11 @@ const dPistBody = new THREE.Mesh(new THREE.CylinderGeometry(D_R_IN - 0.008, D_R_
 dPistBody.rotation.z = Math.PI / 2;
 dPistBody.castShadow = true;
 dPiston.add(dPistBody);
+const dInsMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.62 });
+window.NB_ASSETS?.applyTex(THREE, dInsMat, 'TEX-THERMAL-INSUL', { repeat: [3, 1], tint: '#fde68a', roughness: 0.62 });
 const dInsRing = new THREE.Mesh(
   new THREE.CylinderGeometry(D_R_IN - 0.004, D_R_IN - 0.004, 0.09, 44),
-  new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.55 })
+  dInsMat
 );
 dInsRing.rotation.z = Math.PI / 2;
 dPiston.add(dInsRing);

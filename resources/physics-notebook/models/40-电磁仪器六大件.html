@@ -398,9 +398,9 @@ window.addLabBackdrop?.(THREE, scene, {
 const applyTex = (m, name, opts) => window.NB_ASSETS?.applyTex(THREE, m, name, opts);
 const mkMat = (color, opts = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.36, metalness: 0.35, ...opts });
 const mMetal = mkMat('#cbd5e1', { metalness: 0.55, roughness: 0.28 }); applyTex(mMetal, 'TEX-METAL-BRUSH', { repeat: [2, 2], tint: '#e2e8f0' });
-const mRed = mkMat('#fda4af', { metalness: 0.3, roughness: 0.32 }); applyTex(mRed, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#fda4af' });
-const mBlue = mkMat('#7dd3fc', { metalness: 0.3, roughness: 0.32 }); applyTex(mBlue, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#7dd3fc' });
-const mCopper = mkMat('#fdba74', { metalness: 0.65, roughness: 0.28 }); applyTex(mCopper, 'TEX-METAL-BRUSH', { repeat: [2, 2], tint: '#fbbf24' });
+const mRed = mkMat('#fda4af', { metalness: 0.14, roughness: 0.52 }); applyTex(mRed, 'TEX-MAGNET-POLE', { repeat: [2, 1], tint: '#fda4af', roughness: 0.52, metalness: 0.14 });
+const mBlue = mkMat('#7dd3fc', { metalness: 0.14, roughness: 0.52 }); applyTex(mBlue, 'TEX-MAGNET-POLE', { repeat: [2, 1], tint: '#7dd3fc', roughness: 0.52, metalness: 0.14 });
+const mCopper = mkMat('#fdba74', { metalness: 0.58, roughness: 0.30 }); applyTex(mCopper, 'TEX-COPPER-COIL', { repeat: [2, 2], tint: '#ffd9b3', metalness: 0.58, roughness: 0.30 });
 const mGlass = mkMat('#bae6fd', { transparent: true, opacity: 0.30, roughness: 0.12, metalness: 0.08, depthWrite: false }); applyTex(mGlass, 'TEX-GLASS-DIEL', { repeat: [2, 1], tint: '#e0f2fe', opacity: 0.32 });
 const mWood = mkMat('#f3ede3', { roughness: 0.72, metalness: 0.05 }); applyTex(mWood, 'TEX-WOOD-BOARD', { repeat: [2, 1], tint: '#e6c8a0' });
 const mDark = mkMat('#475569', { metalness: 0.45, roughness: 0.45 });

@@ -154,6 +154,7 @@ window.NB_PAGES = [
 <script defer src="../shared/notebook-ux.js"></script>
 <script src="../shared/lab-backdrop.js"></script>
 <script src="../shared/textures-pack.js"></script>
+<script src="../shared/props-pack.js"></script>
 <script src="../shared/asset-kit.js"></script>
 </head>
 <body>
@@ -396,7 +397,8 @@ function computePhysics() {
   const F_abs = (P.power / C_LIGHT) * cosT;
   const F_ref = (2 * P.power / C_LIGHT) * cosT;
   const Fn = k * (P.power / C_LIGHT) * cosT;
-  const Fx = Fn * cosT;
+  // 吸收态光子传递全部水平动量 P/c，反射态仅反转法向动量：Fx = (P/c)[(1 - α) + 2α cos²θ]
+  const Fx = (P.power / C_LIGHT) * ((1 - P.alpha) + 2 * P.alpha * cosT * cosT);
   const dp = Fn * DT_ELEM;
   const pressure = Fn / Sm2; // 光压强 Pa
   return { mode: 'laser', k, rad, cosT, sinT, Sm2, L, dE, pIn, F_abs, F_ref, Fn, Fx, dp, pressure };
@@ -530,6 +532,15 @@ gaugeDial.position.set(-4.85, Y_AXIS + 0.85, 0);
 const gaugeRim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 10, 24), darkMetalMat);
 gaugeRim.position.set(-4.85, Y_AXIS + 0.85, 0);
 headWater.add(wBody, wCone, wRing, gaugeStem, gaugeDial, gaugeRim);
+/* [BATCH2-PROP] */
+if (window.NB_ASSETS?.makePropCard) {
+  const nozzleCard = window.NB_ASSETS.makePropCard(THREE, 'PROP-WATER-NOZZLE', {
+    width: 1.92, anchorY: 'center', offset: [X_NOZZLE - 0.94, Y_AXIS, 0.04]
+  });
+  headWater.add(nozzleCard);
+  wBody.visible = false; wCone.visible = false; wRing.visible = false;
+}
+/* [/BATCH2-PROP] */
 emitterGroup.add(headWater);
 
 // 2) 风洞鼓风筒 headWind（出口位于 x = -3.80，内置旋转扇叶）

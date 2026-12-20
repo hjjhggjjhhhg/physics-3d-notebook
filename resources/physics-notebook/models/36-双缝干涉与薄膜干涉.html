@@ -158,6 +158,7 @@ window.NB_PAGES = [
 <script defer src="../shared/notebook-ux.js"></script>
 <script src="../shared/lab-backdrop.js"></script>
 <script src="../shared/textures-pack.js"></script>
+<script src="../shared/props-pack.js"></script>
 <script src="../shared/asset-kit.js"></script>
 </head>
 <body>
@@ -499,7 +500,7 @@ scene.add(floorGrid);
 
 // 光学实验台桌面（top 严格位于 y = 0.0）
 const tableMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65, metalness: 0.08 });
-window.NB_ASSETS?.applyTex(THREE, tableMat, 'TEX-LAB-FLOOR', { repeat: [6, 3], tint: '#f4f7fc' });
+window.NB_ASSETS?.applyTex(THREE, tableMat, 'TEX-OPTICS-TABLE', { repeat: [6, 3], tint: '#dce6f0' });
 const tableTop = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.40, 6.8), tableMat);
 tableTop.position.set(0, -0.20, 0);
 scene.add(tableTop);

@@ -158,6 +158,7 @@ window.NB_PAGES = [
 <script defer src="../shared/notebook-ux.js"></script>
 <script src="../shared/lab-backdrop.js"></script>
 <script src="../shared/textures-pack.js"></script>
+<script src="../shared/props-pack.js"></script>
 <script src="../shared/asset-kit.js"></script>
 </head>
 <body>
@@ -518,7 +519,7 @@ if (window.addLabBackdrop) {
 
 // 自定义实验室铺砖实验板 (TEX-LAB-FLOOR)，顶面严格位于 y = -2.60
 const floorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.04 });
-if (window.NB_ASSETS) window.NB_ASSETS.applyTex(THREE, floorMat, 'TEX-LAB-FLOOR', { repeat: [6, 3], tint: '#ffffff' });
+if (window.NB_ASSETS) window.NB_ASSETS.applyTex(THREE, floorMat, 'TEX-CLOUD-CHAMBER', { repeat: [6, 3], tint: '#e2ecfa' });
 const floorPlate = new THREE.Mesh(new THREE.BoxGeometry(24, 0.16, 12), floorMat);
 floorPlate.position.set(0, -2.68, 1.8);
 floorPlate.receiveShadow = true;
@@ -548,6 +549,14 @@ barL.position.set(-CHAM_W * 0.5 - 0.09, 0, -1.15);
 const barR = new THREE.Mesh(new THREE.BoxGeometry(0.18, CHAM_H, 0.24), frameMat);
 barR.position.set(CHAM_W * 0.5 + 0.09, 0, -1.15);
 chamberGroup.add(barTop, barBot, barL, barR);
+/* [BATCH2-PROP] */
+if (window.NB_ASSETS?.makePropCard) {
+  const radSrcCard = window.NB_ASSETS.makePropCard(THREE, 'PROP-RADIOACTIVE-SOURCE', {
+    height: 1.45, anchorY: 'bottom', offset: [-6.4, -2.60, -0.55], shadow: true
+  });
+  scene.add(radSrcCard);
+}
+/* [/BATCH2-PROP] */
 
 // 双支撑立柱与底座脚（从框架底缘 y_local = -2.73 即 y_world = -2.18 到地板 y_world = -2.60）
 [-3.2, 3.2].forEach(lx => {

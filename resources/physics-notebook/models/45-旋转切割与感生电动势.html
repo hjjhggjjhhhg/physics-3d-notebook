@@ -504,7 +504,9 @@ function makeMetalMat(tint = '#dce4ef', metalness = 0.58, roughness = 0.34, rx =
   return m;
 }
 function makeCopperMat(rx = 2, ry = 2) {
-  return makeMetalMat('#f2b179', 0.65, 0.28, rx, ry);
+  const m = new THREE.MeshStandardMaterial({ color: 0xf2b179, roughness: 0.30, metalness: 0.58 });
+  window.NB_ASSETS?.applyTex(THREE, m, 'TEX-COPPER-COIL', { repeat: [rx, ry], tint: '#fbd0a8', roughness: 0.30, metalness: 0.58 });
+  return m;
 }
 function makeDiskFaceTexture() {
   const c = document.createElement('canvas');

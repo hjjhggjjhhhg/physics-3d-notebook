@@ -908,7 +908,7 @@ scene.add(pvtGroup);
 
 // 木质实验底板（y: 0 -> 0.16）
 const plinthMat = new THREE.MeshStandardMaterial({ color: 0xf6e4c8, roughness: 0.74 });
-window.NB_ASSETS?.applyTex(THREE, plinthMat, 'TEX-WOOD-BOARD', { repeat: [2, 2], tint: '#fae8cf' });
+window.NB_ASSETS?.applyTex(THREE, plinthMat, 'TEX-THERMAL-INSUL', { repeat: [2, 2], tint: '#fdf2df', roughness: 0.72 });
 const plinth = new THREE.Mesh(new THREE.BoxGeometry(SX + 1.15, 0.16, SZ + 1.05), plinthMat);
 plinth.position.set(BOX_CX - 0.02, 0.08, BOX_CZ + 0.02);
 plinth.receiveShadow = true;
