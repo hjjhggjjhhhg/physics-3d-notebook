@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>变质量气体（打气/抽气/漏气）· 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#0284c7; --c3:#16a34a; --c4:#ea580c; --aux:#7c3aed;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#dff7fc;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(15,28,48,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-cyan{background:rgba(8,145,178,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b;border:1px solid #cbd5e1}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 178px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 9px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);font-size:12.4px;line-height:1.55;min-width:258px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.16);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.97);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.26);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#0891b2,#0284c7);border-color:#bae6fd;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 15px}
+.sl{display:grid;grid-template-columns:76px 1fr 56px;align-items:center;gap:6px;font-size:12.4px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#38bdf8);border:2px solid #fff;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:24px 24px 90px 58px;font-size:15.5px;line-height:1.66}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:12px}
+.head h1{font-size:25px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:18px}
+.main section{margin-bottom:20px}
+h2{font-size:19px;color:#1a2233;display:inline-block;margin:4px 0 7px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:6px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700;margin-top:6px;font-size:14.8px}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlb{background:linear-gradient(transparent 55%,rgba(125,211,252,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.2;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.formula{margin:7px 0 7px 4px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.72);font-size:15.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:6px 0;padding:6px 10px;border:2px dashed #0284c7;border-radius:9px;background:rgba(240,249,255,.82);font-size:13.8px;line-height:1.52}
+.tip.warn{border-color:#d97706;background:rgba(255,251,235,.86)}
+svg.fig{display:block;width:100%;max-width:460px;height:auto;margin:5px 0 3px;background:rgba(255,255,255,.55);border-radius:8px;border:1.5px dashed rgba(100,116,139,.3)}
+.cap{font-size:12px;color:#6b7280;margin:-1px 0 5px}
+.demo{font:700 13.4px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1;font-size:14.2px}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f;margin-top:2px}
+.check{list-style:none;font-size:14px}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#15803d;font-style:normal;font-weight:700}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.2px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left;vertical-align:top}
+table.cmp th{background:rgba(186,230,253,.52)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:17px 13px 11px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.5px;line-height:1.46}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(165,243,252,.78)}
+.sticky h3{font-size:15.5px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 6px}
+.kv span:nth-child(odd){color:#475569;font-size:12.4px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:#0f172a;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12px;background:rgba(255,255,255,.78);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px;background:rgba(255,255,255,.55);border-radius:6px}
+.sticky2{margin-top:14px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '等效体积与打气', sections: ['s1'] },
+  { title: '真空抽气与衰减', sections: ['s2'] },
+  { title: '分装与加热漏气', sections: ['s3'], foldTables: true },
+  { title: '例题与易错清单', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ================= 左：3D 舞台 ================= -->
+  <div id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">变质量气体 <small id="hud-title-sub">第 49 章 · 等效体积与克拉珀龙</small></div>
+        <div class="legend">
+          <span><i style="background:#0ea5e9"></i>低压/常压气体</span>
+          <span><i style="background:#f97316"></i>高压/高温气体</span>
+          <span><i style="background:#22c55e"></i>活门开启</span>
+          <span><i style="background:#ef4444"></i>单向截止</span>
+        </div>
+        <div class="readout" id="readout">正在初始化 3D 变质量气体实验台…</div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" id="btn-view-iso">🎥 斜视</button>
+      <button class="chip" id="btn-view-front">📐 正视</button>
+      <button class="chip" id="btn-view-top">🛰 俯视</button>
+      <label class="chip"><input type="checkbox" id="chk-labels" checked> 标注</label>
+      <label class="chip"><input type="checkbox" id="chk-particles" checked> 分子粒子</label>
+      <label class="chip"><input type="checkbox" id="chk-arrows" checked> 气流箭头</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">🏀 p1 等温打气</button>
+        <button class="pbtn" data-preset="p2">💨 p2 真空抽气</button>
+        <button class="pbtn" data-preset="p3">🧪 p3 等温分装</button>
+        <button class="pbtn" data-preset="p4">🔥 p4 加热漏气</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span>容积 V₀</span><input type="range" id="sl-V0" min="5" max="20" step="0.5" value="10" style="--c:#38bdf8"><output id="out-V0">10.0 L</output></label>
+        <label class="sl"><span>气筒 ΔV</span><input type="range" id="sl-dV" min="1" max="5" step="0.5" value="2" style="--c:#f59e0b"><output id="out-dV">2.0 L</output></label>
+        <label class="sl"><span>操作 n</span><input type="range" id="sl-n" min="0" max="10" step="1" value="3" style="--c:#22c55e"><output id="out-n">3 次</output></label>
+        <label class="sl"><span>温度 T</span><input type="range" id="sl-T" min="300" max="600" step="5" value="300" style="--c:#fb7185"><output id="out-T">300 K</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="btn-play">▶ 开始演示</button>
+        <button class="act-btn" id="btn-step">⏭ 单步 +1</button>
+        <button class="act-btn" id="btn-reset">↺ 重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 中间：可拖拽装订脊 ================= -->
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ================= 右：方格笔记本 ================= -->
+  <div id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>49 · 变质量气体 <span>打气 / 抽气 / 分装 / 漏气</span></h1>
+        <div class="date">选择性必修第三册<br>气体 · 克拉珀龙方程与等效体积</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <!-- ===== 第 1 页：打气与等效体积法 ===== -->
+          <section id="s1">
+            <h2><span class="no">1</span>等效体积法 &amp; 等温打气（线性暴增）</h2>
+            <ul class="pen">
+              <li>变质量问题的核心绝招：<span class="hl">把“漏进/抽出”的气体一并圈进研究对象</span>，变质量瞬间化为定质量！</li>
+              <li>篮球/储气罐（容积 <i>V</i><sub>0</sub>，初始常压 <i>p</i><sub>0</sub>=1 atm）用单次容积 Δ<i>V</i> 的打气筒等温打气 <i>n</i> 次：相当于把初态总体积 <i>V</i><sub>0</sub> + <i>n</i>Δ<i>V</i> 的常压空气，一口气<span class="hlb">等温压进 <i>V</i><sub>0</sub></span>。</li>
+            </ul>
+            <div class="formula key">
+              <div class="row"><i>p</i><sub>0</sub>(<i>V</i><sub>0</sub> + <i>n</i>Δ<i>V</i>) = <i>p<sub>n</sub></i><i>V</i><sub>0</sub> &nbsp;⇒&nbsp; <span class="circ"><i>p<sub>n</sub></i> = <i>p</i><sub>0</sub> + <i>n</i> · <span class="frac"><span><i>p</i><sub>0</sub>Δ<i>V</i></span><span><i>V</i><sub>0</sub></span></span></span></div>
+              <div class="row">升温耦合校验：<i>p<sub>n</sub></i> = <span class="frac"><span><i>T</i></span><span><i>T</i><sub>1</sub></span></span> · [<i>p</i><sub>0</sub> + <i>n</i><span class="frac"><span><i>p</i><sub>0</sub>Δ<i>V</i></span><span><i>V</i><sub>0</sub></span></span>]，摩尔数 <i>ν</i> = <span class="frac"><span><i>p<sub>n</sub></i><i>V</i><sub>0</sub></span><span><i>RT</i></span></span></div>
+            </div>
+            <svg class="fig" id="fig1" viewBox="0 0 440 155" aria-label="打气等效体积示意图"></svg>
+            <p class="cap">图 1 · 每次拉出活塞吸入 Δ<i>V</i> 常压空气，推入时单向活门开启，总压强呈等差数列线性增长。</p>
+            <div class="tip" id="tip-p1">实时公式代入加载中…</div>
+            <button class="demo" data-preset="p1">🏀 切到 3D：等温打气演示（p1）</button>
+          </section>
+
+          <!-- ===== 第 2 页：真空泵等温抽气 ===== -->
+          <section id="s2">
+            <h2><span class="no">2</span>真空泵等温抽气（等比指数衰减）</h2>
+            <ul class="pen">
+              <li>为什么抽气越抽越难？因为每次抽气先把罐内气体<span class="hl">等温膨胀到 <i>V</i><sub>0</sub> + Δ<i>V</i></span>，再排掉 Δ<i>V</i> 这一份——<strong>压强每次只乘一个小于 1 的公比！</strong></li>
+              <li>注意：单次抽气时，罐内与气筒连通阀<strong>开启</strong>，排气阀<strong>关闭</strong>；回推排气时顺序正好相反。</li>
+            </ul>
+            <div class="formula key">
+              <div class="row">第 1 次：<i>p</i><sub>1</sub> = <i>p</i><sub>0</sub> · <span class="frac"><span><i>V</i><sub>0</sub></span><span><i>V</i><sub>0</sub> + Δ<i>V</i></span></span> &nbsp;&nbsp;→&nbsp;&nbsp; 第 <i>n</i> 次：<span class="circ"><i>p<sub>n</sub></i> = <i>p</i><sub>0</sub> · (<span class="frac"><span><i>V</i><sub>0</sub></span><span><i>V</i><sub>0</sub> + Δ<i>V</i></span></span>)<sup><i>n</i></sup></span></div>
+              <div class="row">残余摩尔数占比：<span class="frac"><span><i>ν<sub>n</sub></i></span><span><i>ν</i><sub>0</sub></span></span> = <span class="frac"><span><i>m<sub>n</sub></i></span><span><i>m</i><sub>0</sub></span></span> = (<span class="frac"><span><i>V</i><sub>0</sub></span><span><i>V</i><sub>0</sub> + Δ<i>V</i></span></span>)<sup><i>n</i></sup> &nbsp;（永远 &gt; 0，抽不成绝对真空！）</div>
+            </div>
+            <svg class="fig" id="fig2" viewBox="0 0 440 160" aria-label="抽气等比衰减示意图"></svg>
+            <p class="cap">图 2 · 每拉出 1 次，剩余气体按公比 <i>q</i> = <i>V</i><sub>0</sub>/(<i>V</i><sub>0</sub>+Δ<i>V</i>) 递减，呈等比曲线渐近趋零。</p>
+            <div class="tip" id="tip-p2">实时公式代入加载中…</div>
+            <button class="demo" data-preset="p2">💨 切到 3D：真空抽气演示（p2）</button>
+          </section>
+
+          <!-- ===== 第 3 页：分装小瓶与加热漏气 ===== -->
+          <section id="s3">
+            <h2><span class="no">3</span>等温分装小瓶 &amp; 加热开口漏气</h2>
+            <div class="formula">
+              <div class="row"><b>分装小瓶：</b><i>p</i><sub>1</sub><i>V</i><sub>1</sub> = <i>p</i><sub>0</sub><i>V</i><sub>1</sub> + <i>N</i> · <i>p</i><sub>2</sub><i>V</i><sub>2</sub> &nbsp;⇒&nbsp; <i>N</i> = <span class="frac"><span>(<i>p</i><sub>1</sub> − <i>p</i><sub>0</sub>)<i>V</i><sub>1</sub></span><span><i>p</i><sub>2</sub><i>V</i><sub>2</sub></span></span>（去尾取整！）</div>
+              <div class="row"><b>加热漏气（等压开口）：</b><span class="frac"><span><i>m</i>′</span><span><i>m</i><sub>0</sub></span></span> = <span class="frac"><span><i>ν</i>′</span><span><i>ν</i><sub>0</sub></span></span> = <span class="frac"><span><i>T</i><sub>1</sub></span><span><i>T</i><sub>2</sub></span></span> &nbsp;⇒&nbsp; <span class="circ"><span class="frac"><span>Δ<i>m</i></span><span><i>m</i><sub>0</sub></span></span> = 1 − <span class="frac"><span><i>T</i><sub>1</sub></span><span><i>T</i><sub>2</sub></span></span></span></div>
+            </div>
+            <svg class="fig" id="fig3" viewBox="0 0 440 155" aria-label="分装残压与加热漏气示意图"></svg>
+            <p class="cap">图 3 · 左：高压大钢瓶分装至小瓶，大瓶内必留常压残余 <i>p</i><sub>0</sub>=1 atm；右：开口升温气体膨胀溢出。</p>
+            <table class="cmp">
+              <thead><tr><th>模型情景</th><th>守恒/等效条件</th><th>核心公式</th><th>变化趋势</th></tr></thead>
+              <tbody>
+                <tr><td>p1 等温打气</td><td><i>p</i><sub>0</sub>(<i>V</i><sub>0</sub>+<i>n</i>Δ<i>V</i>)=<i>p<sub>n</sub>V</i><sub>0</sub></td><td><i>p<sub>n</sub></i>=<i>p</i><sub>0</sub>+<i>n</i>(<i>p</i><sub>0</sub>Δ<i>V</i>/<i>V</i><sub>0</sub>)</td><td>等差线性暴增</td></tr>
+                <tr><td>p2 真空抽气</td><td><i>p<sub>k</sub>V</i><sub>0</sub>=<i>p</i><sub><i>k</i>+1</sub>(<i>V</i><sub>0</sub>+Δ<i>V</i>)</td><td><i>p<sub>n</sub></i>=<i>p</i><sub>0</sub>[<i>V</i><sub>0</sub>/(<i>V</i><sub>0</sub>+Δ<i>V</i>)]<sup><i>n</i></sup></td><td>等比指数衰减</td></tr>
+                <tr><td>p3 等温分装</td><td>总物质的量守恒</td><td><i>N</i>=⌊(<i>p</i><sub>1</sub>−<i>p</i><sub>0</sub>)<i>V</i><sub>1</sub>/(<i>p</i><sub>2</sub><i>V</i><sub>2</sub>)⌋</td><td>线性降压止于 1 atm</td></tr>
+                <tr><td>p4 开口升温</td><td>等压 <i>p</i>=<i>p</i><sub>0</sub> 不变</td><td>Δ<i>m</i>/<i>m</i><sub>0</sub>=1−<i>T</i><sub>1</sub>/<i>T</i><sub>2</sub></td><td>分子数按 1/<i>T</i> 流失</td></tr>
+              </tbody>
+            </table>
+            <div class="tip warn" id="tip-p3">分装实时计算加载中…</div>
+            <div class="tip" id="tip-p4">加热漏气实时计算加载中…</div>
+            <button class="demo" data-preset="p3">🧪 切到 3D：等温分装演示（p3）</button>
+            <button class="demo" data-preset="p4">🔥 切到 3D：加热漏气演示（p4）</button>
+          </section>
+
+          <!-- ===== 第 4 页：对比图、例题与易错清单 ===== -->
+          <section id="s4">
+            <h2><span class="no">4</span>例题精析 &amp; 考场避坑清单</h2>
+            <svg class="fig" id="fig4" viewBox="0 0 440 160" aria-label="p-n 曲线对比图"></svg>
+            <p class="cap">图 4 · 同一容器与气筒下，“打气线性上升”与“抽气等比衰减”随操作次数 <i>n</i> 的鲜明对照。</p>
+            <div class="ex">
+              <p class="q">例 1（打气+抽气）容积 <i>V</i><sub>0</sub>=10 L、初压 1 atm 的容器，用 Δ<i>V</i>=2 L 气筒等温操作 5 次：①打气后压强？②抽气后压强？</p>
+              <p class="ans">解：① 打气：<i>p</i><sub>5</sub> = 1 + 5×(1×2/10) = <b>2.00 atm</b>（摩尔数翻倍！）；<br>② 抽气：<i>p</i><sub>5</sub> = 1×(10/12)<sup>5</sup> ≈ <b>0.402 atm</b>（比 1−5×0.2=0 荒谬结论大得多！）。</p>
+            </div>
+            <div class="ex">
+              <p class="q">例 2（分装残压）<i>p</i><sub>1</sub>=20 atm、<i>V</i><sub>1</sub>=50 L 的高压钢瓶，等温分装到真空小瓶（<i>V</i><sub>2</sub>=5 L、目标压强 <i>p</i><sub>2</sub>=1 atm），最多灌满几瓶？</p>
+              <p class="ans">解：大瓶必留 <i>p</i><sub>0</sub>=1 atm 残压，可用气量为 (20−1)×50=950 L·atm，故 <i>N</i> = 950/(1×5) = <b>190 瓶</b>（若误算成 20×50/5=200 瓶直接错！）。</p>
+            </div>
+            <ul class="check">
+              <li>把抽气当成减法 <i>p<sub>n</sub></i> = <i>p</i><sub>0</sub> − <i>n</i>(<i>p</i><sub>0</sub>Δ<i>V</i>/<i>V</i><sub>0</sub>)！<em>正解：抽气每次压强下降，是等比连乘 [V₀/(V₀+ΔV)]ⁿ！</em></li>
+              <li>分装时以为大钢瓶能全部倒空到 0 atm！<em>正解：靠压差自流必留 p₀=1 atm（或等于小瓶目标压 p₂）残压！</em></li>
+              <li>加热漏气用摄氏温度 <i>t</i><sub>1</sub>/<i>t</i><sub>2</sub> 代入！<em>正解：必须换成热力学温度 T = t + 273 K！</em></li>
+              <li>忘记检验克拉珀龙方程 <i>pV</i> = <i>νRT</i>！<em>正解：任意时刻 moles 变化必须与进出气体总摩尔数严格守恒！</em></li>
+            </ul>
+            <p class="redpen">口诀：打气加等差，抽气乘等比；分装必留底，升温算开氏！</p>
+          </section>
+        </div>
+
+        <!-- ===== 悬浮双便利贴 ===== -->
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时状态 &amp; pₙ–n 对照</h3>
+            <div class="kv">
+              <span>当前模式</span><b id="kv-mode">等温打气</b>
+              <span>容器压强 p</span><b id="kv-p">1.60 atm</b>
+              <span>摩尔数 ν</span><b id="kv-mol">0.650 mol</b>
+              <span>质量比 m/m₀</span><b id="kv-ratio">160.0%</b>
+              <span>pV / (RT)</span><b id="kv-clap">0.650 mol</b>
+              <span>特征指标</span><b id="kv-extra">+0.20/次</b>
+            </div>
+            <div class="status" id="live-status">打气第 3 次 · 单向阀闭合待命</div>
+            <svg id="live-svg" viewBox="0 0 240 132" aria-label="实时 p_n 与 n 对比曲线"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 克拉珀龙速查</h3>
+            <p id="live-tip-note" style="font-size:12.6px;line-height:1.48">
+              标准常数 <i>R</i> = 0.08206 L·atm/(mol·K)<br>
+              1 atm ≈ 101.3 kPa<br>
+              等价规律：<i>m</i> ∝ <i>ν</i> = <i>pV</i>/(<i>RT</i>)<br>
+              <strong>拖拽左侧 3D 舞台</strong>可 360° 观察玻璃储气罐、单向活门、活塞行程与模拟压力表！
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ================= 物理常数与状态 ================= */
+const P0 = 1.0;          // 标准大气压 atm
+const T1 = 300.0;        // 基准环境温度 K
+const R_GAS = 0.082057;  // L·atm/(mol·K)
+const N_MAX = 10;
+
+const S = {
+  preset: 'p1',
+  V0: 10.0,
+  dV: 2.0,
+  n: 3,        // 已完成操作次数 (0..10)
+  T: 300.0,
+  playing: false,
+  ended: false,
+  stepping: false,   // 单步演示
+  phase: 0,          // 当前往复行程相位 0..1（>0 表示正在执行第 n+1 次）
+  strokeActive: false,
+  toastTimer: null,
+  lastBlockedToast: false
+};
+
+const PRESETS = {
+  p1: { name: '等温打气', V0: 10, dV: 2, n: 3, T: 300, sub: 'p1 · 等效体积法（线性暴增）' },
+  p2: { name: '真空抽气', V0: 10, dV: 2, n: 3, T: 300, sub: 'p2 · 等比数列指数衰减' },
+  p3: { name: '等温分装', V0: 20, dV: 5, n: 4, T: 300, sub: 'p3 · 高压钢瓶分装（残压必留 1 atm）' },
+  p4: { name: '加热漏气', V0: 10, dV: 2, n: 5, T: 450, sub: 'p4 · 开口等压升温（m′/m₀=T₁/T₂）' }
+};
+
+/* ================= 精确解析求解 ================= */
+function calcStateAt(preset, V0, dV, nInt, T, phase = 0, strokeActive = false) {
+  const k = clamp(Math.round(nInt), 0, N_MAX);
+  const tr = T / T1;
+  let pTank = P0, pCyl = P0, mol0 = P0 * V0 / (R_GAS * T1), molTank = mol0;
+  let frac = 0;            // 活塞位置比例 0(最左推到底) ~ 1(最右拉到底)
+  let tankValve = 0;       // 0 关(红) ~ 1 开(绿)
+  let auxValve = 0;        // 进气/排气阀 0 关 ~ 1 开
+  let topValve = 0;        // 顶部加热漏气阀
+  let flowDir = 0;         // +1 泵→罐, -1 罐→泵, 0 无主气流
+  let auxDir = 0;          // +1 吸进气筒, -1 排出气筒, 0 无
+  let bottlesDone = 0, bottlesTotal = 0, bottles50 = 0;
+  let pStart = 20.0 * tr;
+  let blocked = false;
+  let phaseLabel = '平衡待命';
+  let mood = 'happy';
+
+  if (preset === 'p1') {
+    const dp = P0 * tr * dV / V0;
+    const pk = P0 * tr + k * dp;
+    const dMol = P0 * dV / (R_GAS * T1);
+    mol0 = P0 * V0 / (R_GAS * T1);
+    molTank = mol0 + k * dMol;
+    pTank = pk;
+    pCyl = P0 * tr;
+    if (strokeActive && k < N_MAX) {
+      if (phase < 0.45) {
+        frac = phase / 0.45;
+        auxValve = 1; auxDir = 1; tankValve = 0; flowDir = 0;
+        pTank = pk; pCyl = P0 * tr;
+        phaseLabel = `第 ${k + 1} 次 · 拉出吸气`;
+        mood = 'strain';
+      } else {
+        const u = (phase - 0.45) / 0.55;
+        frac = 1 - u;
+        const Vcyl = Math.max(0.001, dV * (1 - u));
+        const pClosed = (P0 * tr * dV) / Vcyl;
+        if (pClosed <= pk) {
+          tankValve = 0; flowDir = 0;
+          pTank = pk; pCyl = pClosed;
+          phaseLabel = `第 ${k + 1} 次 · 压缩升压中`;
+        } else {
+          tankValve = 1; flowDir = 1;
+          const pEq = ((molTank + dMol) * R_GAS * T) / (V0 + (u >= 0.999 ? 0 : Vcyl));
+          pTank = pEq; pCyl = pEq;
+          molTank = pEq * V0 / (R_GAS * T);
+          phaseLabel = `第 ${k + 1} 次 · 活门开启压入!`;
+        }
+        mood = 'push';
+      }
+    } else {
+      frac = 0;
+      phaseLabel = k >= N_MAX ? '已完成 10 次打气（达演示终点）' : `已打气 ${k} 次 · 压强线性上升`;
+      mood = k >= 7 ? 'push' : 'happy';
+    }
+  } else if (preset === 'p2') {
+    const q = V0 / (V0 + dV);
+    const pk = P0 * tr * Math.pow(q, k);
+    mol0 = P0 * V0 / (R_GAS * T1);
+    molTank = mol0 * Math.pow(q, k);
+    pTank = pk;
+    pCyl = pk;
+    if (strokeActive && k < N_MAX) {
+      if (phase < 0.55) {
+        const u = phase / 0.55;
+        frac = u;
+        const Vcyl = dV * u;
+        tankValve = 1; flowDir = -1; auxValve = 0;
+        pTank = pk * V0 / (V0 + Vcyl);
+        pCyl = pTank;
+        molTank = pTank * V0 / (R_GAS * T);
+        phaseLabel = `第 ${k + 1} 次 · 等温膨胀抽气`;
+        mood = 'strain';
+      } else {
+        const w = (phase - 0.55) / 0.45;
+        frac = 1 - w;
+        const pNext = pk * q;
+        pTank = pNext;
+        pCyl = pNext / Math.max(0.15, 1 - w * 0.85);
+        molTank = pNext * V0 / (R_GAS * T);
+        tankValve = 0; auxValve = 1; auxDir = -1; flowDir = 0;
+        phaseLabel = `第 ${k + 1} 次 · 封闭活门向外排气`;
+        mood = 'push';
+      }
+    } else {
+      frac = 0;
+      phaseLabel = k >= N_MAX ? '已完成 10 次抽气（仍非绝对真空）' : `已抽气 ${k} 次 · 公比 q=${q.toFixed(3)}`;
+      mood = k >= 6 ? 'strain' : 'happy';
+    }
+  } else if (preset === 'p3') {
+    const pRes = P0, pBot = P0;
+    pStart = 20.0 * tr;
+    mol0 = pStart * V0 / (R_GAS * T);
+    bottlesTotal = Math.floor(Math.max(0, pStart - pRes) * V0 / (pBot * dV));
+    bottles50 = Math.floor(Math.max(0, pStart - pRes) * 50 / (pBot * dV));
+    const stepDone = kk => Math.min(bottlesTotal, Math.round(Math.min(kk, 9) * bottlesTotal / 9));
+    const d0 = stepDone(k);
+    const pk = (pStart * V0 - d0 * pBot * dV) / V0;
+    bottlesDone = d0;
+    pTank = pk;
+    pCyl = pBot;
+    molTank = pk * V0 / (R_GAS * T);
+    if (k >= 9 || d0 >= bottlesTotal) blocked = true;
+
+    if (strokeActive && k < N_MAX) {
+      const d1 = stepDone(k + 1);
+      if (d1 <= d0 || pk <= pRes + 1e-3) {
+        blocked = true;
+        tankValve = 0; flowDir = 0; frac = 0;
+        phaseLabel = '⚠ 达残压 1 atm！大钢瓶不可全部倒空';
+        mood = 'panic';
+      } else if (phase < 0.6) {
+        const u = phase / 0.6;
+        frac = u;
+        tankValve = 1; flowDir = -1;
+        const pNext = (pStart * V0 - d1 * pBot * dV) / V0;
+        pTank = lerp(pk, pNext, u);
+        molTank = pTank * V0 / (R_GAS * T);
+        bottlesDone = Math.round(lerp(d0, d1, u));
+        phaseLabel = `分装第 ${k + 1} 批 · 自流灌注小瓶`;
+        mood = 'happy';
+      } else {
+        const w = (phase - 0.6) / 0.4;
+        frac = 1 - w;
+        const pNext = (pStart * V0 - d1 * pBot * dV) / V0;
+        pTank = pNext;
+        molTank = pNext * V0 / (R_GAS * T);
+        bottlesDone = d1;
+        tankValve = 0; flowDir = 0;
+        phaseLabel = `分装第 ${k + 1} 批完成 · 换装空瓶`;
+        mood = 'happy';
+      }
+    } else {
+      frac = 0;
+      phaseLabel = blocked ? '⚠ 已达 1.0 atm 残压极限，无法继续倒出！' : `已灌满 ${bottlesDone}/${bottlesTotal} 瓶 · 剩余 ${bottlesTotal - bottlesDone} 瓶`;
+      mood = blocked ? 'panic' : 'happy';
+    }
+  } else {
+    // p4: 开口等压升温漏气
+    pTank = P0;
+    pCyl = P0;
+    mol0 = P0 * V0 / (R_GAS * T1);
+    molTank = P0 * V0 / (R_GAS * T);
+    topValve = T > T1 + 0.5 ? 1 : 0;
+    tankValve = 0;
+    frac = clamp((T / T1 - 1) * 0.85, 0, 1);
+    const esc = (1 - T1 / T) * 100;
+    phaseLabel = T <= T1 + 0.5 ? '常压常温平衡（T=300 K）' : `开口升温漏气 · 已排出 ${esc.toFixed(1)}%`;
+    mood = T >= 520 ? 'panic' : (T >= 400 ? 'strain' : 'happy');
+  }
+
+  return {
+    pTank, pCyl, mol0, molTank, frac, tankValve, auxValve, topValve,
+    flowDir, auxDir, bottlesDone, bottlesTotal, bottles50, pStart,
+    blocked, phaseLabel, mood, ratio: mol0 > 0 ? molTank / mol0 : 1
+  };
+}
+
+function showToast(msg, ms = 2100) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(S.toastTimer);
+  S.toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* ================= Three.js 3D 场景搭建 ================= */
+const stage = $('stage');
+const scene = new THREE.Scene();
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 120);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 4.2;
+controls.maxDistance = 18;
+controls.maxPolarAngle = Math.PI * 0.52;
+
+const VIEWS = {
+  iso:   { pos: [1.8, 3.85, 10.6], tgt: [0.35, 1.42, 0] },
+  front: { pos: [0.35, 1.9, 11.4], tgt: [0.35, 1.55, 0] },
+  top:   { pos: [0.4, 11.2, 3.6],  tgt: [0.4, 1.0, 0] }
+};
+let camAnim = null;
+function setView(key, instant = false) {
+  const v = VIEWS[key];
+  ['iso', 'front', 'top'].forEach(k => {
+    $('btn-view-' + k).classList.toggle('on', k === key);
+  });
+  if (instant) {
+    camera.position.set(...v.pos);
+    controls.target.set(...v.tgt);
+    controls.update();
+    camAnim = null;
+  } else {
+    camAnim = { t: 0, sp: camera.position.clone(), st: controls.target.clone(), ep: new THREE.Vector3(...v.pos), et: new THREE.Vector3(...v.tgt) };
+  }
+}
+setView('iso', true);
+
+// 灯光
+scene.add(new THREE.HemisphereLight('#f0faff', '#cbd5e1', 0.95));
+const dirLight = new THREE.DirectionalLight('#fffdf6', 1.15);
+dirLight.position.set(5, 10, 7);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+dirLight.shadow.camera.left = -8; dirLight.shadow.camera.right = 8;
+dirLight.shadow.camera.top = 7; dirLight.shadow.camera.bottom = -4;
+scene.add(dirLight);
+const fillLight = new THREE.DirectionalLight('#bae6fd', 0.45);
+fillLight.position.set(-6, 4, 4);
+scene.add(fillLight);
+
+// 实验室背面小背景（自带实验台+地面，故 addFloor: false）
+if (window.addLabBackdrop) {
+  window.addLabBackdrop(THREE, scene, {
+    theme: 'cyan',
+    boardStyle: 'ruler',
+    addFloor: false,
+    centerX: 0.4,
+    floorY: -1.8,
+    wallZ: -5.4,
+    width: 28,
+    height: 12.6,
+    label: 'THERMO LAB · 变质量气体演示台'
+  });
+} else {
+  scene.background = new THREE.Color('#dff7fc');
+}
+
+// 材质助手（贴图配亮浅 tint）
+const labFloorMat = new THREE.MeshStandardMaterial({ color: '#f2f7fb', roughness: 0.88 });
+const benchTopMat = new THREE.MeshStandardMaterial({ color: '#f8fcff', roughness: 0.72 });
+const woodTrimMat = new THREE.MeshStandardMaterial({ color: '#f6dfc0', roughness: 0.65 });
+const metalMat = new THREE.MeshStandardMaterial({ color: '#e6eef7', metalness: 0.55, roughness: 0.28 });
+const darkMetalMat = new THREE.MeshStandardMaterial({ color: '#475569', metalness: 0.5, roughness: 0.45 });
+const brassMat = new THREE.MeshStandardMaterial({ color: '#e2b857', metalness: 0.6, roughness: 0.3 });
+const glassMat = new THREE.MeshPhysicalMaterial({
+  color: '#e0f7ff', transparent: true, opacity: 0.26, roughness: 0.1, metalness: 0.05,
+  depthWrite: false, side: THREE.FrontSide
+});
+const cylGlassMat = new THREE.MeshPhysicalMaterial({
+  color: '#f0faff', transparent: true, opacity: 0.24, roughness: 0.12, metalness: 0.06,
+  depthWrite: false, side: THREE.FrontSide
+});
+if (window.NB_ASSETS) {
+  window.NB_ASSETS.applyTex(THREE, labFloorMat, 'TEX-LAB-FLOOR', { repeat: [7, 5], tint: '#f4f9fc' });
+  window.NB_ASSETS.applyTex(THREE, benchTopMat, 'TEX-LAB-FLOOR', { repeat: [4, 2], tint: '#ffffff' });
+  window.NB_ASSETS.applyTex(THREE, woodTrimMat, 'TEX-WOOD-BOARD', { repeat: [3, 1], tint: '#f6dfc0' });
+  window.NB_ASSETS.applyTex(THREE, metalMat, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#eef4fa' });
+  window.NB_ASSETS.applyTex(THREE, glassMat, 'TEX-GLASS-DIEL', { repeat: [1, 1], tint: '#e4f8ff' });
+}
+
+/* ---------- 地面与实验台（台面严格 y = 0.00） ---------- */
+const FLOOR_Y = -1.8;
+const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(30, 18), labFloorMat);
+floorMesh.rotation.x = -Math.PI / 2;
+floorMesh.position.set(0.4, FLOOR_Y, 1.0);
+floorMesh.receiveShadow = true;
+scene.add(floorMesh);
+
+const benchGroup = new THREE.Group();
+const benchTop = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.36, 4.8), benchTopMat);
+benchTop.position.set(0.65, -0.18, 0);
+benchTop.receiveShadow = true; benchTop.castShadow = true;
+benchGroup.add(benchTop);
+
+const benchTrimF = new THREE.Mesh(new THREE.BoxGeometry(13.28, 0.16, 0.08), woodTrimMat);
+benchTrimF.position.set(0.65, -0.28, 2.41);
+benchGroup.add(benchTrimF);
+const benchTrimB = benchTrimF.clone(); benchTrimB.position.z = -2.41; benchGroup.add(benchTrimB);
+
+[[-5.3, -1.9], [6.6, -1.9], [-5.3, 1.9], [6.6, 1.9]].forEach(([lx, lz]) => {
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.44, 0.28), darkMetalMat);
+  leg.position.set(lx, -1.08, lz);
+  benchGroup.add(leg);
+});
+scene.add(benchGroup);
+
+/* ---------- 几何核心坐标常量（全轴严格共线 y = AXIS_Y = 1.68） ---------- */
+const TANK_X = -2.15;
+const AXIS_Y = 1.68;
+const VALVE_X = -0.10;
+const PUMP_X0 = 0.45;
+const CAP_T = 0.12;
+const X_IN_MIN = PUMP_X0 + CAP_T; // 0.57
+const PISTON_T = 0.20;
+const PISTON_HALF = PISTON_T * 0.5;
+
+const tankRadiusOf = V0 => 1.05 + 0.35 * ((V0 - 5) / 15);
+const cylLenOf = dV => 1.65 + 0.20 * dV;
+const cylRadOf = dV => 0.40 + 0.036 * dV;
+
+/* ---------- 主透明储气罐 ---------- */
+const tankGroup = new THREE.Group();
+tankGroup.position.set(TANK_X, AXIS_Y, 0);
+scene.add(tankGroup);
+
+const tankSphere = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), glassMat);
+tankSphere.renderOrder = 4;
+tankGroup.add(tankSphere);
+
+// 极淡内部反光衬底增强玻璃立体感
+const tankRim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.018, 12, 48), metalMat);
+tankRim.rotation.x = Math.PI / 2;
+tankGroup.add(tankRim);
+
+// 罐右连接法兰
+const tankRightCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.16, 20).rotateZ(Math.PI / 2), brassMat);
+tankGroup.add(tankRightCollar);
+
+// 顶部开口泄压阀（p4 加热漏气开启）
+const topNozzleBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.22, 18), brassMat);
+tankGroup.add(topNozzleBase);
+const topValveCapMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.4 });
+const topValveCap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.07, 18), topValveCapMat);
+tankGroup.add(topValveCap);
+
+// 底座支撑圈 + 四脚（动态随 R 精确贴合 y = 0 与球面）
+const cradleRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 12, 32).rotateX(Math.PI / 2), darkMetalMat);
+scene.add(cradleRing);
+const cradleLegs = [];
+for (let i = 0; i < 4; i++) {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 1, 10), darkMetalMat);
+  scene.add(leg);
+  cradleLegs.push(leg);
+}
+
+// 底部加热线圈（p4 升温亮橙辉光）
+const heaterMat = new THREE.MeshStandardMaterial({ color: '#64748b', emissive: '#ff5500', emissiveIntensity: 0, roughness: 0.45 });
+const heaterCoil = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.055, 10, 28).rotateX(Math.PI / 2), heaterMat);
+scene.add(heaterCoil);
+const heaterBase = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.08, 24), darkMetalMat);
+heaterBase.position.set(TANK_X, 0.04, 0);
+scene.add(heaterBase);
+
+/* ---------- 金属连接管 + 单向活门 + 压力表 ---------- */
+const pipeMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1, 20).rotateZ(Math.PI / 2), metalMat);
+pipeMesh.position.set(0, AXIS_Y, 0);
+scene.add(pipeMesh);
+
+const valveSupport = new THREE.Mesh(new THREE.BoxGeometry(0.18, AXIS_Y - 0.2, 0.22), darkMetalMat);
+valveSupport.position.set(VALVE_X, (AXIS_Y - 0.2) * 0.5, 0);
+scene.add(valveSupport);
+const valveFoot = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.56), darkMetalMat);
+valveFoot.position.set(VALVE_X, 0.04, 0);
+scene.add(valveFoot);
+
+const valveHouseMat = new THREE.MeshPhysicalMaterial({
+  color: '#e0f2fe', transparent: true, opacity: 0.48, roughness: 0.15, depthWrite: false
+});
+const valveHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.46, 22).rotateZ(Math.PI / 2), valveHouseMat);
+valveHousing.position.set(VALVE_X, AXIS_Y, 0);
+scene.add(valveHousing);
+
+[-0.25, 0.25].forEach(dx => {
+  const fl = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 22).rotateZ(Math.PI / 2), brassMat);
+  fl.position.set(VALVE_X + dx, AXIS_Y, 0);
+  scene.add(fl);
+});
+
+const valveDiscMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ef4444', emissiveIntensity: 0.25, roughness: 0.35 });
+const valveDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 18).rotateZ(Math.PI / 2), valveDiscMat);
+valveDisc.position.set(VALVE_X, AXIS_Y, 0);
+scene.add(valveDisc);
+
+// 压力表立管与表盘
+const gaugeRiser = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.48, 16), brassMat);
+gaugeRiser.position.set(VALVE_X, AXIS_Y + 0.46, 0);
+scene.add(gaugeRiser);
+
+const gaugeGroup = new THREE.Group();
+gaugeGroup.position.set(VALVE_X, 2.86, 0);
+scene.add(gaugeGroup);
+const gaugeCase = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.18, 36).rotateX(Math.PI / 2), darkMetalMat);
+gaugeGroup.add(gaugeCase);
+const gaugeRim = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.04, 12, 36), brassMat);
+gaugeRim.position.z = 0.08;
+gaugeGroup.add(gaugeRim);
+
+// 压力表 Canvas 表盘（两档量程：0~4 atm 及 0~25 atm）
+const dialCanvas = document.createElement('canvas');
+dialCanvas.width = 256; dialCanvas.height = 256;
+const dialTex = new THREE.CanvasTexture(dialCanvas);
+if ('colorSpace' in dialTex && THREE.SRGBColorSpace) dialTex.colorSpace = THREE.SRGBColorSpace;
+let lastDialMode = '';
+function drawDialFace(maxP, unitTitle) {
+  const key = `${maxP}|${unitTitle}`;
+  if (key === lastDialMode) return;
+  lastDialMode = key;
+  const ctx = dialCanvas.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.fillStyle = '#fffdf8';
+  ctx.beginPath(); ctx.arc(128, 128, 122, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4; ctx.stroke();
+
+  // 危险红弧
+  const startA = Math.PI * 0.75, spanA = Math.PI * 1.5;
+  ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(128, 128, 96, startA + spanA * 0.78, startA + spanA); ctx.stroke();
+
+  const ticks = maxP === 4 ? 8 : 10;
+  ctx.font = '700 18px ui-monospace, Menlo, monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = 0; i <= ticks; i++) {
+    const f = i / ticks;
+    const ang = startA + f * spanA;
+    const c = Math.cos(ang), s = Math.sin(ang);
+    ctx.strokeStyle = f > 0.78 ? '#dc2626' : '#334155';
+    ctx.lineWidth = i % 2 === 0 ? 4 : 2;
+    ctx.beginPath();
+    ctx.moveTo(128 + c * 84, 128 + s * 84);
+    ctx.lineTo(128 + c * 106, 128 + s * 106);
+    ctx.stroke();
+    if (i % 2 === 0) {
+      const val = (maxP * f).toFixed(0);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(val, 128 + c * 66, 128 + s * 66);
+    }
+  }
+  ctx.fillStyle = '#0284c7';
+  ctx.font = '700 20px "LXGW WenKai", sans-serif';
+  ctx.fillText('atm', 128, 178);
+  ctx.fillStyle = '#64748b';
+  ctx.font = '600 14px sans-serif';
+  ctx.fillText(unitTitle, 128, 200);
+  dialTex.needsUpdate = true;
+}
+drawDialFace(4, '压力表');
+
+const dialFace = new THREE.Mesh(
+  new THREE.CircleGeometry(0.51, 36),
+  new THREE.MeshBasicMaterial({ map: dialTex })
+);
+dialFace.position.z = 0.095;
+gaugeGroup.add(dialFace);
+
+const needlePivot = new THREE.Group();
+needlePivot.position.z = 0.112;
+gaugeGroup.add(needlePivot);
+const needleMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(0.032, 0.39, 0.012),
+  new THREE.MeshStandardMaterial({ color: '#e11d48', roughness: 0.3 })
+);
+needleMesh.position.y = 0.16;
+needlePivot.add(needleMesh);
+const needleHub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 16).rotateX(Math.PI / 2), darkMetalMat);
+needlePivot.add(needleHub);
+
+/* ---------- 往复推拉活塞气筒（零穿端盖设计） ---------- */
+const pumpGroup = new THREE.Group();
+scene.add(pumpGroup);
+
+const frontCap = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, CAP_T, 28).rotateZ(Math.PI / 2), metalMat);
+frontCap.position.set(PUMP_X0 + CAP_T * 0.5, AXIS_Y, 0);
+pumpGroup.add(frontCap);
+
+const rearCap = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, CAP_T, 28).rotateZ(Math.PI / 2), metalMat);
+pumpGroup.add(rearCap);
+
+const cylBarrel = new THREE.Mesh(
+  new THREE.CylinderGeometry(1, 1, 1, 32, 1, true).rotateZ(Math.PI / 2),
+  cylGlassMat
+);
+cylBarrel.renderOrder = 4;
+pumpGroup.add(cylBarrel);
+
+// 4 根拉杆增强机械质感
+const tieRods = [];
+for (let i = 0; i < 4; i++) {
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 10).rotateZ(Math.PI / 2), darkMetalMat);
+  pumpGroup.add(tr);
+  tieRods.push(tr);
+}
+
+// 气筒底部前/后支撑座（严格贴地 y = 0）
+const pumpStandF = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1, 0.54), darkMetalMat);
+const pumpStandR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1, 0.54), darkMetalMat);
+const pumpBaseBar = new THREE.Mesh(new THREE.BoxGeometry(1, 0.08, 0.72), darkMetalMat);
+pumpGroup.add(pumpStandF, pumpStandR, pumpBaseBar);
+
+// 气筒进/排气副活门（顶部小嘴）
+const auxNipple = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.22, 14), brassMat);
+const auxCapMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.4 });
+const auxCap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 14), auxCapMat);
+pumpGroup.add(auxNipple, auxCap);
+
+// 活塞头 + 密封圈 + 活塞杆 + 带表情手柄块
+const pistonHead = new THREE.Group();
+pistonHead.position.set(1.0, AXIS_Y, 0);
+pumpGroup.add(pistonHead);
+const pistonDisc = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, PISTON_T, 28).rotateZ(Math.PI / 2), metalMat);
+pistonHead.add(pistonDisc);
+const sealRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.032, 10, 28).rotateY(Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.7 }));
+pistonHead.add(sealRing);
+
+const pistonRod = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 1, 16).rotateZ(Math.PI / 2), metalMat);
+pumpGroup.add(pistonRod);
+
+const handleBox = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.46, 0.36),
+  new THREE.MeshStandardMaterial({ color: '#fb923c', roughness: 0.42 }));
+handleBox.position.set(0, AXIS_Y, 0);
+pumpGroup.add(handleBox);
+
+// 手账有表情小精灵：贴在手柄方块正面 (+z 方向 offset = halfD + 0.015 = 0.195)
+let pistonFace = null;
+if (window.NB_SPRITES) {
+  pistonFace = window.NB_SPRITES.attachFace(THREE, handleBox, 'blk-orange', 'happy', {
+    size: [0.30, 0.30], offset: [0, 0, 0.18 + 0.015], billboard: false
+  });
+}
+
+/* ---------- p3 分装小钢瓶架（整齐排在实验台前右侧 z = 1.48，零重叠） ---------- */
+const bottleGroup = new THREE.Group();
+bottleGroup.position.set(0, 0, 1.48);
+scene.add(bottleGroup);
+const miniBottles = [];
+for (let i = 0; i < 10; i++) {
+  const bGrp = new THREE.Group();
+  bGrp.position.set(0.65 + i * 0.42, 0, 0);
+  const bodyMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.35, roughness: 0.45 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.46, 16), bodyMat);
+  body.position.y = 0.23;
+  const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), bodyMat);
+  shoulder.position.y = 0.46;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.09, 10), brassMat);
+  neck.position.y = 0.60;
+  bGrp.add(body, shoulder, neck);
+  bottleGroup.add(bGrp);
+  miniBottles.push({ grp: bGrp, mat: bodyMat });
+}
+
+/* ---------- 气体分子粒子（InstancedMesh 高性能） ---------- */
+const MAX_TANK_P = 260;
+const pGeo = new THREE.SphereGeometry(0.045, 8, 8);
+const tankPMesh = new THREE.InstancedMesh(pGeo, new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.35 }), MAX_TANK_P);
+tankPMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(tankPMesh);
+const tankParticles = Array.from({ length: MAX_TANK_P }, () => {
+  const a = Math.random() * Math.PI * 2;
+  const c = Math.random() * 2 - 1;
+  const sr = Math.sqrt(1 - c * c);
+  const r = Math.cbrt(Math.random()) * 0.85;
+  return {
+    x: r * sr * Math.cos(a), y: r * c, z: r * sr * Math.sin(a),
+    vx: (Math.random() - 0.5) * 1.4, vy: (Math.random() - 0.5) * 1.4, vz: (Math.random() - 0.5) * 1.4
+  };
+});
+
+const MAX_CYL_P = 54;
+const cylPMesh = new THREE.InstancedMesh(pGeo, new THREE.MeshStandardMaterial({ color: '#0ea5e9', roughness: 0.35 }), MAX_CYL_P);
+cylPMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(cylPMesh);
+const cylParticles = Array.from({ length: MAX_CYL_P }, () => ({
+  fx: Math.random() * 0.9 + 0.05, fy: (Math.random() - 0.5) * 1.2, fz: (Math.random() - 0.5) * 1.2,
+  vx: (Math.random() - 0.5) * 1.2, vy: (Math.random() - 0.5) * 1.2, vz: (Math.random() - 0.5) * 1.2
+}));
+
+const MAX_ESC_P = 32;
+const escPMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.052, 8, 8),
+  new THREE.MeshBasicMaterial({ color: '#fb923c', transparent: true, opacity: 0.72 }), MAX_ESC_P);
+escPMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(escPMesh);
+const escParticles = Array.from({ length: MAX_ESC_P }, (_, i) => ({
+  t: (i / MAX_ESC_P), ox: (Math.random() - 0.5) * 0.2, oz: (Math.random() - 0.5) * 0.2
+}));
+
+/* ---------- 气流箭头（无流时自动隐藏） ---------- */
+const flowArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0.15, AXIS_Y + 0.36, 0), 0.72, 0x16a34a, 0.22, 0.14);
+const auxArrow = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0.85, AXIS_Y + 1.05, 0), 0.56, 0x0284c7, 0.18, 0.12);
+const topArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(TANK_X, AXIS_Y + 1.55, 0), 0.65, 0xf97316, 0.2, 0.13);
+scene.add(flowArrow, auxArrow, topArrow);
+
+/* ---------- CSS2D 标注 ---------- */
+function makeTag(cls, txt) {
+  const d = document.createElement('div');
+  d.className = 'plabel ' + cls;
+  d.textContent = txt;
+  const o = new CSS2DObject(d);
+  scene.add(o);
+  return { obj: o, el: d };
+}
+const tagTank = makeTag('p-cyan', 'V₀=10.0 L');
+const tagValve = makeTag('p-red', '单向阀 关');
+const tagPump = makeTag('p-gold', 'ΔV=2.0 L');
+const tagBottles = makeTag('p-green', '已装 0 瓶');
+const tagBadge = window.NB_SPRITES
+  ? window.NB_SPRITES.makeBadge(CSS2DObject, 'fx-badge', '准备就绪', { color: '#92400e', mood: 'happy' })
+  : null;
+if (tagBadge) scene.add(tagBadge);
+
+const _mat4 = new THREE.Matrix4();
+const _pos = new THREE.Vector3();
+const _scl = new THREE.Vector3();
+const _quat = new THREE.Quaternion();
+
+/* ================= 几何布局与粒子更新 ================= */
+function updateApparatus(st, dt) {
+  const R = tankRadiusOf(S.V0);
+  const cylLen = cylLenOf(S.dV);
+  const cylR = cylRadOf(S.dV);
+  const X_IN_MAX = X_IN_MIN + cylLen;
+  const X_CAP_R = X_IN_MAX + CAP_T;
+
+  // 1) 主储气罐与底座零穿模贴合
+  tankSphere.scale.setScalar(R);
+  tankRim.scale.setScalar(R + 0.008);
+  tankRightCollar.position.set(R + 0.02, 0, 0);
+  topNozzleBase.position.set(0, R + 0.09, 0);
+  topValveCap.position.set(0, R + 0.22 + st.topValve * 0.14, 0);
+  topValveCapMat.color.set(st.topValve > 0.5 ? '#f97316' : '#64748b');
+
+  const rRim = 0.58 * R;
+  const yRim = AXIS_Y - Math.sqrt(Math.max(0.01, R * R - rRim * rRim));
+  cradleRing.scale.set(rRim, 1, rRim);
+  cradleRing.position.set(TANK_X, yRim, 0);
+  cradleLegs.forEach((leg, i) => {
+    const a = i * Math.PI * 0.5 + Math.PI * 0.25;
+    leg.scale.set(1, yRim, 1);
+    leg.position.set(TANK_X + Math.cos(a) * rRim, yRim * 0.5, Math.sin(a) * rRim);
+  });
+
+  // 加热器位置严格低于球底、高于实验台
+  const coilY = clamp(AXIS_Y - R - 0.14, 0.14, 0.45);
+  heaterCoil.position.set(TANK_X, coilY, 0);
+  heaterCoil.scale.setScalar(0.85 * rRim / 0.55);
+  const heatRatio = S.preset === 'p4' ? clamp((S.T - T1) / 300, 0, 1) : 0;
+  heaterMat.emissiveIntensity = heatRatio * 1.45;
+  heaterMat.color.set(heatRatio > 0.05 ? '#9a3412' : '#64748b');
+
+  // 2) 连接管与活门
+  const pipeL = TANK_X + R + 0.04;
+  const pipeR = PUMP_X0 + 0.02;
+  const pipeLen = Math.max(0.1, pipeR - pipeL);
+  pipeMesh.scale.set(pipeLen, 1, 1);
+  pipeMesh.position.set((pipeL + pipeR) * 0.5, AXIS_Y, 0);
+
+  const vOpen = st.tankValve > 0.5;
+  valveDiscMat.color.set(vOpen ? '#22c55e' : '#ef4444');
+  valveDiscMat.emissive.set(vOpen ? '#16a34a' : '#dc2626');
+  valveDiscMat.emissiveIntensity = vOpen ? 0.65 : 0.25;
+  const valveShift = vOpen ? (st.flowDir > 0 ? -0.10 : 0.10) : 0;
+  valveDisc.position.x = VALVE_X + valveShift;
+
+  // 3) 压力表表针
+  const maxP = S.preset === 'p3' ? 25 : 4;
+  drawDialFace(maxP, S.preset === 'p3' ? '高压钢瓶' : '储气罐');
+  const pRatio = clamp(st.pTank / maxP, 0, 1);
+  needlePivot.rotation.z = THREE.MathUtils.degToRad(135 - 270 * pRatio);
+
+  // 4) 气筒与严格筒内往复活塞
+  frontCap.scale.set(1, cylR + 0.05, cylR + 0.05);
+  rearCap.scale.set(1, cylR + 0.05, cylR + 0.05);
+  rearCap.position.set(X_IN_MAX + CAP_T * 0.5, AXIS_Y, 0);
+  cylBarrel.scale.set(cylLen, cylR, cylR);
+  cylBarrel.position.set(X_IN_MIN + cylLen * 0.5, AXIS_Y, 0);
+
+  tieRods.forEach((tr, i) => {
+    const a = i * Math.PI * 0.5 + Math.PI * 0.25;
+    tr.scale.set(cylLen + CAP_T * 2, 1, 1);
+    tr.position.set(X_IN_MIN + cylLen * 0.5, AXIS_Y + Math.sin(a) * (cylR + 0.04), Math.cos(a) * (cylR + 0.04));
+  });
+
+  const standH = AXIS_Y - cylR - 0.04;
+  pumpStandF.scale.set(1, standH, 1);
+  pumpStandF.position.set(PUMP_X0 + CAP_T * 0.5, standH * 0.5, 0);
+  pumpStandR.scale.set(1, standH, 1);
+  pumpStandR.position.set(X_IN_MAX + CAP_T * 0.5, standH * 0.5, 0);
+  pumpBaseBar.scale.set(cylLen + CAP_T * 2 + 0.28, 1, 1);
+  pumpBaseBar.position.set(PUMP_X0 + (cylLen + CAP_T * 2) * 0.5, 0.04, 0);
+
+  auxNipple.position.set(X_IN_MIN + 0.16, AXIS_Y + cylR + 0.10, 0);
+  auxCap.position.set(X_IN_MIN + 0.16, AXIS_Y + cylR + 0.22 + st.auxValve * 0.09, 0);
+  auxCapMat.color.set(st.auxValve > 0.5 ? (st.auxDir > 0 ? '#0ea5e9' : '#f97316') : '#64748b');
+  auxNipple.visible = (S.preset === 'p1' || S.preset === 'p2');
+  auxCap.visible = auxNipple.visible;
+
+  // 活塞行程严格限制在 [X_IN_MIN + PISTON_HALF + 0.03, X_IN_MAX - PISTON_HALF - 0.03]
+  const pxMin = X_IN_MIN + PISTON_HALF + 0.03;
+  const pxMax = X_IN_MAX - PISTON_HALF - 0.03;
+  const px = lerp(pxMin, pxMax, st.frac);
+  pistonHead.position.set(px, AXIS_Y, 0);
+  pistonDisc.scale.set(1, cylR - 0.025, cylR - 0.025);
+  sealRing.scale.set(1, cylR - 0.02, cylR - 0.02);
+
+  const rodLen = cylLen + 0.20;
+  pistonRod.scale.set(rodLen, 1, 1);
+  pistonRod.position.set(px + PISTON_HALF + rodLen * 0.5, AXIS_Y, 0);
+  handleBox.position.set(px + PISTON_HALF + rodLen, AXIS_Y, 0);
+  if (pistonFace) pistonFace.setMood(st.mood);
+
+  // 5) p3 分装小瓶阵列
+  bottleGroup.visible = S.preset === 'p3';
+  if (S.preset === 'p3') {
+    const filledIdx = st.bottlesTotal > 0 ? Math.round((st.bottlesDone / st.bottlesTotal) * 10) : 0;
+    miniBottles.forEach((b, i) => {
+      const isFilled = i < filledIdx;
+      b.mat.color.set(isFilled ? '#06b6d4' : '#e2e8f0');
+      b.mat.emissive.set(isFilled ? '#0891b2' : '#000000');
+      b.mat.emissiveIntensity = isFilled ? 0.25 : 0;
+    });
+  }
+
+  // 6) 动态粒子数随摩尔数 ν 严格增减 & 热速度 ∝ √T
+  const showP = $('chk-particles').checked;
+  tankPMesh.visible = showP;
+  cylPMesh.visible = showP;
+  const molRef = (P0 * 10.0) / (R_GAS * T1);
+  const tankActive = clamp(Math.round((st.molTank / molRef) * 48), 4, MAX_TANK_P);
+  const speedMul = Math.sqrt(S.T / T1) * (S.preset === 'p3' ? 1.25 : 1.0);
+
+  // 粒子着色：低温低压青蓝 → 常压翠绿 → 高压/高温橙红
+  const pColor = new THREE.Color();
+  if (S.preset === 'p4') {
+    pColor.setHSL(lerp(0.56, 0.04, clamp((S.T - T1) / 300, 0, 1)), 0.85, 0.48);
+  } else if (S.preset === 'p3') {
+    pColor.setHSL(lerp(0.54, 0.06, clamp((st.pTank - 1) / 19, 0, 1)), 0.85, 0.47);
+  } else {
+    pColor.setHSL(lerp(0.58, 0.05, clamp((st.pTank - 0.3) / 2.6, 0, 1)), 0.85, 0.48);
+  }
+  tankPMesh.material.color.copy(pColor);
+  cylPMesh.material.color.copy(S.preset === 'p1' && st.auxValve > 0.5 ? new THREE.Color('#0284c7') : pColor);
+
+  const rBound = R - 0.09;
+  for (let i = 0; i < MAX_TANK_P; i++) {
+    if (i < tankActive) {
+      const pt = tankParticles[i];
+      pt.x += pt.vx * dt * speedMul;
+      pt.y += pt.vy * dt * speedMul;
+      pt.z += pt.vz * dt * speedMul;
+      const distSq = pt.x * pt.x + pt.y * pt.y + pt.z * pt.z;
+      if (distSq > rBound * rBound) {
+        const d = Math.sqrt(distSq);
+        const nx = pt.x / d, ny = pt.y / d, nz = pt.z / d;
+        const dot = pt.vx * nx + pt.vy * ny + pt.vz * nz;
+        if (dot > 0) {
+          pt.vx -= 2 * dot * nx; pt.vy -= 2 * dot * ny; pt.vz -= 2 * dot * nz;
+        }
+        pt.x = nx * rBound * 0.98; pt.y = ny * rBound * 0.98; pt.z = nz * rBound * 0.98;
+      }
+      _pos.set(TANK_X + pt.x, AXIS_Y + pt.y, pt.z);
+      _scl.set(1, 1, 1);
+    } else {
+      _pos.set(0, -50, 0);
+      _scl.set(0.001, 0.001, 0.001);
+    }
+    _mat4.compose(_pos, _quat, _scl);
+    tankPMesh.setMatrixAt(i, _mat4);
+  }
+  tankPMesh.instanceMatrix.needsUpdate = true;
+
+  const cylSpace = Math.max(0.08, (px - PISTON_HALF) - X_IN_MIN - 0.06);
+  const cylActive = st.frac > 0.04 ? clamp(Math.round((st.pCyl * st.frac * S.dV / (P0 * 2.0)) * 18), 3, MAX_CYL_P) : 0;
+  const crBound = cylR - 0.08;
+  for (let i = 0; i < MAX_CYL_P; i++) {
+    if (i < cylActive) {
+      const pt = cylParticles[i];
+      pt.fx = (pt.fx + pt.vx * dt * 0.45 * speedMul + 10) % 1;
+      pt.fy += pt.vy * dt * speedMul;
+      pt.fz += pt.vz * dt * speedMul;
+      const rr = Math.hypot(pt.fy, pt.fz);
+      if (rr > crBound) {
+        const s = crBound / rr;
+        pt.fy *= s; pt.fz *= s;
+        pt.vy *= -0.9; pt.vz *= -0.9;
+      }
+      _pos.set(X_IN_MIN + 0.03 + pt.fx * cylSpace, AXIS_Y + pt.fy, pt.fz);
+      _scl.set(0.92, 0.92, 0.92);
+    } else {
+      _pos.set(0, -50, 0);
+      _scl.set(0.001, 0.001, 0.001);
+    }
+    _mat4.compose(_pos, _quat, _scl);
+    cylPMesh.setMatrixAt(i, _mat4);
+  }
+  cylPMesh.instanceMatrix.needsUpdate = true;
+
+  // 进/排气/漏气飘散粒子
+  const showLeak = showP && ((S.preset === 'p4' && st.topValve > 0.5) || (st.auxValve > 0.5 && auxNipple.visible));
+  escPMesh.visible = showLeak;
+  if (showLeak) {
+    const isTop = S.preset === 'p4';
+    escPMesh.material.color.set(isTop ? '#f97316' : (st.auxDir > 0 ? '#0ea5e9' : '#fb923c'));
+    const rate = isTop ? 0.55 + heatRatio * 0.85 : 0.95;
+    for (let i = 0; i < MAX_ESC_P; i++) {
+      const ep = escParticles[i];
+      ep.t = (ep.t + dt * rate) % 1;
+      if (isTop) {
+        const h = ep.t * 1.45;
+        _pos.set(TANK_X + ep.ox * (1 + ep.t * 2.2), AXIS_Y + R + 0.34 + h, ep.oz * (1 + ep.t * 2.2));
+      } else if (st.auxDir > 0) {
+        const h = (1 - ep.t) * 1.0;
+        _pos.set(X_IN_MIN + 0.16 + ep.ox * 0.6, AXIS_Y + cylR + 0.32 + h, ep.oz * 0.6);
+      } else {
+        const h = ep.t * 1.05;
+        _pos.set(X_IN_MIN + 0.16 + ep.ox * (1 + ep.t * 1.6), AXIS_Y + cylR + 0.32 + h, ep.oz * (1 + ep.t * 1.6));
+      }
+      const sc = Math.sin(ep.t * Math.PI) * 1.15;
+      _scl.setScalar(Math.max(0.01, sc));
+      _mat4.compose(_pos, _quat, _scl);
+      escPMesh.setMatrixAt(i, _mat4);
+    }
+    escPMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  // 7) 气流箭头（无流自动隐藏！）
+  const showArr = $('chk-arrows').checked;
+  flowArrow.visible = showArr && st.flowDir !== 0;
+  if (flowArrow.visible) {
+    flowArrow.setDirection(new THREE.Vector3(st.flowDir > 0 ? -1 : 1, 0, 0));
+    flowArrow.position.set(st.flowDir > 0 ? 0.25 : -0.45, AXIS_Y + 0.42, 0);
+    flowArrow.setColor(st.flowDir > 0 ? 0x16a34a : 0x0284c7);
+  }
+  auxArrow.visible = showArr && st.auxValve > 0.5 && auxNipple.visible;
+  if (auxArrow.visible) {
+    auxArrow.setDirection(new THREE.Vector3(0, st.auxDir > 0 ? -1 : 1, 0));
+    auxArrow.position.set(X_IN_MIN + 0.16, AXIS_Y + cylR + (st.auxDir > 0 ? 1.08 : 0.42), 0);
+    auxArrow.setColor(st.auxDir > 0 ? 0x0284c7 : 0xea580c);
+  }
+  topArrow.visible = showArr && st.topValve > 0.5;
+  if (topArrow.visible) {
+    topArrow.position.set(TANK_X, AXIS_Y + R + 0.42, 0);
+  }
+
+  // 8) CSS2D 标注
+  const showL = $('chk-labels').checked;
+  tagTank.obj.visible = showL;
+  tagValve.obj.visible = showL;
+  tagPump.obj.visible = showL;
+  tagBottles.obj.visible = showL && S.preset === 'p3';
+  if (tagBadge) tagBadge.visible = showL;
+
+  tagTank.obj.position.set(TANK_X, AXIS_Y - R * 0.15, R + 0.25);
+  tagTank.el.textContent = S.preset === 'p3'
+    ? `钢瓶 V₀=${S.V0.toFixed(1)}L · ${st.pTank.toFixed(2)} atm`
+    : `V₀=${S.V0.toFixed(1)}L · ${st.pTank.toFixed(2)} atm`;
+
+  tagValve.obj.position.set(VALVE_X, AXIS_Y - 0.50, 0.2);
+  tagValve.el.textContent = vOpen ? '单向阀 开启' : (st.blocked ? '残压锁死' : '单向阀 闭合');
+  tagValve.el.className = 'plabel ' + (vOpen ? 'p-green' : 'p-red');
+
+  tagPump.obj.position.set(X_IN_MIN + cylLen * 0.5, AXIS_Y - cylR - 0.34, 0.2);
+  tagPump.el.textContent = S.preset === 'p3'
+    ? `小瓶 V₂=${S.dV.toFixed(1)}L`
+    : (S.preset === 'p4' ? `膨胀缓冲 ΔV=${S.dV.toFixed(1)}L` : `气筒 ΔV=${S.dV.toFixed(1)}L`);
+
+  tagBottles.obj.position.set(2.55, 0.92, 1.48);
+  tagBottles.el.textContent = `已灌满 ${st.bottlesDone} / ${st.bottlesTotal} 瓶（残压 ≥ 1 atm）`;
+
+  if (tagBadge) {
+    tagBadge.position.set(VALVE_X, 3.62, 0);
+    tagBadge.setLabel(st.blocked ? '残压 1 atm!' : (vOpen ? '活门开启' : (S.preset === 'p4' && st.topValve > 0.5 ? '等压漏气中' : `n=${S.n}`)));
+    tagBadge.setMood(st.mood);
+  }
+}
+
+/* ================= HUD、笔记实时代入与实时 SVG 图 ================= */
+function updateUI(st) {
+  $('out-V0').textContent = S.V0.toFixed(1) + ' L';
+  $('out-dV').textContent = S.dV.toFixed(1) + ' L';
+  $('out-n').textContent = S.preset === 'p4' ? `${Math.round((S.T - T1) / 30)}/10` : `${S.n} 次`;
+  $('out-T').textContent = Math.round(S.T) + ' K';
+  $('hud-title-sub').textContent = PRESETS[S.preset].sub;
+
+  const pKpa = st.pTank * 101.325;
+  const clapMol = st.pTank * S.V0 / (R_GAS * S.T);
+  const ratioPct = st.ratio * 100;
+  const q = S.V0 / (S.V0 + S.dV);
+
+  $('readout').innerHTML =
+    `压强 <b>${st.pTank.toFixed(3)} atm</b> (${pKpa.toFixed(0)} kPa) · 温度 <b>${Math.round(S.T)} K</b><br>` +
+    `物质的量 <b>ν = ${st.molTank.toFixed(4)} mol</b> · 残余占比 <b>${ratioPct.toFixed(1)}%</b><br>` +
+    `<span class="muted">克拉珀龙校验 pV/(RT) = ${clapMol.toFixed(4)} mol · ${st.phaseLabel}</span>`;
+
+  // 便利贴 KV
+  $('kv-mode').textContent = PRESETS[S.preset].name;
+  $('kv-p').textContent = st.pTank.toFixed(3) + ' atm';
+  $('kv-mol').textContent = st.molTank.toFixed(4) + ' mol';
+  $('kv-ratio').textContent = ratioPct.toFixed(1) + '%';
+  $('kv-clap').textContent = clapMol.toFixed(4) + ' mol';
+  if (S.preset === 'p1') $('kv-extra').textContent = `+${(P0 * S.T / T1 * S.dV / S.V0).toFixed(3)} atm/次`;
+  else if (S.preset === 'p2') $('kv-extra').textContent = `公比 q=${q.toFixed(3)}`;
+  else if (S.preset === 'p3') $('kv-extra').textContent = `${st.bottlesDone}/${st.bottlesTotal} 瓶`;
+  else $('kv-extra').textContent = `漏出 ${((1 - T1 / S.T) * 100).toFixed(1)}%`;
+
+  $('live-status').textContent = st.phaseLabel;
+
+  // 笔记实时代入卡
+  const dpIso = P0 * S.dV / S.V0;
+  const pPumpN = P0 + S.n * dpIso;
+  const pPumpT = pPumpN * (S.T / T1);
+  $('tip-p1').innerHTML =
+    `<b>实时代入（p1）：</b>V₀=${S.V0.toFixed(1)} L，ΔV=${S.dV.toFixed(1)} L，n=${S.n}，T=${Math.round(S.T)} K<br>` +
+    `等温时 <i>p</i><sub>${S.n}</sub> = 1 + ${S.n}×(1×${S.dV.toFixed(1)}/${S.V0.toFixed(1)}) = <b>${pPumpN.toFixed(3)} atm</b>` +
+    (Math.abs(S.T - T1) > 1 ? `；按当前 T=${Math.round(S.T)} K 校正为 <b>${pPumpT.toFixed(3)} atm</b>` : '') +
+    `；<i>ν</i> = <b>${(pPumpT * S.V0 / (R_GAS * S.T)).toFixed(4)} mol</b>。`;
+
+  const pVacN = P0 * Math.pow(q, S.n);
+  $('tip-p2').innerHTML =
+    `<b>实时代入（p2）：</b>公比 <i>q</i> = ${S.V0.toFixed(1)}/(${S.V0.toFixed(1)}+${S.dV.toFixed(1)}) = <b>${q.toFixed(4)}</b><br>` +
+    `等温抽气 ${S.n} 次：<i>p</i><sub>${S.n}</sub> = 1 × (${q.toFixed(3)})<sup>${S.n}</sup> = <b>${pVacN.toFixed(4)} atm</b>` +
+    `（误用减法会得出 ${(1 - S.n * S.dV / S.V0).toFixed(2)} atm，大错特错！）。`;
+
+  const pStart3 = 20.0 * (S.T / T1);
+  const nCur3 = Math.floor(Math.max(0, pStart3 - 1) * S.V0 / (1 * S.dV));
+  const n50 = Math.floor(Math.max(0, pStart3 - 1) * 50 / (1 * S.dV));
+  $('tip-p3').innerHTML =
+    `<b>实时代入（p3）：</b>p₁=${pStart3.toFixed(1)} atm，残压 p₀=1.0 atm，小瓶 V₂=${S.dV.toFixed(1)} L (1 atm)<br>` +
+    `当前钢瓶 V₀=${S.V0.toFixed(1)} L → 最多灌满 <b>${nCur3} 瓶</b>（教材 V₁=50 L 对应 <b>${n50} 瓶</b>）；大瓶绝不可倒空至 0！`;
+
+  const escPct = (1 - T1 / S.T) * 100;
+  $('tip-p4').innerHTML =
+    `<b>实时代入（p4）：</b>T₁=300 K → T₂=${Math.round(S.T)} K（常压 p₀=1.0 atm）<br>` +
+    `留存比 <i>m</i>′/<i>m</i>₀ = 300/${Math.round(S.T)} = <b>${(T1 / S.T * 100).toFixed(1)}%</b>，漏出占比 Δ<i>m</i>/<i>m</i>₀ = <b>${escPct.toFixed(1)}%</b>。`;
+
+  renderLiveSvg();
+  renderFig4();
+}
+
+function renderLiveSvg() {
+  const svg = $('live-svg');
+  const W = 240, H = 132, px = 28, py = 14, pw = 200, ph = 94;
+  const maxP = Math.max(3.0, P0 + N_MAX * P0 * S.dV / S.V0 + 0.3);
+  const sx = k => px + (k / N_MAX) * pw;
+  const sy = p => py + ph - clamp(p / maxP, 0, 1) * ph;
+
+  const q = S.V0 / (S.V0 + S.dV);
+  let pumpPts = [], vacPts = [], pumpStep = '', vacStep = '';
+  for (let k = 0; k <= N_MAX; k++) {
+    const pp = P0 + k * P0 * S.dV / S.V0;
+    const pv = P0 * Math.pow(q, k);
+    pumpPts.push(`${sx(k).toFixed(1)},${sy(pp).toFixed(1)}`);
+    vacPts.push(`${sx(k).toFixed(1)},${sy(pv).toFixed(1)}`);
+    if (k < N_MAX) {
+      pumpStep += `M${sx(k).toFixed(1)},${sy(pp).toFixed(1)} H${sx(k + 1).toFixed(1)} V${sy(P0 + (k + 1) * P0 * S.dV / S.V0).toFixed(1)} `;
+      vacStep += `M${sx(k).toFixed(1)},${sy(pv).toFixed(1)} H${sx(k + 1).toFixed(1)} V${sy(P0 * Math.pow(q, k + 1)).toFixed(1)} `;
+    }
+  }
+  const curK = S.preset === 'p4' ? Math.round((S.T - T1) / 30) : S.n;
+  const curPumpP = P0 + curK * P0 * S.dV / S.V0;
+  const curVacP = P0 * Math.pow(q, curK);
+  const dotY = S.preset === 'p2' ? sy(curVacP) : sy(curPumpP);
+  const dotColor = S.preset === 'p2' ? '#0284c7' : '#ea580c';
+
+  svg.innerHTML =
+    `<line x1="${px}" y1="${py}" x2="${px}" y2="${py + ph}" stroke="#334155" stroke-width="1.5"/>` +
+    `<line x1="${px}" y1="${py + ph}" x2="${px + pw}" y2="${py + ph}" stroke="#334155" stroke-width="1.5"/>` +
+    `<line x1="${px}" y1="${sy(P0).toFixed(1)}" x2="${px + pw}" y2="${sy(P0).toFixed(1)}" stroke="#94a3b8" stroke-dasharray="3 3"/>` +
+    `<path d="${pumpStep}" fill="none" stroke="rgba(234,88,12,0.35)" stroke-width="1.2"/>` +
+    `<polyline points="${pumpPts.join(' ')}" fill="none" stroke="#ea580c" stroke-width="2.2"/>` +
+    `<path d="${vacStep}" fill="none" stroke="rgba(2,132,199,0.35)" stroke-width="1.2"/>` +
+    `<polyline points="${vacPts.join(' ')}" fill="none" stroke="#0284c7" stroke-width="2.2"/>` +
+    ((S.preset === 'p1' || S.preset === 'p2')
+      ? `<circle cx="${sx(curK).toFixed(1)}" cy="${dotY.toFixed(1)}" r="4.2" fill="${dotColor}" stroke="#fff" stroke-width="1.5"/>`
+      : `<line x1="${sx(curK).toFixed(1)}" y1="${py}" x2="${sx(curK).toFixed(1)}" y2="${py + ph}" stroke="#7c3aed" stroke-dasharray="3 2" stroke-width="1.4"/>`) +
+    `<text x="${px - 3}" y="${sy(P0).toFixed(1)}" text-anchor="end" dominant-baseline="middle" font-size="9" fill="#475569">1</text>` +
+    `<text x="${px - 3}" y="${py + 4}" text-anchor="end" font-size="9" fill="#475569">${maxP.toFixed(1)}</text>` +
+    `<text x="${px + pw}" y="${py + ph + 12}" text-anchor="end" font-size="9" fill="#334155">操作 n (次)</text>` +
+    `<text x="${px + 2}" y="${py + ph + 12}" font-size="9" fill="#475569">0</text>` +
+    `<text x="${px + 4}" y="${py + 10}" font-size="9" font-weight="700" fill="#ea580c">● 打气线性上升</text>` +
+    `<text x="${px + 82}" y="${py + 10}" font-size="9" font-weight="700" fill="#0284c7">● 抽气等比衰减</text>` +
+    `<text x="${px + pw - 2}" y="${sy(P0) - 3}" text-anchor="end" font-size="8" fill="#64748b">p₀=1 atm</text>`;
+}
+
+/* ================= 笔记手绘图（rough.js ESM 动态导入 + 纯 SVG 降级） ================= */
+let roughLib = null;
+function drawSvgFallback() {
+  $('fig1').innerHTML = `
+    <rect x="24" y="34" width="110" height="86" rx="43" fill="#e0f2fe" stroke="#1f3a6e" stroke-width="2.5"/>
+    <text x="79" y="80" text-anchor="middle" font-size="14" font-weight="700" fill="#0369a1">V₀, p₀</text>
+    <text x="155" y="80" text-anchor="middle" font-size="20" font-weight="700" fill="#ea580c">+</text>
+    <rect x="176" y="48" width="90" height="58" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="2.2" stroke-dasharray="5 3"/>
+    <text x="221" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#c2410c">n · ΔV</text>
+    <text x="221" y="92" text-anchor="middle" font-size="11" fill="#9a3412">常压空气</text>
+    <path d="M276 77 L314 77" stroke="#16a34a" stroke-width="3"/>
+    <polygon points="314,70 328,77 314,84" fill="#16a34a"/>
+    <rect x="336" y="36" width="84" height="82" rx="40" fill="#fed7aa" stroke="#dc2626" stroke-width="2.8"/>
+    <text x="378" y="73" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">压入 V₀</text>
+    <text x="378" y="92" text-anchor="middle" font-size="12" fill="#dc2626">pₙ 线性↑</text>
+    <text x="220" y="142" text-anchor="middle" font-size="12" fill="#334155">等效体积法：p₀(V₀ + nΔV) = pₙV₀</text>`;
+
+  $('fig2').innerHTML = `
+    <rect x="28" y="34" width="92" height="84" rx="14" fill="#e0f2fe" stroke="#1f3a6e" stroke-width="2.5"/>
+    <text x="74" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">罐 V₀</text>
+    <text x="74" y="90" text-anchor="middle" font-size="12" fill="#0284c7">pₖ</text>
+    <line x1="120" y1="76" x2="148" y2="76" stroke="#16a34a" stroke-width="4"/>
+    <rect x="148" y="48" width="66" height="56" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.2"/>
+    <text x="181" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">+ΔV</text>
+    <text x="181" y="93" text-anchor="middle" font-size="11" fill="#475569">等温膨胀</text>
+    <path d="M226 76 L262 76" stroke="#d97706" stroke-width="3"/>
+    <polygon points="262,70 274,76 262,82" fill="#d97706"/>
+    <rect x="286" y="34" width="84" height="84" rx="14" fill="#dcfce7" stroke="#15803d" stroke-width="2.4"/>
+    <text x="328" y="71" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">留罐 V₀</text>
+    <text x="328" y="90" text-anchor="middle" font-size="11.5" fill="#15803d">pₖ₊₁ = q·pₖ</text>
+    <rect x="380" y="54" width="42" height="44" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="401" y="80" text-anchor="middle" font-size="11" fill="#dc2626">排空</text>
+    <text x="220" y="142" text-anchor="middle" font-size="12" fill="#334155">公比 q = V₀/(V₀+ΔV) &lt; 1，每步按等比衰减！</text>`;
+
+  $('fig3').innerHTML = `
+    <rect x="26" y="28" width="68" height="96" rx="16" fill="#fed7aa" stroke="#c2410c" stroke-width="2.5"/>
+    <text x="60" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#9a3412">p₁=20</text>
+    <text x="60" y="86" text-anchor="middle" font-size="11" fill="#9a3412">大钢瓶</text>
+    <line x1="28" y1="108" x2="92" y2="108" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 2"/>
+    <text x="60" y="121" text-anchor="middle" font-size="10" fill="#dc2626">残压1atm</text>
+    <path d="M100 72 L126 72" stroke="#0284c7" stroke-width="2.6"/>
+    <polygon points="126,66 136,72 126,78" fill="#0284c7"/>
+    <rect x="142" y="64" width="26" height="52" rx="6" fill="#cffafe" stroke="#0891b2" stroke-width="2"/>
+    <rect x="174" y="64" width="26" height="52" rx="6" fill="#cffafe" stroke="#0891b2" stroke-width="2"/>
+    <text x="172" y="54" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0e7490">N 小瓶</text>
+    <line x1="224" y1="22" x2="224" y2="132" stroke="#94a3b8" stroke-dasharray="4 4"/>
+    <rect x="258" y="48" width="90" height="68" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="2.5"/>
+    <rect x="292" y="34" width="22" height="16" fill="#fffdf6" stroke="#b91c1c" stroke-width="2"/>
+    <path d="M303 34 C303 18, 326 16, 336 12" fill="none" stroke="#f97316" stroke-width="2.6" stroke-dasharray="4 2"/>
+    <text x="372" y="24" font-size="11" font-weight="700" fill="#ea580c">Δm 逸出</text>
+    <text x="303" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">开口 p₀</text>
+    <text x="303" y="98" text-anchor="middle" font-size="11" fill="#b91c1c">T₁ → T₂</text>
+    <text x="303" y="136" text-anchor="middle" font-size="11.5" fill="#991b1b">m′/m₀ = T₁/T₂</text>`;
+}
+
+function renderFig4() {
+  const svg = $('fig4');
+  const W = 440, H = 160, px = 48, py = 20, pw = 362, ph = 110;
+  const maxP = Math.max(3.2, P0 + N_MAX * P0 * S.dV / S.V0 + 0.3);
+  const sx = k => px + (k / N_MAX) * pw;
+  const sy = p => py + ph - clamp(p / maxP, 0, 1) * ph;
+  const q = S.V0 / (S.V0 + S.dV);
+  let pPts = [], vPts = [], badPts = [];
+  for (let k = 0; k <= N_MAX; k++) {
+    pPts.push(`${sx(k).toFixed(1)},${sy(P0 + k * P0 * S.dV / S.V0).toFixed(1)}`);
+    vPts.push(`${sx(k).toFixed(1)},${sy(P0 * Math.pow(q, k)).toFixed(1)}`);
+    badPts.push(`${sx(k).toFixed(1)},${sy(Math.max(0, P0 - k * P0 * S.dV / S.V0)).toFixed(1)}`);
+  }
+  svg.innerHTML =
+    `<line x1="${px}" y1="${py}" x2="${px}" y2="${py + ph}" stroke="#1f3a6e" stroke-width="2"/>` +
+    `<line x1="${px}" y1="${py + ph}" x2="${px + pw}" y2="${py + ph}" stroke="#1f3a6e" stroke-width="2"/>` +
+    `<line x1="${px}" y1="${sy(P0).toFixed(1)}" x2="${px + pw}" y2="${sy(P0).toFixed(1)}" stroke="#94a3b8" stroke-dasharray="5 4"/>` +
+    `<polyline points="${badPts.join(' ')}" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 4"/>` +
+    `<polyline points="${pPts.join(' ')}" fill="none" stroke="#ea580c" stroke-width="2.8"/>` +
+    `<polyline points="${vPts.join(' ')}" fill="none" stroke="#0284c7" stroke-width="2.8"/>` +
+    `<text x="${px + 12}" y="${py + 14}" font-size="11.5" font-weight="700" fill="#ea580c">— 打气等差线性上升</text>` +
+    `<text x="${px + 148}" y="${py + 14}" font-size="11.5" font-weight="700" fill="#0284c7">— 抽气等比指数衰减</text>` +
+    `<text x="${px + 286}" y="${py + 14}" font-size="11" fill="#64748b">--- 错把抽气当减法</text>` +
+    `<text x="${px - 6}" y="${sy(P0).toFixed(1)}" text-anchor="end" dominant-baseline="middle" font-size="11" fill="#334155">1.0</text>` +
+    `<text x="${px - 6}" y="${py + 5}" text-anchor="end" font-size="11" fill="#334155">${maxP.toFixed(1)}</text>` +
+    `<text x="${px - 6}" y="${py + ph}" text-anchor="end" font-size="11" fill="#334155">0</text>` +
+    `<text x="${px + pw}" y="${py + ph + 18}" text-anchor="end" font-size="11.5" fill="#1f3a6e">操作次数 n（当前 V₀=${S.V0.toFixed(1)}L, ΔV=${S.dV.toFixed(1)}L）</text>`;
+}
+
+drawSvgFallback();
+renderFig4();
+
+// 动态导入 rough.js 赋予手账铅笔描边质感（失败自动保留清晰 SVG 降级图）
+import('https://esm.sh/roughjs@4.6.6').then(mod => {
+  const rough = mod && mod.default;
+  if (!rough) return;
+  roughLib = rough;
+  ['fig1', 'fig2', 'fig3'].forEach(id => {
+    const svg = $(id);
+    if (!svg) return;
+    const rc = rough.svg(svg);
+    const border = rc.rectangle(6, 6, 428, 143, { stroke: '#64748b', strokeWidth: 1.1, roughness: 1.5, strokeLineDash: [6, 5] });
+    svg.appendChild(border);
+  });
+}).catch(() => {});
+
+/* ================= 控件与预设联动 ================= */
+function syncSliders() {
+  $('sl-V0').value = S.V0;
+  $('sl-dV').value = S.dV;
+  $('sl-n').value = S.preset === 'p4' ? Math.round((S.T - T1) / 30) : S.n;
+  $('sl-T').value = Math.round(S.T);
+}
+
+function updatePlayBtn() {
+  const b = $('btn-play');
+  if (S.playing) { b.textContent = '⏸ 暂停'; b.classList.add('on'); }
+  else if (S.ended) { b.textContent = '▶ 重播'; b.classList.remove('on'); }
+  else { b.textContent = '▶ 开始演示'; b.classList.remove('on'); }
+}
+
+function applyPreset(key, silent = false) {
+  const p = PRESETS[key];
+  if (!p) return;
+  S.preset = key;
+  S.V0 = p.V0; S.dV = p.dV; S.n = p.n; S.T = p.T;
+  S.playing = false; S.stepping = false; S.strokeActive = false; S.phase = 0; S.ended = false;
+  S.lastBlockedToast = false;
+  document.querySelectorAll('.pbtn').forEach(el => el.classList.toggle('active', el.dataset.preset === key));
+  syncSliders();
+  updatePlayBtn();
+  const st = calcStateAt(S.preset, S.V0, S.dV, S.n, S.T, 0, false);
+  updateUI(st);
+  updateApparatus(st, 0);
+  if (!silent) showToast(`已切换：${p.sub}`, 1500);
+}
+
+document.querySelectorAll('.pbtn').forEach(btn => {
+  btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+});
+document.querySelectorAll('.demo').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const k = btn.dataset.preset;
+    const leftBtn = document.querySelector(`.pbtn[data-preset="${k}"]`);
+    if (leftBtn) leftBtn.click();
+    else applyPreset(k);
+    stage.classList.add('flash');
+    setTimeout(() => stage.classList.remove('flash'), 320);
+  });
+});
+
+['btn-view-iso', 'btn-view-front', 'btn-view-top'].forEach(id => {
+  $(id).addEventListener('click', () => setView(id.replace('btn-view-', '')));
+});
+
+$('sl-V0').addEventListener('input', e => {
+  S.V0 = parseFloat(e.target.value);
+  S.strokeActive = false; S.phase = 0; S.ended = false; updatePlayBtn();
+});
+$('sl-dV').addEventListener('input', e => {
+  S.dV = parseFloat(e.target.value);
+  S.strokeActive = false; S.phase = 0; S.ended = false; updatePlayBtn();
+});
+$('sl-n').addEventListener('input', e => {
+  const v = parseInt(e.target.value, 10);
+  if (S.preset === 'p4') S.T = T1 + v * 30;
+  else S.n = v;
+  S.playing = false; S.stepping = false; S.strokeActive = false; S.phase = 0;
+  S.ended = (S.preset === 'p4' ? S.T >= 600 : S.n >= N_MAX);
+  updatePlayBtn(); syncSliders();
+});
+$('sl-T').addEventListener('input', e => {
+  S.T = parseFloat(e.target.value);
+  S.playing = false; S.stepping = false; S.strokeActive = false; S.phase = 0;
+  S.ended = (S.preset === 'p4' && S.T >= 600);
+  updatePlayBtn(); syncSliders();
+});
+
+$('btn-play').addEventListener('click', () => {
+  if (S.playing) {
+    S.playing = false; S.stepping = false;
+  } else {
+    if (S.preset === 'p4') {
+      if (S.ended || S.T >= 599) S.T = T1;
+      S.ended = false; S.playing = true; S.stepping = false;
+    } else {
+      if (S.ended || S.n >= N_MAX) { S.n = 0; S.phase = 0; S.lastBlockedToast = false; }
+      S.ended = false; S.playing = true; S.stepping = false; S.strokeActive = true;
+    }
+    syncSliders();
+  }
+  updatePlayBtn();
+});
+
+$('btn-step').addEventListener('click', () => {
+  if (S.preset === 'p4') {
+    S.playing = false; S.stepping = false;
+    S.T = Math.min(600, S.T + 30);
+    if (S.T >= 600) S.ended = true;
+    syncSliders(); updatePlayBtn();
+    showToast(`升温至 ${Math.round(S.T)} K · 漏气 ${((1 - T1 / S.T) * 100).toFixed(1)}%`, 1300);
+    return;
+  }
+  if (S.n >= N_MAX) {
+    showToast('已达 10 次操作上限，点击「重播」或「重置」', 1400);
+    return;
+  }
+  S.playing = false; S.stepping = true; S.strokeActive = true; S.phase = 0; S.ended = false;
+  updatePlayBtn();
+});
+
+$('btn-reset').addEventListener('click', () => {
+  S.playing = false; S.stepping = false; S.strokeActive = false; S.phase = 0; S.ended = false;
+  S.lastBlockedToast = false;
+  S.n = 0;
+  S.T = 300;
+  syncSliders();
+  updatePlayBtn();
+  showToast('已重置到初始状态（n=0，T=300 K）', 1300);
+});
+
+/* ================= 窗口缩放与动画主循环 ================= */
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!(w > 0 && h > 0)) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  labelRenderer.setSize(w, h);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+// 初始状态渲染
+applyPreset('p1', true);
+
+let lastTime = performance.now();
+let lastUiKey = '';
+let lastUiAt = 0;
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) * 0.001);
+  lastTime = now;
+
+  // 推进演示动画
+  if (S.preset === 'p4' && S.playing) {
+    S.T = Math.min(600, S.T + dt * 62);
+    syncSliders();
+    if (S.T >= 600) {
+      S.T = 600; S.playing = false; S.ended = true; updatePlayBtn();
+      showToast('已升温至 600 K：一半气体（50.0%）已逸出！', 2200);
+    }
+  } else if ((S.playing || S.stepping) && S.preset !== 'p4') {
+    S.strokeActive = true;
+    const speed = S.stepping ? 0.95 : 0.72;
+    S.phase += dt * speed;
+    if (S.preset === 'p3' && S.n >= 9 && !S.lastBlockedToast) {
+      S.lastBlockedToast = true;
+      showToast('⚠ 大钢瓶必留 1.0 atm 残压，不可全部倒空！', 2400);
+    }
+    if (S.phase >= 1.0) {
+      S.phase = 0;
+      S.n = Math.min(N_MAX, S.n + 1);
+      syncSliders();
+      if (S.stepping) {
+        S.stepping = false; S.strokeActive = false;
+        if (S.n >= N_MAX) { S.ended = true; updatePlayBtn(); }
+      } else if (S.n >= N_MAX) {
+        S.playing = false; S.strokeActive = false; S.ended = true; updatePlayBtn();
+        showToast(S.preset === 'p3' ? '分装演示结束：大瓶保留 1 atm 残压！' : `已完成全部 ${N_MAX} 次操作演示！`, 2200);
+      }
+    }
+  }
+
+  // 视角平滑过渡
+  if (camAnim) {
+    camAnim.t = Math.min(1, camAnim.t + dt * 3.0);
+    const e = 1 - Math.pow(1 - camAnim.t, 3);
+    camera.position.lerpVectors(camAnim.sp, camAnim.ep, e);
+    controls.target.lerpVectors(camAnim.st, camAnim.et, e);
+    if (camAnim.t >= 1) camAnim = null;
+  }
+  controls.update();
+
+  const st = calcStateAt(S.preset, S.V0, S.dV, S.n, S.T, S.phase, S.strokeActive);
+  updateApparatus(st, dt);
+
+  const uiKey = `${S.preset}|${S.V0}|${S.dV}|${S.n}|${S.T.toFixed(0)}|${st.pTank.toFixed(3)}|${st.phaseLabel}|${st.bottlesDone}`;
+  if (uiKey !== lastUiKey && (now - lastUiAt > 55 || !S.strokeActive)) {
+    lastUiKey = uiKey;
+    lastUiAt = now;
+    updateUI(st);
+  }
+
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

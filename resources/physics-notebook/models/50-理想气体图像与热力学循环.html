@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>理想气体图像与热力学循环 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#2563eb; --c3:#16a34a; --c4:#f59e0b; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#fcecef;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:9.5px}
+.plabel{font:700 11.5px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 6px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.25}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-blue{background:rgba(37,99,235,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b;border:1px solid rgba(100,116,139,.35)}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:10px;left:12px;max-width:calc(100% - 172px)}
+.hud-card{background:rgba(30,18,34,.78);backdrop-filter:blur(8px);border-radius:14px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:19.5px;font-weight:700;letter-spacing:1px;line-height:1.22}
+.hud-title small{font-size:11.5px;opacity:.85;margin-left:6px;font-weight:400}
+.legend{margin-top:3px;font-size:11.5px;display:flex;flex-wrap:wrap;gap:2px 9px;opacity:.95}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:3px;vertical-align:middle}
+.readout{margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.16);font-size:12.2px;line-height:1.5;min-width:250px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:10px;right:10px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.chip{font:600 12px var(--hand);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.16);transition:.15s;white-space:nowrap}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #e11d48;border-radius:14px;padding:9px 16px;
+  font-size:14.2px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.26);transition:.26s;text-align:center;max-width:84%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(24,18,32,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#fff4f7;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.8px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#f8eaf0;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#fb7185,#e11d48);border-color:#fecdd3;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.sl{display:grid;grid-template-columns:84px 1fr 56px;align-items:center;gap:5px;font-size:12.2px}
+.sl.full{grid-column:1 / -1;grid-template-columns:84px 1fr 78px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.24);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.p-subrow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:space-between;margin-top:6px}
+.seg-grp{display:inline-flex;gap:3px;align-items:center;background:rgba(255,255,255,.08);padding:2px 4px;border-radius:999px}
+.seg-lbl{font-size:11.2px;color:#fecdd3;padding:0 4px}
+.seg-btn{font:700 11.2px var(--hand);border:none;border-radius:999px;padding:2px 8px;cursor:pointer;
+  background:transparent;color:#f1f5f9;transition:.14s;white-space:nowrap}
+.seg-btn:hover{background:rgba(255,255,255,.16)}
+.seg-btn.active{background:#fbbf24;color:#1e293b}
+.p-subrow .p-acts{margin-top:0}
+#p4-pick{display:none}
+#p4-pick.show{display:inline-flex}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:24px 24px 86px 56px;font-size:15.5px;line-height:1.64}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:12px}
+.head h1{font-size:26px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.5px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.38;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:18px}
+.main section{margin-bottom:22px}
+h2{font-size:19.5px;color:#1a2233;display:inline-block;margin:4px 0 7px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2.5px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.22;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:7px 0 7px 4px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.72);font-size:15.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 10px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:14px;line-height:1.52}
+svg.fig{display:block;width:100%;max-width:460px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.4px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:3.5px 6px;text-align:center}
+table.cmp th{background:rgba(255,235,160,.55)}
+table.cmp td:first-child{font-weight:700;white-space:nowrap}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:16px 12px 10px;transform:rotate(0.8deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.2px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:88px;height:18px;transform:translateX(-50%) rotate(-2.5deg);background:rgba(180,210,240,.78)}
+.sticky h3{font-size:15px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1.5px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.4px;white-space:nowrap}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:11.8px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:5px;padding:3.5px 6px;border-radius:6px;font-weight:700;font-size:12px;background:rgba(255,255,255,.74);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px;background:rgba(255,255,255,.62);border-radius:6px;border:1px solid rgba(160,140,42,.35)}
+.sticky2{margin-top:14px;background:#d8f5e1;transform:rotate(-1deg)}
+.sticky2::before{background:rgba(255,190,200,.76)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '三图转换与状态方程', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '热机矩形与制冷循环', sections: ['s3'] },
+  { title: '等温绝热与四过程对比', sections: ['s4'], foldTables: true },
+  { title: '例题与易错避坑', sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">理想气体图像与热力学循环<small>3D 气缸 + p–V–T 曲面</small></div>
+        <div class="legend">
+          <span><i style="background:#e11d48"></i>p–V 投影</span>
+          <span><i style="background:#2563eb"></i>p–T 投影</span>
+          <span><i style="background:#16a34a"></i>V–T 投影</span>
+          <span><i style="background:#f59e0b"></i>吸热/做功</span>
+        </div>
+        <div class="readout">
+          <b id="r-mode">p1 矩形热机循环</b> ｜ <b id="r-state">A→B 等压膨胀</b><br>
+          p = <b id="r-p">499</b> kPa ｜ V = <b id="r-v">10.0</b> L ｜ T = <b id="r-t">600</b> K<br>
+          本段：ΔU = <b id="r-du">+7.48</b> ｜ W = <b id="r-w">-4.99</b> ｜ Q = <b id="r-q">+12.47</b> kJ<br>
+          <span class="muted">单原子 n = 1 mol，R = 8.314 J/(mol·K)，人教版约定 W = −∫pdV</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="pV">📊 p-V 正视</button>
+      <button class="chip" data-view="pT">📈 p-T 侧视</button>
+      <button class="chip" data-view="VT">📉 V-T 俯视</button>
+      <label class="chip"><input type="checkbox" id="chk-proj" checked> 三面投影线</label>
+      <label class="chip"><input type="checkbox" id="chk-part" checked> 热运动粒子</label>
+      <label class="chip"><input type="checkbox" id="chk-loop"> 自动循环</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 矩形热机循环</button>
+        <button class="pbtn" data-preset="p2">② 等温+绝热+等容</button>
+        <button class="pbtn" data-preset="p3">③ 逆时针制冷循环</button>
+        <button class="pbtn" data-preset="p4">④ 四过程单边对比</button>
+      </div>
+      <div class="sliders">
+        <label class="sl full"><span class="nm">循环进度 <b>u</b></span>
+          <input type="range" id="s-prog" min="0" max="1" step="0.002" value="0" style="--c:#fb7185"><output id="o-prog">0% · A</output></label>
+        <label class="sl"><span class="nm">高温比 <b>T<sub>H</sub>/T<sub>L</sub></b></span>
+          <input type="range" id="s-rt" min="1.5" max="3.0" step="0.1" value="2.0" style="--c:#f59e0b"><output id="o-rt">2.0</output></label>
+        <label class="sl"><span class="nm">压缩比 <b>V<sub>2</sub>/V<sub>1</sub></b></span>
+          <input type="range" id="s-rv" min="1.5" max="3.5" step="0.1" value="2.0" style="--c:#38bdf8"><output id="o-rv">2.0</output></label>
+      </div>
+      <div class="p-subrow">
+        <div class="seg-grp">
+          <span class="seg-lbl">高亮视图</span>
+          <button class="seg-btn active" data-plane="all">三图全亮</button>
+          <button class="seg-btn" data-plane="pV">p–V</button>
+          <button class="seg-btn" data-plane="pT">p–T</button>
+          <button class="seg-btn" data-plane="VT">V–T</button>
+        </div>
+        <div class="seg-grp" id="p4-pick">
+          <span class="seg-lbl">气缸演示</span>
+          <button class="seg-btn active" data-p4="0">等压</button>
+          <button class="seg-btn" data-p4="1">等温</button>
+          <button class="seg-btn" data-p4="2">绝热</button>
+          <button class="seg-btn" data-p4="3">等容</button>
+        </div>
+        <div class="p-acts">
+          <button class="act-btn primary" id="b-play">▶ 播放循环</button>
+          <button class="act-btn" id="b-reset">↺ 重置</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>理想气体图像与热力学循环<span>选择性必修第三册 · 热力学定律</span></h1>
+        <div class="date">No. 50<br>选择性必修第三册</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>三维 p–V–T 状态曲面与三图转换</h2>
+            <p>一定质量单原子理想气体的平衡态都落在空间双曲曲面 <span class="circ">pV = nRT</span> 上！向右拖看左侧 3D 舞台，红球沿闭环运行，分别向三个坐标墙做正投影，就同时得到了教材必考的 <span class="hl">p–V</span>、<span class="hl">p–T</span>、<span class="hl">V–T</span> 三张图像：</p>
+            <svg class="fig" id="fig-1" viewBox="0 0 460 155"></svg>
+            <p class="cap">图1　同一矩形循环在 p–V（面积=净功）、p–T、V–T 三平面上的投影转换</p>
+            <ul class="pen">
+              <li><b>等压线</b>：p–V 图水平线；p–T 图水平线；V–T 图<span class="hl">过原点斜直线</span>（斜率 ∝ 1/p）。</li>
+              <li><b>等容线</b>：p–V 图竖直线；V–T 图竖直线；p–T 图<span class="hl">过原点斜直线</span>（斜率 ∝ 1/V）。</li>
+              <li><b>等温线</b>：p–V 图双曲线（p ∝ 1/V）；p–T 与 V–T 图均为<span class="hlg">竖直/水平直垂线</span>。</li>
+            </ul>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>单原子热力学第一定律（人教版符号）</h2>
+            <div class="formula key">
+              <div class="row">U = <span class="frac"><span>3</span><span>2</span></span>nRT = <span class="frac"><span>3</span><span>2</span></span>pV　｜　ΔU = <span class="frac"><span>3</span><span>2</span></span>(p₂V₂ − p₁V₁)</div>
+              <div class="row">W = −∫p dV（外界对气做功 W &gt; 0，气对外做功 W &lt; 0）　｜　<span class="red">Q = ΔU − W</span></div>
+            </div>
+            <div class="tip" id="live-sub">👉 当前分支实时计算代入：加载中…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>顺时针热机循环 vs 逆时针制冷循环</h2>
+            <ul class="pen">
+              <li><b>顺时针热机（p1：A→B→C→D→A）</b>：高温等压膨胀 A→B 对外做功多，低温等压压缩 C→D 外界做功少。闭合后 <span class="circ">ΣΔU ≡ 0</span>，人教版约定总功 ΣW = −矩形面积 &lt; 0（即<span class="hl">气体对外净做功 W<sub>对外</sub> = (p<sub>H</sub>−p<sub>L</sub>)(V<sub>2</sub>−V<sub>1</sub>) &gt; 0</span>），总吸热 ΣQ = W<sub>对外</sub> &gt; 0，热机效率 η = W<sub>对外</sub> / Q<sub>吸</sub>。</li>
+              <li><b>逆时针制冷（p3：A→B→C→D→A）</b>：低压膨胀 A→B 从冷源吸热，高压压缩 C→D 向热源放热。闭合后 <span class="circ">ΣW = +矩形面积 &gt; 0</span>（外界净做功），ΣQ = −矩形面积 &lt; 0（系统净放热），制冷系数 COP = Q<sub>低压吸</sub> / ΣW。</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 460 158"></svg>
+            <p class="cap">图2　p–V 图闭合环绕方向判功：顺时针对外做功（热机），逆时针外界做功（制冷）</p>
+            <button class="demo" data-preset="p1">▶ 演示顺时针矩形热机 (p1)</button>
+            <button class="demo" data-preset="p3">▶ 演示逆时针制冷循环 (p3)</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>绝热 vs 等温斜率 &amp; 四过程单边对比</h2>
+            <ul class="pen">
+              <li><b>等温+绝热+等容三角循环（p2）</b>：从 A(V<sub>1</sub>,T<sub>H</sub>) 出发，等温斜率 <span class="m">dp/dV = −p/V</span>，绝热（pV<sup>γ</sup>=C，单原子 γ = 5/3）斜率 <span class="circ">dp/dV = −(5/3)p/V</span>，故经过同一点 A 时<span class="hl">绝热线比等温线陡 5/3 ≈ 1.67 倍</span>！绝热压缩 C→A 时 Q = 0，外界做功全部转化为内能 ΔU = W &gt; 0。</li>
+              <li><b>四过程同点出发对比（p4）</b>：均从同一状态 A 出发，当 V<sub>2</sub> &gt; V<sub>1</sub> 时，压强曲线由高到低为 <span class="hlg">等压 &gt; 等温 &gt; 绝热</span>，曲线下面积 |W| 同样依次递减！</li>
+            </ul>
+            <svg class="fig" id="fig-3" viewBox="0 0 460 158"></svg>
+            <p class="cap">图3　从同一点 A 出发：等压 / 等温 / 绝热膨胀曲线面积与等容降温路径对比</p>
+            <table class="cmp">
+              <tr><th>过程</th><th>约束规律</th><th>ΔU 符号</th><th>W（外界对气）</th><th>Q = ΔU − W</th></tr>
+              <tr><td>等压膨胀</td><td>V/T = C</td><td>+（升温）</td><td>−pΔV &lt; 0</td><td>+ (5/2)pΔV</td></tr>
+              <tr><td>等温膨胀</td><td>pV = C</td><td>0（恒温）</td><td>−nRT ln(V₂/V₁) &lt; 0</td><td>−W &gt; 0</td></tr>
+              <tr><td>绝热膨胀</td><td>pV<sup>5/3</sup> = C</td><td>−（降温）</td><td>= ΔU &lt; 0</td><td>0</td></tr>
+              <tr><td>等容降温</td><td>p/T = C</td><td>−（降压）</td><td>0</td><td>= ΔU &lt; 0</td></tr>
+            </table>
+            <button class="demo" data-preset="p2">▶ 演示等温+绝热+等容三角循环 (p2)</button>
+            <button class="demo" data-preset="p4">▶ 演示四过程同点 A 四连对比 (p4)</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1　1 mol 单原子理想气体做矩形循环 p1：V₁ = 10 L，V₂ = 20 L（V₂/V₁ = 2.0），T<sub>D</sub> = 300 K，T<sub>A</sub> = 600 K（p<sub>H</sub>/p<sub>L</sub> = 2.0）。求净对外做功 W<sub>对外</sub>、总吸热 Q<sub>吸</sub> 及热机效率 η。</p>
+              <p class="ans">解：p<sub>L</sub> = nRT<sub>D</sub>/V₁ ≈ <span class="hl">249.4 kPa</span>，p<sub>H</sub> = 2p<sub>L</sub> ≈ <span class="hl">498.8 kPa</span>。<br>
+              ① 净对外做功 W<sub>对外</sub> = (p<sub>H</sub>−p<sub>L</sub>)(V₂−V₁) = 249.4×10 J ≈ <span class="hl">2.49 kJ</span>（ΣW = −2.49 kJ，ΣΔU ≡ 0）。<br>
+              ② 吸热支为 A→B 与 D→A：Q<sub>AB</sub> = (5/2)p<sub>H</sub>ΔV ≈ 12.47 kJ，Q<sub>DA</sub> = (3/2)(p<sub>H</sub>−p<sub>L</sub>)V₁ ≈ 3.74 kJ，故 Q<sub>吸</sub> ≈ <span class="hl">16.21 kJ</span>。<br>
+              ③ 效率 η = W<sub>对外</sub>/Q<sub>吸</sub> = 2/13 ≈ <span class="hl">15.4%</span>（远低于卡诺上限 1−300/1200 = 75%）。</p>
+              <button class="demo" data-preset="p1">▶ 一键代入左侧验算例1</button>
+            </div>
+            <ul class="check">
+              <li>误把人教版 Q = ΔU − W 写反成 Q = ΔU + W　<em>→ 教材规定外界对气做功 W &gt; 0，膨胀对外做功 W &lt; 0，故 ΔU = W + Q ⇒ Q = ΔU − W！</em></li>
+              <li>误认为闭合循环总吸热 Q<sub>吸</sub> 就等于净功 W<sub>对外</sub>　<em>→ 等于 W<sub>对外</sub> 的是代数和 ΣQ = Q<sub>吸</sub> − |Q<sub>放</sub>|，效率分母必须用总吸热 Q<sub>吸</sub>！</em></li>
+              <li>在 p–V 图上混淆等温线与绝热线陡缓　<em>→ 膨胀时绝热降温导致压强降得更快，同点斜率绝热线恒为等温线的 γ = 5/3 倍！</em></li>
+              <li>误把等容或等压线在 p–T / V–T 图画成不过原点的斜线　<em>→ 横纵轴温度必须用热力学温度 T(K)，过绝对零度原点才是直线！</em></li>
+            </ul>
+            <p style="margin-top:9px" class="redpen">✔ 口诀：顺时针热机气做功，逆时针制冷外界功；绝热比等温陡 γ 倍，闭环内能零变更，热机效率吸做分母！</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时状态与三图联动</h3>
+            <div class="kv">
+              <span>当前分支</span><b id="n-seg">A→B 等压膨胀</b>
+              <span>p / V / T</span><b id="n-pvt">499 / 10.0 / 600</b>
+              <span>本段 ΔU</span><b id="n-du">+7.48 kJ</b>
+              <span>本段 W(外→气)</span><b id="n-w">-4.99 kJ</b>
+              <span>本段 Q</span><b id="n-q">+12.47 kJ</b>
+            </div>
+            <div class="status" id="n-status">🔥 吸热膨胀：火焰加热，气体对外做功</div>
+            <svg id="live-svg" viewBox="0 0 264 114"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3 id="n-sum-title">🧮 闭合循环总账</h3>
+            <div class="kv">
+              <span>总内能 ΣΔU</span><b id="n-sum-du">0.00 kJ</b>
+              <span>净功 ΣW / W<sub>外</sub></span><b id="n-sum-w">-2.49 / +2.49</b>
+              <span>净热 ΣQ / Q<sub>吸</sub></span><b id="n-sum-q">+2.49 / 16.21</b>
+              <span id="n-sum-eff-lbl">效率 η</span><b id="n-sum-eff">15.4%</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+/* ---------- 物理常数与状态 ---------- */
+const N_MOL = 1.0;
+const R_GAS = 8.314;
+const NR = N_MOL * R_GAS;      // p(kPa) * V(L) = NR * T(K)
+const GAMMA = 5 / 3;           // 单原子理想气体绝热指数
+const T_REF = 300;             // 基准低温 T_L (K)
+const V1_BASE = 10.0;          // 基准初体积 V1 (L)
+const P4_COLORS = ['#e11d48', '#2563eb', '#16a34a', '#9333ea'];
+const P4_NAMES = ['等压膨胀', '等温膨胀', '绝热膨胀', '等容降温'];
+
+const state = {
+  preset: 'p1',
+  rT: 2.0,
+  rV: 2.0,
+  u: 0,
+  playing: false,
+  autoLoop: false,
+  showProj: true,
+  showPart: true,
+  plane: 'all',
+  p4Idx: 0
+};
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const fmt = (v, d = 2) => (Math.abs(v) < 0.0005 ? 0 : v).toFixed(d);
+const sfmt = (v, d = 2) => {
+  const n = Math.abs(v) < 0.0005 ? 0 : v;
+  return (n > 0 ? '+' : '') + n.toFixed(d);
+};
+
+/* ---------- 精确解析热力学计算 ---------- */
+function sampleSeg(seg, t) {
+  const tc = clamp(t, 0, 1);
+  if (seg.kind === 'isobar') {
+    const p = seg.s.p;
+    const V = lerp(seg.s.V, seg.e.V, tc);
+    return { p, V, T: (p * V) / NR };
+  }
+  if (seg.kind === 'isochor') {
+    const V = seg.s.V;
+    const p = lerp(seg.s.p, seg.e.p, tc);
+    return { p, V, T: (p * V) / NR };
+  }
+  if (seg.kind === 'isotherm') {
+    const T = seg.s.T;
+    const V = lerp(seg.s.V, seg.e.V, tc);
+    return { p: (NR * T) / V, V, T };
+  }
+  // adiabat: p * V^gamma = const
+  const V = lerp(seg.s.V, seg.e.V, tc);
+  const p = seg.s.p * Math.pow(seg.s.V / V, GAMMA);
+  return { p, V, T: (p * V) / NR };
+}
+
+function calcSegThermo(seg) {
+  const dU = 1.5 * (seg.e.p * seg.e.V - seg.s.p * seg.s.V) / 1000;
+  let W = 0;
+  if (seg.kind === 'isobar') {
+    W = -seg.s.p * (seg.e.V - seg.s.V) / 1000;
+  } else if (seg.kind === 'isochor') {
+    W = 0;
+  } else if (seg.kind === 'isotherm') {
+    W = -NR * seg.s.T * Math.log(seg.e.V / seg.s.V) / 1000;
+  } else {
+    // 绝热 Q = 0 => W = ΔU = (3/2)(p2V2 - p1V1)
+    W = dU;
+  }
+  const Q = seg.kind === 'adiabat' ? 0 : dU - W;
+  return { dU, W, Q };
+}
+
+function mkState(label, V, p) {
+  return { label, V, p, T: (p * V) / NR };
+}
+
+function buildModel() {
+  const { preset, rT, rV } = state;
+  const V1 = V1_BASE;
+  const V2 = V1 * rV;
+  const pL = (NR * T_REF) / V1;
+  const pH = pL * rT;
+  const TH = T_REF * rT;
+  let segs = [], verts = [], isCycle = true, title = '', cw = true;
+
+  if (preset === 'p1') {
+    title = 'p1 矩形热机循环';
+    const A = mkState('A', V1, pH);
+    const B = mkState('B', V2, pH);
+    const C = mkState('C', V2, pL);
+    const D = mkState('D', V1, pL);
+    verts = [A, B, C, D];
+    segs = [
+      { id: 'AB', name: 'A→B 等压膨胀', kind: 'isobar', s: A, e: B, color: '#e11d48' },
+      { id: 'BC', name: 'B→C 等容降温', kind: 'isochor', s: B, e: C, color: '#2563eb' },
+      { id: 'CD', name: 'C→D 等压压缩', kind: 'isobar', s: C, e: D, color: '#0891b2' },
+      { id: 'DA', name: 'D→A 等容升温', kind: 'isochor', s: D, e: A, color: '#f59e0b' }
+    ];
+    cw = true;
+  } else if (preset === 'p2') {
+    title = 'p2 等温+绝热+等容三角循环';
+    const pA = (NR * TH) / V1;
+    const pB = pA / rV;
+    const pC = pA * Math.pow(V1 / V2, GAMMA);
+    const A = mkState('A', V1, pA);
+    const B = mkState('B', V2, pB);
+    const C = mkState('C', V2, pC);
+    verts = [A, B, C];
+    segs = [
+      { id: 'AB', name: 'A→B 等温膨胀', kind: 'isotherm', s: A, e: B, color: '#2563eb' },
+      { id: 'BC', name: 'B→C 等容降温', kind: 'isochor', s: B, e: C, color: '#e11d48' },
+      { id: 'CA', name: 'C→A 绝热压缩', kind: 'adiabat', s: C, e: A, color: '#16a34a' }
+    ];
+    cw = true;
+  } else if (preset === 'p3') {
+    title = 'p3 逆时针制冷循环';
+    const A = mkState('A', V1, pL);
+    const B = mkState('B', V2, pL);
+    const C = mkState('C', V2, pH);
+    const D = mkState('D', V1, pH);
+    verts = [A, B, C, D];
+    segs = [
+      { id: 'AB', name: 'A→B 等压吸热膨胀', kind: 'isobar', s: A, e: B, color: '#0891b2' },
+      { id: 'BC', name: 'B→C 等容升温', kind: 'isochor', s: B, e: C, color: '#f59e0b' },
+      { id: 'CD', name: 'C→D 等压放热压缩', kind: 'isobar', s: C, e: D, color: '#2563eb' },
+      { id: 'DA', name: 'D→A 等容降温', kind: 'isochor', s: D, e: A, color: '#9333ea' }
+    ];
+    cw = false;
+  } else {
+    title = 'p4 四过程单边对比';
+    isCycle = false;
+    const pA = (NR * TH) / V1;
+    const A = mkState('A', V1, pA);
+    const B0 = mkState('B₁', V2, pA);
+    const B1 = mkState('B₂', V2, pA / rV);
+    const B2 = mkState('B₃', V2, pA * Math.pow(V1 / V2, GAMMA));
+    const B3 = mkState('B₄', V1, pA / rT);
+    verts = [A, B0, B1, B2, B3];
+    segs = [
+      { id: 'S0', name: 'A→B₁ 等压膨胀', kind: 'isobar', s: A, e: B0, color: P4_COLORS[0] },
+      { id: 'S1', name: 'A→B₂ 等温膨胀', kind: 'isotherm', s: A, e: B1, color: P4_COLORS[1] },
+      { id: 'S2', name: 'A→B₃ 绝热膨胀', kind: 'adiabat', s: A, e: B2, color: P4_COLORS[2] },
+      { id: 'S3', name: 'A→B₄ 等容降温', kind: 'isochor', s: A, e: B3, color: P4_COLORS[3] }
+    ];
+  }
+
+  segs.forEach(sg => Object.assign(sg, calcSegThermo(sg)));
+
+  // 采样全曲线并确定动态坐标范围（留 18% 余量，保证满画幅不越界）
+  let minV = Infinity, maxV = -Infinity, minP = Infinity, maxP = -Infinity, minT = Infinity, maxT = -Infinity;
+  segs.forEach(sg => {
+    sg.pts = [];
+    for (let i = 0; i <= 36; i++) {
+      const st = sampleSeg(sg, i / 36);
+      sg.pts.push(st);
+      if (st.V < minV) minV = st.V;
+      if (st.V > maxV) maxV = st.V;
+      if (st.p < minP) minP = st.p;
+      if (st.p > maxP) maxP = st.p;
+      if (st.T < minT) minT = st.T;
+      if (st.T > maxT) maxT = st.T;
+    }
+  });
+
+  const padV = Math.max(3.5, (maxV - minV) * 0.24);
+  const vLo = Math.max(4, minV - padV);
+  const vHi = maxV + padV;
+  const pLo = 0;
+  const pHi = Math.max(600, maxP * 1.18);
+  const tLo = 0;
+  const tHi = Math.max(700, maxT * 1.16);
+
+  let sumDU = 0, sumW = 0, sumQ = 0, qIn = 0;
+  if (isCycle) {
+    segs.forEach(sg => {
+      sumDU += sg.dU;
+      sumW += sg.W;
+      sumQ += sg.Q;
+      if (sg.Q > 0) qIn += sg.Q;
+    });
+  }
+  const wOut = -sumW;
+  const eff = (isCycle && cw && qIn > 0) ? (wOut / qIn) : 0;
+  const cop = (isCycle && !cw && sumW > 0) ? (segs[0].Q / sumW) : 0;
+  const carnot = (maxT > 0) ? (1 - minT / maxT) : 0;
+
+  return {
+    title, preset, isCycle, cw, segs, verts,
+    bounds: { vLo, vHi, pLo, pHi, tLo, tHi, minT, maxT },
+    sum: { dU: sumDU, W: sumW, wOut, Q: sumQ, qIn, eff, cop, carnot }
+  };
+}
+
+let model = buildModel();
+
+/* ---------- Three.js 场景与玫瑰实验室背景 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'rose',
+  boardStyle: 'ruler',
+  addFloor: false,
+  centerX: 0,
+  wallZ: -4.2,
+  floorY: 0,
+  width: 26,
+  height: 11.5,
+  label: 'THERMODYNAMICS · p–V–T 状态曲面实验台'
+});
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 160);
+camera.position.set(-0.15, 4.85, 12.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(-0.25, 1.55, 0.15);
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 4.2;
+controls.maxDistance = 20;
+
+scene.add(new THREE.HemisphereLight(0xfff8fa, 0xcab9c4, 1.08));
+const sunLight = new THREE.DirectionalLight(0xfffaf0, 1.25);
+sunLight.position.set(6, 11, 8);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+scene.add(sunLight);
+const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.45);
+fillLight.position.set(-7, 5, 4);
+scene.add(fillLight);
+
+// 实验台面（顶面精确 y = 0.000）
+const floorMat = new THREE.MeshStandardMaterial({ color: 0xfefafa, roughness: 0.86, metalness: 0.04 });
+window.NB_ASSETS?.applyTex(THREE, floorMat, 'TEX-LAB-FLOOR', { repeat: [9, 6], tint: '#fff7f8' });
+const floorSlab = new THREE.Mesh(new THREE.BoxGeometry(22, 0.24, 13), floorMat);
+floorSlab.position.set(0, -0.12, 0.8);
+floorSlab.receiveShadow = true;
+scene.add(floorSlab);
+const floorGrid = new THREE.GridHelper(18, 36, 0xd8b8c2, 0xeee0e5);
+floorGrid.position.set(0, 0.005, 0.6);
+scene.add(floorGrid);
+
+function makeTextLabel(text, cls = 'plabel p-dim') {
+  const div = document.createElement('div');
+  div.className = cls;
+  div.textContent = text;
+  return new CSS2DObject(div);
+}
+
+/* ---------- 左侧：透明热机气缸 + 活塞 + 热运动粒子 + 酒精灯/冰块 ---------- */
+const CYL_X = -3.35, CYL_Z = 0.25;
+const GAS_Y0 = 0.44;
+const CYL_H = 3.00;
+const R_IN = 0.86, R_OUT = 0.90;
+const PIST_H = 0.26;
+const V_PHYS_MIN = 10.0, V_PHYS_MAX = 35.0;
+
+const cylGroup = new THREE.Group();
+cylGroup.position.set(CYL_X, 0, CYL_Z);
+scene.add(cylGroup);
+
+const metalMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.34, metalness: 0.58 });
+window.NB_ASSETS?.applyTex(THREE, metalMat, 'TEX-METAL-BRUSH', { repeat: [2, 2], tint: '#edf2f7' });
+
+const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.45, metalness: 0.52 });
+window.NB_ASSETS?.applyTex(THREE, darkMetalMat, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#94a3b8' });
+
+// 底座（y: 0 -> 0.14，x/z ∈ [-1.08, 1.08]，与前侧酒精灯/冰冷源零穿模）
+const pedMesh = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.14, 2.16), darkMetalMat);
+pedMesh.position.y = 0.07;
+pedMesh.castShadow = true;
+pedMesh.receiveShadow = true;
+cylGroup.add(pedMesh);
+
+// 导热热源盘（y: 0.14 -> 0.36）
+const thermMat = new THREE.MeshStandardMaterial({
+  color: 0xf1f5f9, emissive: 0xe11d48, emissiveIntensity: 0.28, roughness: 0.38, metalness: 0.35
+});
+const thermPlate = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.12, 0.22, 36), thermMat);
+thermPlate.position.y = 0.25;
+thermPlate.castShadow = true;
+cylGroup.add(thermPlate);
+
+// 气缸底盖（y: 0.36 -> 0.44 = GAS_Y0）
+const cylBase = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.08, 36), metalMat);
+cylBase.position.y = 0.40;
+cylBase.receiveShadow = true;
+cylGroup.add(cylBase);
+
+// 透明玻璃气缸壁（y: 0.44 -> 3.44）
+const glassMat = new THREE.MeshStandardMaterial({
+  color: 0xe0f2fe, transparent: true, opacity: 0.24, roughness: 0.14, metalness: 0.08,
+  depthWrite: false, side: THREE.DoubleSide
+});
+window.NB_ASSETS?.applyTex(THREE, glassMat, 'TEX-GLASS-DIEL', { repeat: [2, 2], tint: '#f0f9ff', opacity: 0.24 });
+const cylWall = new THREE.Mesh(new THREE.CylinderGeometry(R_OUT, R_OUT, CYL_H, 40, 1, true), glassMat);
+cylWall.position.y = GAS_Y0 + CYL_H * 0.5;
+cylWall.renderOrder = 3;
+cylGroup.add(cylWall);
+
+// 气体发光体柱（随温度变色）
+const gasVolMat = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.16, depthWrite: false });
+const gasVolMesh = new THREE.Mesh(new THREE.CylinderGeometry(R_IN - 0.015, R_IN - 0.015, 1.0, 32), gasVolMat);
+gasVolMesh.position.y = GAS_Y0 + 0.5;
+cylGroup.add(gasVolMesh);
+
+// 缸口/缸底金属压圈 + 顶导向架
+const rimBot = new THREE.Mesh(new THREE.TorusGeometry(R_OUT, 0.042, 12, 40), metalMat);
+rimBot.rotation.x = Math.PI / 2;
+rimBot.position.y = GAS_Y0;
+const rimTop = new THREE.Mesh(new THREE.TorusGeometry(R_OUT, 0.045, 12, 40), metalMat);
+rimTop.rotation.x = Math.PI / 2;
+rimTop.position.y = GAS_Y0 + CYL_H;
+cylGroup.add(rimBot, rimTop);
+
+// 体积标尺柱（紧贴前右侧外壁）
+for (let i = 0; i <= 5; i++) {
+  const vf = V_PHYS_MIN + i * 5;
+  const hy = GAS_Y0 + 0.58 + (vf - V_PHYS_MIN) / (V_PHYS_MAX - V_PHYS_MIN) * 2.02;
+  const tick = new THREE.Mesh(
+    new THREE.BoxGeometry(0.14, 0.022, 0.022),
+    new THREE.MeshBasicMaterial({ color: i === 0 || i === 2 ? 0xe11d48 : 0x475569 })
+  );
+  tick.position.set(R_OUT + 0.05, hy, 0.25);
+  cylGroup.add(tick);
+}
+
+// 顶导向架（承托连杆，严丝合缝坐在顶压圈 y = 3.44 上）
+[-R_OUT, R_OUT].forEach(sx => {
+  const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.08), darkMetalMat);
+  strut.position.set(sx, GAS_Y0 + CYL_H + 0.12, 0);
+  cylGroup.add(strut);
+});
+const bridgeBar = new THREE.Mesh(new THREE.BoxGeometry(R_OUT * 2 + 0.06, 0.06, 0.12), darkMetalMat);
+bridgeBar.position.y = GAS_Y0 + CYL_H + 0.22;
+const guideCollar = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.036, 12, 24), metalMat);
+guideCollar.rotation.x = Math.PI / 2;
+guideCollar.position.y = GAS_Y0 + CYL_H + 0.22;
+cylGroup.add(bridgeBar, guideCollar);
+
+// 活塞组件（origin 在活塞底面，严密贴合气柱顶面）
+const pistonGrp = new THREE.Group();
+const pistHead = new THREE.Mesh(new THREE.CylinderGeometry(0.845, 0.845, PIST_H, 36), metalMat);
+pistHead.position.y = PIST_H * 0.5;
+pistHead.castShadow = true;
+const oRingMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.6 });
+const oRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.848, 0.023, 10, 32), oRingMat);
+oRing1.rotation.x = Math.PI / 2;
+oRing1.position.y = 0.065;
+const oRing2 = oRing1.clone();
+oRing2.position.y = 0.195;
+const rodLen = 2.52;
+const pistRod = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, rodLen, 18), metalMat);
+pistRod.position.y = PIST_H + rodLen * 0.5;
+pistRod.castShadow = true;
+const pistCap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 22), oRingMat);
+pistCap.position.y = PIST_H + rodLen + 0.04;
+pistonGrp.add(pistHead, oRing1, oRing2, pistRod, pistCap);
+cylGroup.add(pistonGrp);
+
+// 做功箭头 W（贴在活塞顶部上方）
+const workArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0), 0.72, 0xf59e0b, 0.24, 0.16);
+pistonGrp.add(workArrow);
+workArrow.position.set(0.45, PIST_H + 0.25, 0.22);
+const workBadge = window.NB_SPRITES
+  ? window.NB_SPRITES.makeBadge(CSS2DObject, 'force-pull', 'W', { color: '#b45309' })
+  : makeTextLabel('W', 'plabel p-gold');
+workBadge.position.set(0.88, PIST_H + 0.72, 0.22);
+pistonGrp.add(workBadge);
+
+// 吸放热箭头 Q（置于底座前方 z=1.18，绝不穿底座金属）
+const qArrows = [];
+[-0.42, 0, 0.42].forEach(ox => {
+  const arr = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(ox, 0.14, 1.18), 0.56, 0xe11d48, 0.18, 0.13);
+  cylGroup.add(arr);
+  qArrows.push(arr);
+});
+const heatBadge = makeTextLabel('Q > 0 吸热', 'plabel p-red');
+heatBadge.position.set(0, 0.34, 1.38);
+cylGroup.add(heatBadge);
+
+// 酒精灯（左前，平放于 y = 0.00 实验台，距底座留清晰间隙）
+const lampGrp = new THREE.Group();
+lampGrp.position.set(-1.56, 0, 1.12);
+const lampGlassMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, transparent: true, opacity: 0.78, roughness: 0.2 });
+const lampBody = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.34, 22), lampGlassMat);
+lampBody.position.y = 0.17;
+lampBody.castShadow = true;
+const lampNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.10, 18), metalMat);
+lampNeck.position.y = 0.39;
+const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+wick.position.y = 0.47;
+const flameOuter = new THREE.Mesh(
+  new THREE.ConeGeometry(0.13, 0.44, 14),
+  new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.88 })
+);
+flameOuter.position.y = 0.72;
+const flameInner = new THREE.Mesh(
+  new THREE.ConeGeometry(0.068, 0.25, 12),
+  new THREE.MeshBasicMaterial({ color: 0xfef08a })
+);
+flameInner.position.y = 0.64;
+lampGrp.add(lampBody, lampNeck, wick, flameOuter, flameInner);
+const lampPipe = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.10), darkMetalMat);
+lampPipe.position.set(0.32, 0.09, -0.22);
+lampPipe.rotation.y = 0.45;
+lampGrp.add(lampPipe);
+const lampLbl = makeTextLabel('热源灯', 'plabel p-gold');
+lampLbl.position.set(0, -0.02, 0.44);
+lampGrp.add(lampLbl);
+cylGroup.add(lampGrp);
+
+// 冰块冷源（右前，平放于 y = 0.00 实验台，距底座留清晰间隙）
+const iceGrp = new THREE.Group();
+iceGrp.position.set(1.56, 0, 1.12);
+const tray = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.74), metalMat);
+tray.position.y = 0.03;
+tray.receiveShadow = true;
+const iceMat = new THREE.MeshStandardMaterial({
+  color: 0xe0f2fe, emissive: 0x06b6d4, emissiveIntensity: 0.18, transparent: true, opacity: 0.86, roughness: 0.16
+});
+window.NB_ASSETS?.applyTex(THREE, iceMat, 'TEX-ICE-SMOOTH', { repeat: [1, 1], tint: '#e0f2fe', opacity: 0.86 });
+const iceCube = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.40, 0.52), iceMat);
+iceCube.position.y = 0.26;
+iceCube.castShadow = true;
+const icePipe = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.10), darkMetalMat);
+icePipe.position.set(-0.32, 0.09, -0.22);
+icePipe.rotation.y = -0.45;
+const iceLbl = makeTextLabel('冰冷源', 'plabel p-blue');
+iceLbl.position.set(0, -0.02, 0.44);
+iceGrp.add(tray, iceCube, icePipe, iceLbl);
+cylGroup.add(iceGrp);
+
+// 指针式压强表（气缸左侧）
+const gaugeGrp = new THREE.Group();
+gaugeGrp.position.set(-1.32, 1.15, 0.15);
+const gPipeH = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.46, 12), darkMetalMat);
+gPipeH.rotation.z = Math.PI / 2;
+gPipeH.position.set(0.24, -0.45, 0);
+const gPipeV = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.44, 12), darkMetalMat);
+gPipeV.position.set(0, -0.23, 0);
+const gCase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.12, 26), darkMetalMat);
+gCase.rotation.x = Math.PI / 2;
+const dialCv = document.createElement('canvas');
+dialCv.width = 256; dialCv.height = 256;
+const dctx = dialCv.getContext('2d');
+dctx.fillStyle = '#fffdf8'; dctx.beginPath(); dctx.arc(128, 128, 120, 0, Math.PI * 2); dctx.fill();
+dctx.strokeStyle = '#1f3a6e'; dctx.lineWidth = 6; dctx.stroke();
+for (let i = 0; i <= 8; i++) {
+  const a = Math.PI * 0.75 + (i / 8) * Math.PI * 1.5;
+  dctx.strokeStyle = i >= 6 ? '#e11d48' : '#334155';
+  dctx.lineWidth = i % 2 === 0 ? 6 : 3;
+  dctx.beginPath();
+  dctx.moveTo(128 + Math.cos(a) * 86, 128 + Math.sin(a) * 86);
+  dctx.lineTo(128 + Math.cos(a) * 108, 128 + Math.sin(a) * 108);
+  dctx.stroke();
+}
+dctx.fillStyle = '#1f3a6e'; dctx.font = 'bold 28px ui-monospace,monospace'; dctx.textAlign = 'center';
+dctx.fillText('kPa', 128, 198);
+const dialFace = new THREE.Mesh(
+  new THREE.CircleGeometry(0.28, 28),
+  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(dialCv) })
+);
+dialFace.position.z = 0.064;
+const needlePivot = new THREE.Group();
+needlePivot.position.z = 0.072;
+const needleMesh = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.21, 0.012), new THREE.MeshBasicMaterial({ color: 0xe11d48 }));
+needleMesh.position.y = 0.085;
+needlePivot.add(needleMesh);
+gaugeGrp.add(gPipeH, gPipeV, gCase, dialFace, needlePivot);
+cylGroup.add(gaugeGrp);
+
+// 液体温度计（气缸右侧）
+const thermGrp = new THREE.Group();
+thermGrp.position.set(1.24, 0.55, 0.15);
+const thStand = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 0.08), darkMetalMat);
+thStand.position.set(-0.18, 0.35, 0);
+const thBulbMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xe11d48, emissiveIntensity: 0.35 });
+const thBulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 14), thBulbMat);
+thBulb.position.y = 0.11;
+const thTube = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.052, 0.052, 2.05, 14),
+  new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.38, roughness: 0.1, depthWrite: false })
+);
+thTube.position.y = 1.18;
+const thColMat = new THREE.MeshBasicMaterial({ color: 0xe11d48 });
+const thCol = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.0, 12), thColMat);
+thCol.position.y = 0.20 + 0.5;
+const thLbl = makeTextLabel('T', 'plabel p-dim');
+thLbl.position.set(0, 2.38, 0);
+thermGrp.add(thStand, thBulb, thTube, thCol, thLbl);
+cylGroup.add(thermGrp);
+
+// 热运动气体粒子（InstancedMesh 严格限位在缸内）
+const PART_N = 90;
+const PART_R = 0.044;
+const partMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0.1 });
+const partInst = new THREE.InstancedMesh(new THREE.SphereGeometry(PART_R, 10, 8), partMat, PART_N);
+cylGroup.add(partInst);
+
+const particles = [];
+for (let i = 0; i < PART_N; i++) {
+  const ang = Math.random() * Math.PI * 2;
+  const rad = Math.sqrt(Math.random()) * 0.72;
+  const dirTheta = Math.random() * Math.PI * 2;
+  const dirZ = Math.random() * 2 - 1;
+  const s = Math.sqrt(1 - dirZ * dirZ);
+  particles.push({
+    x: Math.cos(ang) * rad,
+    z: Math.sin(ang) * rad,
+    yFrac: 0.08 + Math.random() * 0.84,
+    vx: s * Math.cos(dirTheta),
+    vy: dirZ,
+    vz: s * Math.sin(dirTheta)
+  });
+}
+const dummy = new THREE.Object3D();
+const tmpColor = new THREE.Color();
+
+function tempToColor(T, out = new THREE.Color()) {
+  const t = clamp((T - 240) / 1100, 0, 1);
+  if (t < 0.35) out.lerpColors(new THREE.Color('#2563eb'), new THREE.Color('#10b981'), t / 0.35);
+  else if (t < 0.7) out.lerpColors(new THREE.Color('#10b981'), new THREE.Color('#f59e0b'), (t - 0.35) / 0.35);
+  else out.lerpColors(new THREE.Color('#f59e0b'), new THREE.Color('#e11d48'), (t - 0.7) / 0.3);
+  return out;
+}
+
+/* ---------- 右侧：3D 立体 p–V–T 状态曲面与三面投影 ---------- */
+const BOX_OX = 0.25, BOX_OY = 0.34, BOX_OZ = 1.68;
+const SX = 3.70, SY = 3.00, SZ = 3.00;
+const BOX_CX = BOX_OX + SX * 0.5;
+const BOX_CY = BOX_OY + SY * 0.5;
+const BOX_CZ = BOX_OZ - SZ * 0.5;
+
+const pvtGroup = new THREE.Group();
+scene.add(pvtGroup);
+
+// 木质实验底板（y: 0 -> 0.16）
+const plinthMat = new THREE.MeshStandardMaterial({ color: 0xf6e4c8, roughness: 0.74 });
+window.NB_ASSETS?.applyTex(THREE, plinthMat, 'TEX-WOOD-BOARD', { repeat: [2, 2], tint: '#fae8cf' });
+const plinth = new THREE.Mesh(new THREE.BoxGeometry(SX + 1.15, 0.16, SZ + 1.05), plinthMat);
+plinth.position.set(BOX_CX - 0.02, 0.08, BOX_CZ + 0.02);
+plinth.receiveShadow = true;
+plinth.castShadow = true;
+pvtGroup.add(plinth);
+
+// 4 根铜色垫柱（y: 0.16 -> 0.34）
+const brassMat = new THREE.MeshStandardMaterial({ color: 0xc8a96e, roughness: 0.38, metalness: 0.45 });
+[[BOX_OX, BOX_OZ], [BOX_OX + SX, BOX_OZ], [BOX_OX, BOX_OZ - SZ], [BOX_OX + SX, BOX_OZ - SZ]].forEach(([px, pz]) => {
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.18, 12), brassMat);
+  post.position.set(px, 0.25, pz);
+  pvtGroup.add(post);
+});
+
+// 三个正交投影坐标平面（背面 p-V, 左侧 p-T, 底面 V-T）
+const wallPVMat = new THREE.MeshStandardMaterial({ color: 0xfff1f2, transparent: true, opacity: 0.76, roughness: 0.9, side: THREE.DoubleSide });
+const wallPV = new THREE.Mesh(new THREE.PlaneGeometry(SX, SY), wallPVMat);
+wallPV.position.set(BOX_CX, BOX_CY, BOX_OZ - SZ);
+
+const wallPTMat = new THREE.MeshStandardMaterial({ color: 0xeff6ff, transparent: true, opacity: 0.76, roughness: 0.9, side: THREE.DoubleSide });
+const wallPT = new THREE.Mesh(new THREE.PlaneGeometry(SZ, SY), wallPTMat);
+wallPT.rotation.y = Math.PI / 2;
+wallPT.position.set(BOX_OX, BOX_CY, BOX_CZ);
+
+const wallVTMat = new THREE.MeshStandardMaterial({ color: 0xf0fdf4, transparent: true, opacity: 0.80, roughness: 0.9, side: THREE.DoubleSide });
+const wallVT = new THREE.Mesh(new THREE.PlaneGeometry(SX, SZ), wallVTMat);
+wallVT.rotation.x = -Math.PI / 2;
+wallVT.position.set(BOX_CX, BOX_OY, BOX_CZ);
+pvtGroup.add(wallPV, wallPT, wallVT);
+
+// 坐标轴网格线
+function buildWallGrids() {
+  const gMat = new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.35 });
+  const pts = [];
+  for (let i = 0; i <= 5; i++) {
+    const f = i / 5;
+    // p-V back wall
+    pts.push(new THREE.Vector3(BOX_OX + f * SX, BOX_OY, BOX_OZ - SZ + 0.004), new THREE.Vector3(BOX_OX + f * SX, BOX_OY + SY, BOX_OZ - SZ + 0.004));
+    pts.push(new THREE.Vector3(BOX_OX, BOX_OY + f * SY, BOX_OZ - SZ + 0.004), new THREE.Vector3(BOX_OX + SX, BOX_OY + f * SY, BOX_OZ - SZ + 0.004));
+    // p-T left wall
+    pts.push(new THREE.Vector3(BOX_OX + 0.004, BOX_OY, BOX_OZ - f * SZ), new THREE.Vector3(BOX_OX + 0.004, BOX_OY + SY, BOX_OZ - f * SZ));
+    pts.push(new THREE.Vector3(BOX_OX + 0.004, BOX_OY + f * SY, BOX_OZ), new THREE.Vector3(BOX_OX + 0.004, BOX_OY + f * SY, BOX_OZ - SZ));
+    // V-T floor
+    pts.push(new THREE.Vector3(BOX_OX + f * SX, BOX_OY + 0.004, BOX_OZ), new THREE.Vector3(BOX_OX + f * SX, BOX_OY + 0.004, BOX_OZ - SZ));
+    pts.push(new THREE.Vector3(BOX_OX, BOX_OY + 0.004, BOX_OZ - f * SZ), new THREE.Vector3(BOX_OX + SX, BOX_OY + 0.004, BOX_OZ - f * SZ));
+  }
+  const ln = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), gMat);
+  pvtGroup.add(ln);
+
+  // 三条彩色坐标主轴
+  const axV = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(BOX_OX, BOX_OY, BOX_OZ), SX + 0.25, 0x334155, 0.16, 0.10);
+  const axP = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(BOX_OX, BOX_OY, BOX_OZ), SY + 0.25, 0x334155, 0.16, 0.10);
+  const axT = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(BOX_OX, BOX_OY, BOX_OZ), SZ + 0.25, 0x334155, 0.16, 0.10);
+  pvtGroup.add(axV, axP, axT);
+
+  const lV = makeTextLabel('V (L)', 'plabel p-dim'); lV.position.set(BOX_OX + SX + 0.42, BOX_OY + 0.02, BOX_OZ);
+  const lP = makeTextLabel('p (kPa)', 'plabel p-dim'); lP.position.set(BOX_OX, BOX_OY + SY + 0.36, BOX_OZ);
+  const lT = makeTextLabel('T (K)', 'plabel p-dim'); lT.position.set(BOX_OX - 0.15, BOX_OY + 0.02, BOX_OZ - SZ - 0.38);
+  const lPV = makeTextLabel('p–V 投影', 'plabel p-red'); lPV.position.set(BOX_CX, BOX_OY + SY + 0.16, BOX_OZ - SZ);
+  const lPT = makeTextLabel('p–T 投影', 'plabel p-blue'); lPT.position.set(BOX_OX, BOX_OY + SY + 0.16, BOX_CZ);
+  const lVT = makeTextLabel('V–T 投影', 'plabel p-green'); lVT.position.set(BOX_OX + SX + 0.20, BOX_OY + 0.04, BOX_CZ);
+  pvtGroup.add(lV, lP, lT, lPV, lPT, lVT);
+}
+buildWallGrids();
+
+// 坐标映射函数
+function mapPVT(V, p, T, b = model.bounds) {
+  const x = BOX_OX + clamp((V - b.vLo) / (b.vHi - b.vLo), 0, 1) * SX;
+  const y = BOX_OY + clamp((p - b.pLo) / (b.pHi - b.pLo), 0, 1) * SY;
+  const z = BOX_OZ - clamp((T - b.tLo) / (b.tHi - b.tLo), 0, 1) * SZ;
+  return new THREE.Vector3(x, y, z);
+}
+
+// 动态曲线与曲面容器
+const dynGroup = new THREE.Group();
+pvtGroup.add(dynGroup);
+
+function clearGroup(grp) {
+  while (grp.children.length) {
+    const ch = grp.children.pop();
+    if (ch.isCSS2DObject && ch.element && ch.element.parentNode) ch.element.parentNode.removeChild(ch.element);
+    if (ch.geometry) ch.geometry.dispose();
+    if (ch.material) {
+      if (Array.isArray(ch.material)) ch.material.forEach(m => m.dispose());
+      else ch.material.dispose();
+    }
+    if (ch.children && ch.children.length) clearGroup(ch);
+  }
+}
+
+// 活动追踪红球与三面投影点/虚线
+const tracerGroup = new THREE.Group();
+pvtGroup.add(tracerGroup);
+const tracers = [];
+for (let i = 0; i < 4; i++) {
+  const sp = new THREE.Mesh(
+    new THREE.SphereGeometry(i === 0 ? 0.095 : 0.072, 18, 14),
+    new THREE.MeshStandardMaterial({ color: i === 0 ? 0xe11d48 : P4_COLORS[i], emissive: i === 0 ? 0x9f1239 : P4_COLORS[i], emissiveIntensity: 0.45, roughness: 0.2 })
+  );
+  tracerGroup.add(sp);
+  tracers.push(sp);
+}
+const dotPV = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 10), new THREE.MeshBasicMaterial({ color: 0xe11d48 }));
+const dotPT = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 10), new THREE.MeshBasicMaterial({ color: 0x2563eb }));
+const dotVT = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 10), new THREE.MeshBasicMaterial({ color: 0x16a34a }));
+tracerGroup.add(dotPV, dotPT, dotVT);
+
+function makeDropLine(color) {
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  const mat = new THREE.LineDashedMaterial({ color, dashSize: 0.09, gapSize: 0.06, transparent: true, opacity: 0.85 });
+  const ln = new THREE.Line(geo, mat);
+  return ln;
+}
+const dropPV = makeDropLine(0xe11d48);
+const dropPT = makeDropLine(0x2563eb);
+const dropVT = makeDropLine(0x16a34a);
+tracerGroup.add(dropPV, dropPT, dropVT);
+
+function updateDropLine(ln, p1, p2) {
+  const arr = ln.geometry.attributes.position;
+  arr.setXYZ(0, p1.x, p1.y, p1.z);
+  arr.setXYZ(1, p2.x, p2.y, p2.z);
+  arr.needsUpdate = true;
+  ln.computeLineDistances();
+}
+
+let segMeshes = [];
+let projMeshes = { pV: [], pT: [], VT: [] };
+
+function rebuild3DCurves() {
+  clearGroup(dynGroup);
+  segMeshes = [];
+  projMeshes = { pV: [], pT: [], VT: [] };
+
+  const b = model.bounds;
+
+  // 1) 构建平滑 3D p–V–T 状态曲面（裁切于 T <= tHi，零穿框）
+  const nV = 34, nP = 28;
+  const pos = [], col = [], idx = [];
+  const cTmp = new THREE.Color();
+  for (let ip = 0; ip <= nP; ip++) {
+    const p = lerp(Math.max(25, b.pHi * 0.05), b.pHi * 0.98, ip / nP);
+    for (let iv = 0; iv <= nV; iv++) {
+      const V = lerp(b.vLo, b.vHi, iv / nV);
+      const T = (p * V) / NR;
+      const pt = mapPVT(V, p, Math.min(T, b.tHi), b);
+      pos.push(pt.x, pt.y, pt.z);
+      tempToColor(T, cTmp);
+      col.push(cTmp.r, cTmp.g, cTmp.b);
+    }
+  }
+  const stride = nV + 1;
+  for (let ip = 0; ip < nP; ip++) {
+    for (let iv = 0; iv < nV; iv++) {
+      const i0 = ip * stride + iv;
+      const i1 = i0 + 1;
+      const i2 = i0 + stride;
+      const i3 = i2 + 1;
+      // 检查四顶点 T 是否在框内
+      const p0 = lerp(Math.max(25, b.pHi * 0.05), b.pHi * 0.98, ip / nP);
+      const p1 = lerp(Math.max(25, b.pHi * 0.05), b.pHi * 0.98, (ip + 1) / nP);
+      const v0 = lerp(b.vLo, b.vHi, iv / nV);
+      const v1 = lerp(b.vLo, b.vHi, (iv + 1) / nV);
+      if ((p1 * v1) / NR <= b.tHi * 1.002 && (p0 * v0) / NR >= b.tLo) {
+        idx.push(i0, i1, i3, i0, i3, i2);
+      }
+    }
+  }
+  const surfGeo = new THREE.BufferGeometry();
+  surfGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  surfGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  surfGeo.setIndex(idx);
+  surfGeo.computeVertexNormals();
+  const surfMesh = new THREE.Mesh(
+    surfGeo,
+    new THREE.MeshStandardMaterial({
+      vertexColors: true, transparent: true, opacity: 0.34, roughness: 0.45, metalness: 0.05,
+      side: THREE.DoubleSide, depthWrite: false
+    })
+  );
+  dynGroup.add(surfMesh);
+
+  // 2) p–V 闭合面积阴影（背面墙 z_back + 0.014）
+  if (model.isCycle) {
+    const shape = new THREE.Shape();
+    let first = true;
+    model.segs.forEach(sg => {
+      sg.pts.forEach(st => {
+        const pt = mapPVT(st.V, st.p, st.T, b);
+        const sx = pt.x - BOX_OX;
+        const sy = pt.y - BOX_OY;
+        if (first) { shape.moveTo(sx, sy); first = false; }
+        else shape.lineTo(sx, sy);
+      });
+    });
+    shape.closePath();
+    const areaMesh = new THREE.Mesh(
+      new THREE.ShapeGeometry(shape),
+      new THREE.MeshBasicMaterial({
+        color: model.cw ? 0xfb7185 : 0x38bdf8,
+        transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false
+      })
+    );
+    areaMesh.position.set(BOX_OX, BOX_OY, BOX_OZ - SZ + 0.014);
+    dynGroup.add(areaMesh);
+  }
+
+  // 3) 3D 轨迹管 + 三面投影曲线
+  model.segs.forEach((sg, si) => {
+    const pts3D = sg.pts.map(st => mapPVT(st.V, st.p, st.T, b));
+    const ptsPV = pts3D.map(v => new THREE.Vector3(v.x, v.y, BOX_OZ - SZ + 0.022));
+    const ptsPT = pts3D.map(v => new THREE.Vector3(BOX_OX + 0.022, v.y, v.z));
+    const ptsVT = pts3D.map(v => new THREE.Vector3(v.x, BOX_OY + 0.022, v.z));
+
+    const tube3D = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts3D), 40, 0.042, 10, false),
+      new THREE.MeshStandardMaterial({ color: sg.color, emissive: sg.color, emissiveIntensity: 0.35, roughness: 0.25, transparent: true, opacity: 0.92 })
+    );
+    dynGroup.add(tube3D);
+    segMeshes.push(tube3D);
+
+    const mkProjTube = (pts, colHex, rad = 0.028) => {
+      const m = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, rad, 8, false),
+        new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.9 })
+      );
+      dynGroup.add(m);
+      return m;
+    };
+    projMeshes.pV.push(mkProjTube(ptsPV, model.isCycle ? '#e11d48' : sg.color));
+    projMeshes.pT.push(mkProjTube(ptsPT, model.isCycle ? '#2563eb' : sg.color));
+    projMeshes.VT.push(mkProjTube(ptsVT, model.isCycle ? '#16a34a' : sg.color));
+  });
+
+  // 4) p2 在 A 点画出绝热 vs 等温切线斜率对比（p–V 背面）
+  if (model.preset === 'p2') {
+    const A = model.verts[0];
+    const pA3 = mapPVT(A.V, A.p, A.T, b);
+    const dV = (b.vHi - b.vLo) * 0.24;
+    const isoEnd = mapPVT(A.V + dV, Math.max(0, A.p - (A.p / A.V) * dV), A.T, b);
+    const adiEnd = mapPVT(A.V + dV, Math.max(0, A.p - GAMMA * (A.p / A.V) * dV), A.T, b);
+    const addTan = (endV, cHex, txt) => {
+      const g = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(pA3.x, pA3.y, BOX_OZ - SZ + 0.03),
+        new THREE.Vector3(endV.x, endV.y, BOX_OZ - SZ + 0.03)
+      ]);
+      const ln = new THREE.Line(g, new THREE.LineDashedMaterial({ color: cHex, dashSize: 0.08, gapSize: 0.05 }));
+      ln.computeLineDistances();
+      dynGroup.add(ln);
+      const lb = makeTextLabel(txt, cHex === 0x16a34a ? 'plabel p-green' : 'plabel p-blue');
+      lb.position.set(endV.x + 0.16, endV.y, BOX_OZ - SZ + 0.04);
+      dynGroup.add(lb);
+    };
+    addTan(isoEnd, 0x2563eb, '等温 k=-p/V');
+    addTan(adiEnd, 0x16a34a, '绝热 k=-(5/3)p/V');
+  }
+
+  // 5) 状态顶点小球与标签
+  model.verts.forEach((vt, vi) => {
+    const pt = mapPVT(vt.V, vt.p, vt.T, b);
+    const sphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.068, 14, 12),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35 })
+    );
+    sphere.position.copy(pt);
+    dynGroup.add(sphere);
+    const lb = makeTextLabel(vt.label, 'plabel p-dim');
+    lb.position.set(pt.x, pt.y + 0.19, pt.z);
+    dynGroup.add(lb);
+  });
+
+  applyPlaneHighlight();
+}
+
+function applyPlaneHighlight() {
+  const pl = state.plane;
+  wallPVMat.opacity = pl === 'all' ? 0.72 : (pl === 'pV' ? 0.96 : 0.32);
+  wallPTMat.opacity = pl === 'all' ? 0.72 : (pl === 'pT' ? 0.96 : 0.32);
+  wallVTMat.opacity = pl === 'all' ? 0.76 : (pl === 'VT' ? 0.96 : 0.34);
+  ['pV', 'pT', 'VT'].forEach(k => {
+    const active = pl === 'all' || pl === k;
+    projMeshes[k].forEach(m => {
+      m.material.opacity = active ? 0.96 : 0.22;
+      m.scale.setScalar(1);
+    });
+  });
+}
+
+/* ---------- 刷新实时 3D 气缸、仪表、HUD、便利贴与三图 SVG ---------- */
+let curThermo = { dU: 0, W: 0, Q: 0, T: 600, p: 499, V: 10, segIdx: 0, seg: null };
+
+function getProgressState() {
+  const segs = model.segs;
+  if (model.isCycle) {
+    const n = segs.length;
+    const isEnd = state.u >= 0.9999;
+    const scaled = isEnd ? n - 1e-6 : state.u * n;
+    const idx = clamp(Math.floor(scaled), 0, n - 1);
+    const lt = isEnd ? 1 : scaled - idx;
+    const seg = segs[idx];
+    const st = sampleSeg(seg, lt);
+    return { segIdx: idx, localT: lt, seg, st, isEnd };
+  } else {
+    const lt = clamp(state.u, 0, 1);
+    const idx = state.p4Idx;
+    const seg = segs[idx];
+    const st = sampleSeg(seg, lt);
+    return { segIdx: idx, localT: lt, seg, st, isEnd: lt >= 0.9999 };
+  }
+}
+
+function updateLiveUI() {
+  const ps = getProgressState();
+  const { seg, segIdx, st, isEnd } = ps;
+  curThermo = { dU: seg.dU, W: seg.W, Q: seg.Q, T: st.T, p: st.p, V: st.V, segIdx, seg };
+
+  // 3D 活塞位置（严格防穿缸顶与底板）
+  const gasH = 0.58 + clamp((st.V - V_PHYS_MIN) / (V_PHYS_MAX - V_PHYS_MIN), 0, 1) * 2.02;
+  pistonGrp.position.y = GAS_Y0 + gasH;
+  gasVolMesh.scale.y = gasH;
+  gasVolMesh.position.y = GAS_Y0 + gasH * 0.5;
+  const tc = tempToColor(st.T);
+  gasVolMat.color.copy(tc);
+  thBulbMat.color.copy(tc);
+  thBulbMat.emissive.copy(tc);
+  thColMat.color.copy(tc);
+  const thH = 0.25 + clamp((st.T - 150) / 2600, 0, 1) * 1.65;
+  thCol.scale.y = thH;
+  thCol.position.y = 0.20 + thH * 0.5;
+
+  // 压强表指针（0 -> 850 kPa 对应 +135deg -> -135deg）
+  const pFrac = clamp(st.p / Math.max(850, model.bounds.pHi * 1.05), 0, 1);
+  needlePivot.rotation.z = Math.PI * 0.75 - pFrac * Math.PI * 1.5;
+
+  // 热源盘/火焰/冰块/做功与热量箭头
+  const showHeat = Math.abs(seg.Q) > 0.01 && !isEnd;
+  const heating = seg.Q > 0.01;
+  const cooling = seg.Q < -0.01;
+  thermMat.emissive.set(heating ? '#e11d48' : (cooling ? '#06b6d4' : '#64748b'));
+  thermMat.emissiveIntensity = showHeat ? 0.55 : 0.14;
+  flameOuter.visible = flameInner.visible = heating;
+  iceMat.emissiveIntensity = cooling ? 0.58 : 0.12;
+  qArrows.forEach(a => {
+    a.visible = showHeat;
+    if (showHeat) {
+      a.setDirection(new THREE.Vector3(0, heating ? 1 : -1, 0));
+      a.position.y = heating ? 0.14 : 0.72;
+      a.setColor(heating ? 0xe11d48 : 0x0284c7);
+    }
+  });
+  heatBadge.visible = showHeat;
+  heatBadge.element.textContent = heating ? 'Q > 0 吸热' : 'Q < 0 放热';
+  heatBadge.element.className = heating ? 'plabel p-red' : 'plabel p-blue';
+
+  const hasWork = Math.abs(seg.W) > 0.01 && !isEnd;
+  workArrow.visible = hasWork;
+  workBadge.visible = hasWork;
+  if (hasWork) {
+    const gasDoesWork = seg.W < 0;
+    workArrow.setDirection(new THREE.Vector3(0, gasDoesWork ? 1 : -1, 0));
+    workArrow.position.y = gasDoesWork ? PIST_H + 0.28 : PIST_H + 1.00;
+    workArrow.setColor(gasDoesWork ? 0xf59e0b : 0x2563eb);
+    const ico = workBadge.element.querySelector('.sp-ico')?.outerHTML || '';
+    workBadge.element.innerHTML = `${ico}<span>${gasDoesWork ? '气对外功 W&lt;0' : '外对气功 W&gt;0'}</span>`;
+  }
+
+  // 3D 轨迹高亮当前段 + 红球定位与投影虚线
+  segMeshes.forEach((m, i) => {
+    m.material.emissiveIntensity = i === segIdx ? 0.85 : 0.18;
+    m.material.opacity = i === segIdx ? 1 : 0.62;
+  });
+
+  const b = model.bounds;
+  if (model.isCycle) {
+    const pt = mapPVT(st.V, st.p, st.T, b);
+    tracers[0].visible = true;
+    tracers[0].position.copy(pt);
+    tracers[0].material.color.set('#e11d48');
+    for (let i = 1; i < 4; i++) tracers[i].visible = false;
+
+    const pPV = new THREE.Vector3(pt.x, pt.y, BOX_OZ - SZ + 0.025);
+    const pPT = new THREE.Vector3(BOX_OX + 0.025, pt.y, pt.z);
+    const pVT = new THREE.Vector3(pt.x, BOX_OY + 0.025, pt.z);
+    dotPV.position.copy(pPV); dotPT.position.copy(pPT); dotVT.position.copy(pVT);
+    updateDropLine(dropPV, pt, pPV);
+    updateDropLine(dropPT, pt, pPT);
+    updateDropLine(dropVT, pt, pVT);
+    dotPV.visible = dotPT.visible = dotVT.visible = state.showProj;
+    dropPV.visible = dropPT.visible = dropVT.visible = state.showProj;
+  } else {
+    model.segs.forEach((sg, i) => {
+      const s4 = sampleSeg(sg, state.u);
+      const p4 = mapPVT(s4.V, s4.p, s4.T, b);
+      tracers[i].visible = true;
+      tracers[i].position.copy(p4);
+      tracers[i].material.color.set(P4_COLORS[i]);
+      tracers[i].scale.setScalar(i === state.p4Idx ? 1.25 : 0.85);
+    });
+    const pt = tracers[state.p4Idx].position;
+    const pPV = new THREE.Vector3(pt.x, pt.y, BOX_OZ - SZ + 0.025);
+    const pPT = new THREE.Vector3(BOX_OX + 0.025, pt.y, pt.z);
+    const pVT = new THREE.Vector3(pt.x, BOX_OY + 0.025, pt.z);
+    dotPV.position.copy(pPV); dotPT.position.copy(pPT); dotVT.position.copy(pVT);
+    updateDropLine(dropPV, pt, pPV);
+    updateDropLine(dropPT, pt, pPT);
+    updateDropLine(dropVT, pt, pVT);
+    dotPV.visible = dotPT.visible = dotVT.visible = state.showProj;
+    dropPV.visible = dropPT.visible = dropVT.visible = state.showProj;
+  }
+
+  // 左上 HUD 与进度输出
+  $('r-mode').textContent = model.title;
+  $('r-state').textContent = seg.name;
+  $('r-p').textContent = fmt(st.p, 0);
+  $('r-v').textContent = fmt(st.V, 1);
+  $('r-t').textContent = fmt(st.T, 0);
+  $('r-du').textContent = sfmt(seg.dU);
+  $('r-w').textContent = sfmt(seg.W);
+  $('r-q').textContent = sfmt(seg.Q);
+  const tag = model.isCycle ? (isEnd ? '完成' : model.verts[segIdx].label) : P4_NAMES[state.p4Idx].slice(0, 2);
+  $('o-prog').textContent = `${Math.round(state.u * 100)}% · ${tag}`;
+
+  // 笔记本实时公式代入 & 便利贴
+  $('live-sub').innerHTML = `👉 <b>${seg.name}</b>：ΔU = 1.5×(${fmt(seg.e.p, 0)}×${fmt(seg.e.V, 1)} − ${fmt(seg.s.p, 0)}×${fmt(seg.s.V, 1)})×10⁻³ = <b>${sfmt(seg.dU)} kJ</b>；W = <b>${sfmt(seg.W)} kJ</b>；Q = ΔU − W = <b>${sfmt(seg.Q)} kJ</b>`;
+  $('n-seg').textContent = seg.name;
+  $('n-pvt').textContent = `${fmt(st.p, 0)} / ${fmt(st.V, 1)} / ${fmt(st.T, 0)}`;
+  $('n-du').textContent = `${sfmt(seg.dU)} kJ`;
+  $('n-w').textContent = `${sfmt(seg.W)} kJ`;
+  $('n-q').textContent = `${sfmt(seg.Q)} kJ`;
+
+  let statusTxt = '';
+  if (seg.kind === 'adiabat') statusTxt = seg.W > 0 ? '🟢 绝热压缩：Q=0，外界功全变内能' : '🟢 绝热膨胀：Q=0，耗内能对外做功';
+  else if (seg.kind === 'isotherm') statusTxt = seg.W < 0 ? '🔵 等温膨胀：ΔU=0，吸热全对外做功' : '🔵 等温压缩：ΔU=0，放热散外界功';
+  else if (seg.kind === 'isochor') statusTxt = seg.Q > 0 ? '🟠 等容升温：W=0，吸热全增内能' : '🟣 等容降温：W=0，放热全降内能';
+  else statusTxt = seg.W < 0 ? '🔥 等压膨胀：吸热增内能并对外做功' : '❄️ 等压压缩：外做功并向冷源放热';
+  $('n-status').textContent = statusTxt;
+
+  // 便利贴 2 总账
+  if (model.isCycle) {
+    $('n-sum-title').textContent = model.cw ? '🧮 热机闭环总账 (顺时针)' : '❄️ 制冷闭环总账 (逆时针)';
+    $('n-sum-du').textContent = `${fmt(model.sum.dU, 2)} kJ (≡0)`;
+    $('n-sum-w').textContent = `${sfmt(model.sum.W)} / ${sfmt(model.sum.wOut)}`;
+    $('n-sum-q').textContent = `${sfmt(model.sum.Q)} / ${fmt(model.sum.qIn)}`;
+    if (model.cw) {
+      $('n-sum-eff-lbl').textContent = '效率 η / 卡诺上限';
+      $('n-sum-eff').textContent = `${(model.sum.eff * 100).toFixed(1)}% / ${(model.sum.carnot * 100).toFixed(0)}%`;
+    } else {
+      $('n-sum-eff-lbl').textContent = '制冷系数 COP';
+      $('n-sum-eff').textContent = `${model.sum.cop.toFixed(2)}`;
+    }
+  } else {
+    const s0 = model.segs[0], s1 = model.segs[1], s2 = model.segs[2];
+    $('n-sum-title').textContent = '📊 四过程末态对比';
+    $('n-sum-du').textContent = `压${sfmt(s0.dU, 1)} 温0 绝${sfmt(s2.dU, 1)}`;
+    $('n-sum-w').textContent = `压${sfmt(s0.W, 1)} 温${sfmt(s1.W, 1)}`;
+    $('n-sum-q').textContent = `压${sfmt(s0.Q, 1)} 绝0.0`;
+    $('n-sum-eff-lbl').textContent = '|W| 排序';
+    $('n-sum-eff').textContent = '压 > 温 > 绝 > 容';
+  }
+
+  drawLiveThreeSVG(ps);
+}
+
+/* ---------- 便利贴实时三图同步 SVG（p–V, p–T, V–T） ---------- */
+function drawLiveThreeSVG(ps) {
+  const svg = $('live-svg');
+  const b = model.bounds;
+  const W = 74, H = 74, Y0 = 20;
+  const panels = [
+    { key: 'pV', x0: 8,  title: 'p–V', xLbl: 'V', yLbl: 'p', fx: s => (s.V - b.vLo) / (b.vHi - b.vLo), fy: s => 1 - (s.p - b.pLo) / (b.pHi - b.pLo), col: '#e11d48' },
+    { key: 'pT', x0: 95, title: 'p–T', xLbl: 'T', yLbl: 'p', fx: s => (s.T - b.tLo) / (b.tHi - b.tLo), fy: s => 1 - (s.p - b.pLo) / (b.pHi - b.pLo), col: '#2563eb' },
+    { key: 'VT', x0: 182, title: 'V–T', xLbl: 'T', yLbl: 'V', fx: s => (s.T - b.tLo) / (b.tHi - b.tLo), fy: s => 1 - (s.V - b.vLo) / (b.vHi - b.vLo), col: '#16a34a' }
+  ];
+
+  let out = '';
+  panels.forEach(pn => {
+    const hi = state.plane === 'all' || state.plane === pn.key;
+    const op = hi ? 1 : 0.32;
+    const boxStroke = state.plane === pn.key ? pn.col : 'rgba(100,116,139,0.45)';
+    const boxSw = state.plane === pn.key ? 2 : 1;
+    out += `<g opacity="${op}">`;
+    out += `<rect x="${pn.x0 - 3}" y="${Y0 - 16}" width="${W + 6}" height="${H + 31}" rx="5" fill="rgba(255,255,255,0.65)" stroke="${boxStroke}" stroke-width="${boxSw}"/>`;
+    out += `<text x="${pn.x0 + W / 2}" y="${Y0 - 5}" text-anchor="middle" font-size="10" font-weight="700" fill="${pn.col}">${pn.title}</text>`;
+    // 坐标轴
+    out += `<line x1="${pn.x0}" y1="${Y0 + H}" x2="${pn.x0 + W}" y2="${Y0 + H}" stroke="#334155" stroke-width="1.2"/>`;
+    out += `<line x1="${pn.x0}" y1="${Y0 + H}" x2="${pn.x0}" y2="${Y0}" stroke="#334155" stroke-width="1.2"/>`;
+    out += `<text x="${pn.x0 + W - 2}" y="${Y0 + H + 10}" text-anchor="end" font-size="8.5" fill="#475569">${pn.xLbl}</text>`;
+    out += `<text x="${pn.x0 + 3}" y="${Y0 + 7}" font-size="8.5" fill="#475569">${pn.yLbl}</text>`;
+
+    const mapPt = s => [pn.x0 + clamp(pn.fx(s), 0, 1) * W, Y0 + clamp(pn.fy(s), 0, 1) * H];
+
+    if (model.isCycle && pn.key === 'pV') {
+      const poly = model.segs.flatMap(sg => sg.pts.map(s => mapPt(s).map(v => v.toFixed(1)).join(','))).join(' ');
+      out += `<polygon points="${poly}" fill="${model.cw ? 'rgba(225,29,72,0.18)' : 'rgba(14,165,233,0.22)'}" stroke="none"/>`;
+    }
+
+    model.segs.forEach((sg, si) => {
+      const d = sg.pts.map((s, k) => {
+        const [px, py] = mapPt(s);
+        return `${k === 0 ? 'M' : 'L'}${px.toFixed(1)},${py.toFixed(1)}`;
+      }).join(' ');
+      const active = si === ps.segIdx;
+      const strokeC = model.isCycle ? (active ? '#f59e0b' : pn.col) : P4_COLORS[si];
+      out += `<path d="${d}" fill="none" stroke="${strokeC}" stroke-width="${active ? 2.5 : 1.5}" stroke-linecap="round"/>`;
+    });
+
+    if (model.isCycle) {
+      const [dx, dy] = mapPt(ps.st);
+      out += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="3.8" fill="#e11d48" stroke="#fff" stroke-width="1.2"/>`;
+    } else {
+      model.segs.forEach((sg, si) => {
+        const [dx, dy] = mapPt(sampleSeg(sg, state.u));
+        out += `<circle cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="${si === state.p4Idx ? 3.8 : 2.6}" fill="${P4_COLORS[si]}" stroke="#fff" stroke-width="1"/>`;
+      });
+    }
+    out += `</g>`;
+  });
+  svg.innerHTML = out;
+}
+
+/* ---------- 笔记本手绘静态图（rough.js ESM + 纯 SVG 降级） ---------- */
+let roughLib = null;
+
+function drawStaticFigs() {
+  drawFig1();
+  drawFig2();
+  drawFig3();
+}
+
+function drawAxesBox(svg, rc, x0, y0, w, h, xl, yl, title) {
+  if (rc) {
+    svg.appendChild(rc.line(x0, y0 + h, x0 + w, y0 + h, { stroke: '#1f3a6e', strokeWidth: 1.6, roughness: 0.7 }));
+    svg.appendChild(rc.line(x0, y0 + h, x0, y0, { stroke: '#1f3a6e', strokeWidth: 1.6, roughness: 0.7 }));
+  } else {
+    svg.insertAdjacentHTML('beforeend', `<path d="M${x0},${y0} L${x0},${y0 + h} L${x0 + w},${y0 + h}" fill="none" stroke="#1f3a6e" stroke-width="1.6"/>`);
+  }
+  svg.insertAdjacentHTML('beforeend',
+    `<text x="${x0 + w / 2}" y="${y0 - 6}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1f3a6e">${title}</text>` +
+    `<text x="${x0 + w + 2}" y="${y0 + h + 4}" font-size="11.5" fill="#475569">${xl}</text>` +
+    `<text x="${x0 - 4}" y="${y0 + 5}" text-anchor="end" font-size="11.5" fill="#475569">${yl}</text>`
+  );
+}
+
+function drawFig1() {
+  const svg = $('fig-1'); svg.innerHTML = '';
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const h = 98, y0 = 28;
+  drawAxesBox(svg, rc, 28, y0, 106, h, 'V', 'p', 'p–V（面积=净功）');
+  drawAxesBox(svg, rc, 174, y0, 106, h, 'T', 'p', 'p–T（等容过原点）');
+  drawAxesBox(svg, rc, 320, y0, 106, h, 'T', 'V', 'V–T（等压过原点）');
+  // 矩形 p-V
+  if (rc) {
+    svg.appendChild(rc.rectangle(48, y0 + 20, 62, 52, { stroke: '#e11d48', strokeWidth: 2, fill: 'rgba(225,29,72,0.16)', fillStyle: 'hachure', roughness: 0.8 }));
+    // p-T (D->A 竖, A->B 横, B->C 竖, C->D 横 + 过原点虚线)
+    svg.appendChild(rc.line(174, y0 + h, 266, y0 + 20, { stroke: '#94a3b8', strokeDash: [4, 4], roughness: 0.5 }));
+    svg.appendChild(rc.line(174, y0 + h, 266, y0 + 56, { stroke: '#94a3b8', strokeDash: [4, 4], roughness: 0.5 }));
+    svg.appendChild(rc.polygon([[214, y0 + 20], [266, y0 + 20], [232, y0 + 68], [198, y0 + 68]], { stroke: '#2563eb', strokeWidth: 2, fill: 'rgba(37,99,235,0.1)', roughness: 0.7 }));
+    // V-T
+    svg.appendChild(rc.line(320, y0 + h, 412, y0 + 22, { stroke: '#94a3b8', strokeDash: [4, 4], roughness: 0.5 }));
+    svg.appendChild(rc.line(320, y0 + h, 412, y0 + 56, { stroke: '#94a3b8', strokeDash: [4, 4], roughness: 0.5 }));
+    svg.appendChild(rc.polygon([[346, y0 + 70], [408, y0 + 24], [380, y0 + 24], [336, y0 + 70]], { stroke: '#16a34a', strokeWidth: 2, fill: 'rgba(22,163,74,0.1)', roughness: 0.7 }));
+  } else {
+    svg.insertAdjacentHTML('beforeend',
+      `<rect x="48" y="${y0 + 20}" width="62" height="52" fill="rgba(225,29,72,0.15)" stroke="#e11d48" stroke-width="2"/>` +
+      `<polygon points="214,${y0 + 20} 266,${y0 + 20} 232,${y0 + 68} 198,${y0 + 68}" fill="rgba(37,99,235,0.1)" stroke="#2563eb" stroke-width="2"/>` +
+      `<polygon points="346,${y0 + 70} 408,${y0 + 24} 380,${y0 + 24} 336,${y0 + 70}" fill="rgba(22,163,74,0.1)" stroke="#16a34a" stroke-width="2"/>`
+    );
+  }
+  svg.insertAdjacentHTML('beforeend',
+    `<text x="46" y="${y0 + 16}" font-size="11" font-weight="700" fill="#1e293b">A</text>` +
+    `<text x="112" y="${y0 + 16}" font-size="11" font-weight="700" fill="#1e293b">B</text>` +
+    `<text x="112" y="${y0 + 82}" font-size="11" font-weight="700" fill="#1e293b">C</text>` +
+    `<text x="46" y="${y0 + 82}" font-size="11" font-weight="700" fill="#1e293b">D</text>` +
+    `<text x="79" y="${y0 + 50}" text-anchor="middle" font-size="10.5" fill="#be123c" font-weight="700">W_外&gt;0</text>`
+  );
+}
+
+function drawFig2() {
+  const svg = $('fig-2'); svg.innerHTML = '';
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  drawAxesBox(svg, rc, 42, 26, 152, 102, 'V', 'p', '顺时针热机 (p1)');
+  drawAxesBox(svg, rc, 262, 26, 152, 102, 'V', 'p', '逆时针制冷 (p3)');
+  if (rc) {
+    svg.appendChild(rc.rectangle(72, 48, 92, 54, { stroke: '#e11d48', strokeWidth: 2.2, fill: 'rgba(225,29,72,0.18)', fillStyle: 'hachure', roughness: 0.7 }));
+    svg.appendChild(rc.rectangle(292, 48, 92, 54, { stroke: '#0284c7', strokeWidth: 2.2, fill: 'rgba(2,132,199,0.18)', fillStyle: 'hachure', roughness: 0.7 }));
+  } else {
+    svg.insertAdjacentHTML('beforeend',
+      `<rect x="72" y="48" width="92" height="54" fill="rgba(225,29,72,0.18)" stroke="#e11d48" stroke-width="2.2"/>` +
+      `<rect x="292" y="48" width="92" height="54" fill="rgba(2,132,199,0.18)" stroke="#0284c7" stroke-width="2.2"/>`
+    );
+  }
+  svg.insertAdjacentHTML('beforeend',
+    `<text x="118" y="44" text-anchor="middle" font-size="12" fill="#e11d48" font-weight="700">→ 膨胀吸热</text>` +
+    `<text x="118" y="116" text-anchor="middle" font-size="11.5" fill="#e11d48">← 压缩放热</text>` +
+    `<text x="118" y="79" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">ΣW &lt; 0</text>` +
+    `<text x="338" y="44" text-anchor="middle" font-size="12" fill="#0284c7" font-weight="700">← 高压压缩</text>` +
+    `<text x="338" y="116" text-anchor="middle" font-size="11.5" fill="#0284c7">→ 低压吸热</text>` +
+    `<text x="338" y="79" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">ΣW &gt; 0</text>`
+  );
+}
+
+function drawFig3() {
+  const svg = $('fig-3'); svg.innerHTML = '';
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  drawAxesBox(svg, rc, 48, 24, 340, 108, 'V', 'p', '从同一点 A 出发的四条过程曲线（V₂ &gt; V₁）');
+  const dIsobar = 'M100,44 L340,44';
+  const dIsoT = 'M100,44 Q190,74 340,84';
+  const dAdia = 'M100,44 Q175,92 340,112';
+  const dIsoC = 'M100,44 L100,118';
+  svg.insertAdjacentHTML('beforeend',
+    `<path d="${dIsobar}" fill="none" stroke="#e11d48" stroke-width="2.6"/>` +
+    `<path d="${dIsoT}" fill="none" stroke="#2563eb" stroke-width="2.6"/>` +
+    `<path d="${dAdia}" fill="none" stroke="#16a34a" stroke-width="2.6"/>` +
+    `<path d="${dIsoC}" fill="none" stroke="#9333ea" stroke-width="2.6" stroke-dasharray="6,4"/>` +
+    `<circle cx="100" cy="44" r="5" fill="#1e293b"/>` +
+    `<text x="86" y="39" font-size="12" font-weight="700" fill="#1e293b">A</text>` +
+    `<text x="346" y="48" font-size="11.5" font-weight="700" fill="#e11d48">等压 (Q&gt;0, ΔU&gt;0)</text>` +
+    `<text x="346" y="88" font-size="11.5" font-weight="700" fill="#2563eb">等温 (ΔU=0)</text>` +
+    `<text x="346" y="116" font-size="11.5" font-weight="700" fill="#16a34a">绝热 (Q=0, 更陡)</text>` +
+    `<text x="108" y="122" font-size="11" font-weight="700" fill="#9333ea">等容降温 (W=0)</text>`
+  );
+}
+
+/* ---------- 交互绑定与预设联动 ---------- */
+function showToast(msg) {
+  const t = $('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function syncControls() {
+  $('s-prog').value = state.u;
+  $('s-rt').value = state.rT; $('o-rt').textContent = fmt(state.rT, 1);
+  $('s-rv').value = state.rV; $('o-rv').textContent = fmt(state.rV, 1);
+  $('p4-pick').classList.toggle('show', state.preset === 'p4');
+  document.querySelectorAll('[data-p4]').forEach(b => b.classList.toggle('active', +b.dataset.p4 === state.p4Idx));
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === state.preset));
+  document.querySelectorAll('[data-plane]').forEach(b => b.classList.toggle('active', b.dataset.plane === state.plane));
+}
+
+function applyPreset(name, flash = false) {
+  state.preset = name;
+  state.playing = false;
+  state.u = 0;
+  $('b-play').textContent = '▶ 播放循环';
+  if (name === 'p1') { state.rT = 2.0; state.rV = 2.0; }
+  else if (name === 'p2') { state.rT = 2.0; state.rV = 2.2; }
+  else if (name === 'p3') { state.rT = 2.0; state.rV = 2.0; }
+  else if (name === 'p4') { state.rT = 2.2; state.rV = 2.4; state.p4Idx = 0; }
+  model = buildModel();
+  syncControls();
+  rebuild3DCurves();
+  updateLiveUI();
+  if (flash) {
+    stage.classList.add('flash');
+    setTimeout(() => stage.classList.remove('flash'), 420);
+  }
+  const tips = {
+    p1: '🔥 矩形热机：顺时针 A→B→C→D→A，气体对外净做功 W_外 = 矩形面积！',
+    p2: '📐 三角循环：过同点 A 绝热线斜率为等温线的 5/3 倍！',
+    p3: '❄️ 制冷循环：逆时针运行，外界对气体净做功 ΣW &gt; 0，净放热 ΣQ &lt; 0！',
+    p4: '⚡ 四连对比：从 A 出发，曲线与 |W| 顺序：等压 &gt; 等温 &gt; 绝热 &gt; 等容(=0)'
+  };
+  showToast(tips[name] || '');
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+$('s-prog').addEventListener('input', e => {
+  state.playing = false;
+  state.u = +e.target.value;
+  $('b-play').textContent = state.u >= 0.999 ? '▶ 重播' : '▶ 播放循环';
+  updateLiveUI();
+});
+$('s-rt').addEventListener('input', e => {
+  state.rT = +e.target.value;
+  model = buildModel();
+  syncControls();
+  rebuild3DCurves();
+  updateLiveUI();
+});
+$('s-rv').addEventListener('input', e => {
+  state.rV = +e.target.value;
+  model = buildModel();
+  syncControls();
+  rebuild3DCurves();
+  updateLiveUI();
+});
+
+document.querySelectorAll('[data-plane]').forEach(btn => btn.addEventListener('click', () => {
+  state.plane = btn.dataset.plane;
+  syncControls();
+  applyPlaneHighlight();
+  updateLiveUI();
+}));
+document.querySelectorAll('[data-p4]').forEach(btn => btn.addEventListener('click', () => {
+  state.p4Idx = +btn.dataset.p4;
+  syncControls();
+  updateLiveUI();
+}));
+
+$('chk-proj').addEventListener('change', e => { state.showProj = e.target.checked; updateLiveUI(); });
+$('chk-part').addEventListener('change', e => { state.showPart = e.target.checked; partInst.visible = state.showPart; });
+$('chk-loop').addEventListener('change', e => { state.autoLoop = e.target.checked; });
+
+$('b-play').addEventListener('click', () => {
+  if (!state.playing) {
+    if (state.u >= 0.999) state.u = 0;
+    state.playing = true;
+    $('b-play').textContent = '⏸ 暂停';
+  } else {
+    state.playing = false;
+    $('b-play').textContent = state.u >= 0.999 ? '▶ 重播' : '▶ 播放循环';
+  }
+});
+$('b-reset').addEventListener('click', () => applyPreset(state.preset));
+
+document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  controls.enableDamping = false;
+  const v = btn.dataset.view;
+  if (v === 'persp') {
+    camera.position.set(-0.15, 4.85, 12.2);
+    controls.target.set(-0.25, 1.55, 0.15);
+  } else if (v === 'pV') {
+    camera.position.set(BOX_CX, BOX_CY, BOX_OZ + 5.2);
+    controls.target.set(BOX_CX, BOX_CY, BOX_OZ - SZ);
+  } else if (v === 'pT') {
+    camera.position.set(BOX_OX + 7.2, BOX_CY, BOX_CZ);
+    controls.target.set(BOX_OX, BOX_CY, BOX_CZ);
+  } else {
+    camera.position.set(BOX_CX, BOX_OY + 7.4, BOX_CZ + 0.02);
+    controls.target.set(BOX_CX, BOX_OY, BOX_CZ);
+  }
+  controls.update();
+  controls.enableDamping = true;
+}));
+
+/* ---------- 自适应尺寸、线圈与主循环 ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStaticFigs();
+applyPreset('p1');
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.04, (now - lastT) / 1000);
+  lastT = now;
+
+  // 动画播放推进（到达终点 u=1 自动停帧切 ▶ 重播；勾自动循环则无缝重绕）
+  if (state.playing) {
+    state.u += dt / 8.0;
+    if (state.u >= 1.0) {
+      if (state.autoLoop) {
+        state.u = state.u % 1.0;
+      } else {
+        state.u = 1.0;
+        state.playing = false;
+        $('b-play').textContent = '▶ 重播';
+        if (model.isCycle) {
+          showToast(`✅ 闭合循环完成！ΣΔU = 0.00 kJ，ΣW = ${sfmt(model.sum.W)} kJ，ΣQ = ${sfmt(model.sum.Q)} kJ`);
+        } else {
+          showToast('✅ 四过程终点到达！|W|：等压 &gt; 等温 &gt; 绝热 &gt; 等容(=0)');
+        }
+      }
+    }
+    $('s-prog').value = state.u;
+    updateLiveUI();
+  }
+
+  // 火焰呼吸抖动
+  if (flameOuter.visible) {
+    const pulse = 1 + Math.sin(now * 0.018) * 0.10 + Math.cos(now * 0.029) * 0.06;
+    flameOuter.scale.set(1, pulse, 1);
+    flameInner.scale.set(1, 0.96 + Math.sin(now * 0.024) * 0.08, 1);
+  }
+
+  // 热运动气体粒子（速率 ∝ √T，严格约束在气缸内壁与活塞底面之间）
+  if (state.showPart) {
+    const gasH = pistonGrp.position.y - GAS_Y0;
+    const yLo = GAS_Y0 + PART_R + 0.015;
+    const yHi = GAS_Y0 + Math.max(0.2, gasH - PART_R - 0.015);
+    const rMax = R_IN - PART_R - 0.025;
+    const vScale = 0.95 * Math.sqrt(Math.max(150, curThermo.T) / 300);
+    const pCol = tempToColor(curThermo.T);
+    for (let i = 0; i < PART_N; i++) {
+      const p = particles[i];
+      let py = yLo + p.yFrac * (yHi - yLo);
+      p.x += p.vx * vScale * dt;
+      p.z += p.vz * vScale * dt;
+      py += p.vy * vScale * dt;
+      const rr = Math.hypot(p.x, p.z);
+      if (rr > rMax) {
+        const nx = p.x / rr, nz = p.z / rr;
+        const dot = p.vx * nx + p.vz * nz;
+        if (dot > 0) { p.vx -= 2 * dot * nx; p.vz -= 2 * dot * nz; }
+        p.x = nx * rMax; p.z = nz * rMax;
+      }
+      if (py < yLo) { py = yLo; p.vy = Math.abs(p.vy); }
+      else if (py > yHi) { py = yHi; p.vy = -Math.abs(p.vy); }
+      p.yFrac = (py - yLo) / Math.max(0.05, yHi - yLo);
+      dummy.position.set(p.x, py, p.z);
+      dummy.updateMatrix();
+      partInst.setMatrixAt(i, dummy.matrix);
+      partInst.setColorAt(i, pCol);
+    }
+    partInst.instanceMatrix.needsUpdate = true;
+    if (partInst.instanceColor) partInst.instanceColor.needsUpdate = true;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStaticFigs(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>横波传播、多解与波的干涉衍射 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#0284c7; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#d8f2f8}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(15,28,48,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.25;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.plabel.p-red{background:rgba(214,51,108,.94);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.94);color:#fff}
+.plabel.p-aux{background:rgba(124,58,237,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b;border:1px solid #cbd5e1}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(12,26,46,.78);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:19.5px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 9px;opacity:.95}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.4px;line-height:1.52;min-width:250px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.84;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #0284c7;border-radius:14px;padding:9px 16px;
+  font-size:14.8px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12px;font-weight:400;color:#475569;margin-top:3px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.86);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.6px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#0ea5e9,#0369a1);border-color:#bae6fd;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px 11px}
+.sl{display:grid;grid-template-columns:56px 1fr 48px;align-items:center;gap:4px;font-size:11.8px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.2px}
+.dir-seg{display:flex;gap:3px;grid-column:2/4}
+.dbtn{flex:1;font:700 11.2px var(--hand);border:1px solid rgba(255,255,255,.24);border-radius:7px;padding:2px 4px;
+  cursor:pointer;background:rgba(255,255,255,.1);color:#dbeafe;transition:.15s;white-space:nowrap}
+.dbtn.on{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:26px 24px 86px 58px;font-size:15.8px;line-height:1.68}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:13px}
+.head h1{font-size:25px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.8px;color:#556;margin-left:7px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.38;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:18px}
+.main section{margin-bottom:22px}
+h2{font-size:20px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13px}
+.redpen{color:var(--red);display:block;transform:rotate(-0.5deg);font-weight:700;margin-top:8px;padding:6px 10px;border:2px dashed rgba(214,51,108,.45);border-radius:10px;background:rgba(255,240,245,.65)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.formula{margin:7px 0 7px 4px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.72);font-size:15.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.16)}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.74);font-size:14.2px}
+.tip b{font-family:ui-monospace,Menlo,monospace;color:#0f3a6e}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:5px 0 3px}
+.cap{font-size:12px;color:#64748b;margin:-2px 0 5px}
+.demo{font:700 13.2px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 5px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233;margin-bottom:3px}
+.ans{color:#24518f;margin:2px 0}
+.check{list-style:none;margin-top:6px}
+.check li{margin:4px 0;padding-left:22px;position:relative}
+.check li::before{content:"✗";position:absolute;left:2px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#15803d;font-style:normal;font-weight:600}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.5px;background:rgba(255,255,255,.74)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left}
+table.cmp th{background:rgba(186,230,253,.52)}
+
+/* 便利贴（自动接管为悬浮可拖拽缩放便签） */
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:16px 12px 10px;transform:rotate(0.8deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.6px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:86px;height:18px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.2px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#475569;font-size:12.4px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.2px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:14px;background:#d8f5e1;transform:rotate(-1deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '横波与同侧法', sections: ['s1'] },
+  { title: '双图联动与多解', sections: ['s2'] },
+  { title: '干涉与衍射', sections: ['s3'], foldTables: true },
+  { title: '例题与避坑', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">横波传播与波的干涉衍射<small>选修一 · 机械波</small></div>
+        <div class="legend" id="hud-legend">
+          <span><i style="background:var(--c2)"></i>波线 / 33质点</span>
+          <span><i style="background:var(--c1)"></i>追踪质点 P</span>
+          <span><i style="background:var(--c4)"></i>振动速度 v<sub>y</sub></span>
+          <span><i style="background:var(--aux)"></i>参考波形 t₂</span>
+        </div>
+        <div class="readout">
+          时刻 t = <b id="r-t">0.00</b> s　波速 v = λ/T = <b id="r-v">2.00</b> m/s<br>
+          <span id="r-line2">P 点(x=<b id="r-xp">2.00</b>m)：y<sub>P</sub> = <b id="r-yp">0.00</b> m　v<sub>y</sub> = <b id="r-vy">-2.51</b> m/s</span><br>
+          状态：<b id="r-st">质点沿竖直方向振动，不随波迁移</b><br>
+          <span class="muted" id="r-info">同侧法：+x 传播时上坡下振、下坡上振！</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip" id="b-view">🎥 斜视</button>
+      <label class="chip"><input type="checkbox" id="c-vec" checked> 速度箭头</label>
+      <label class="chip"><input type="checkbox" id="c-lines" checked> 加强/减弱线</label>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 横波与同侧法</button>
+        <button class="pbtn" data-preset="p2">② 双图联动 y-t</button>
+        <button class="pbtn" data-preset="p3">③ 双向/周期多解</button>
+        <button class="pbtn" data-preset="p4">④ 3D双源干涉</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span>波长 <b>λ</b></span>
+          <input type="range" id="s-lam" min="2" max="8" step="0.5" value="4" style="--c:#0ea5e9"><output id="o-lam">4.0 m</output></label>
+        <label class="sl"><span>周期 <b>T</b></span>
+          <input type="range" id="s-T" min="0.8" max="4" step="0.2" value="2" style="--c:#16a34a"><output id="o-T">2.0 s</output></label>
+        <label class="sl"><span>振幅 <b>A</b></span>
+          <input type="range" id="s-A" min="0.3" max="1.2" step="0.05" value="0.8" style="--c:#ff7a1a"><output id="o-A">0.80 m</output></label>
+        <div class="sl"><span>波向</span>
+          <div class="dir-seg">
+            <button type="button" class="dbtn on" data-dir="1">+x 右传</button>
+            <button type="button" class="dbtn" data-dir="-1">-x 左传</button>
+          </div>
+        </div>
+        <label class="sl"><span>点 <b>x<sub>P</sub></b></span>
+          <input type="range" id="s-xp" min="0" max="8" step="0.25" value="2" style="--c:#e11d48"><output id="o-xp">2.00 m</output></label>
+        <label class="sl"><span>源距 <b>d</b></span>
+          <input type="range" id="s-d" min="2" max="8" step="0.5" value="5" style="--c:#9333ea"><output id="o-d">5.0 m</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>横波传播、多解与波的干涉衍射<span>选择性必修第一册 · 机械波</span></h1>
+        <div class="date">No. 34<br>选修一 · 波动与干涉</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>横波方程与「同侧法」判振动方向</h2>
+            <p>机械波传播的是<b>振动形式与能量</b>，介质中各质点只在平衡位置附近上下振动，绝不随波迁移！</p>
+            <div class="formula key">
+              y(x,t) = A sin[ 2π( t/T ∓ x/λ ) ]　　v = λ/T = λf　　v<sub>y</sub> = (2πA/T) cos[ 2π( t/T ∓ x/λ ) ]
+            </div>
+            <ul class="pen">
+              <li><b>符号法则</b>：沿 <b>+x 右传取「−」号</b>，沿 <b>−x 左传取「+」号</b>。</li>
+              <li><b>同侧法秒判</b>：沿波传播方向看，<span class="circ">波速箭头 v</span> 与 <span class="circ">质点速度箭头 v<sub>y</sub></span> 永远画在波形曲线的<b>同一侧</b>（右传口诀：<b>上坡下、下坡上</b>）。</li>
+              <li><b>一周期路程</b>：任一质点每经 1T 完成 1 次全振动，路程 s = <b>4A</b>；波形平移 <b>1λ</b>。</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 160"></svg>
+            <p class="cap">图1　横波瞬时波形（t=0，右传）与同侧法判定 P 点竖直振动速度 v<sub>y</sub></p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+            <button class="demo" data-preset="p1">▶ 演示：横波传播与同侧法</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>双图联动（y-x / y-t）与传播多解</h2>
+            <ul class="pen">
+              <li><b>抓「一图二看」</b>：波动图 y-x 锁定<b>时刻 t</b> 看所有质点；振动图 y-t 锁定<b>位置 x<sub>P</sub></b> 看单点随时间变化（切线斜率正负 = v<sub>y</sub> 方向！）。</li>
+              <li><b>双向 + 周期多解</b>：已知 t₁、t₂=t₁+Δt 两个波形却不知波向与周期时，必然出现两组通解：</li>
+            </ul>
+            <div class="formula key">
+              右传：Δx = (n + ¼)λ ⇒ v<sub>右</sub> = (n + ¼)λ/Δt　　左传：Δx = (n + ¾)λ ⇒ v<sub>左</sub> = (n + ¾)λ/Δt　(n=0,1,2…)
+            </div>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 160"></svg>
+            <p class="cap">图2　t₁ 实线波形变成 t₂ 虚线波形，右传最短 ¼λ 与左传最短 ¾λ 完全等效</p>
+            <button class="demo" data-preset="p2">▶ 演示：波动与振动双图联动</button>
+            <button class="demo" data-preset="p3">▶ 演示：双向周期多解对比</button>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>双波源干涉与单缝明显衍射</h2>
+            <p>频率相同、相位差恒定的两列波相遇时发生<b>稳定干涉</b>，振动加强区与减弱区位置固定、相间分布（设同相波源 S₁、S₂，波程差 Δr = |r₁ − r₂|）：</p>
+            <table class="cmp">
+              <tr><th>现象 / 区域</th><th>核心判据（同相双源）</th><th>空间特征与振幅</th></tr>
+              <tr><td><b>振动加强区</b></td><td>Δr = kλ　(k = 0, ±1, ±2…)</td><td>双曲线簇（含中垂线），振幅 <b>2A</b>（质点仍在上下振！）</td></tr>
+              <tr><td><b>振动减弱区</b></td><td>Δr = (k + ½)λ</td><td>加强线正中间双曲线，同振幅时振幅 <b>0</b>（静止节点）</td></tr>
+              <tr><td><b>反相双源</b></td><td>加强/减弱判据<b>完全互换</b></td><td>中垂线 Δr = 0 变为<b>减弱线</b>！</td></tr>
+              <tr><td><b>明显衍射</b></td><td>障碍物/孔尺寸 <b>d ≤ λ</b></td><td>波能明显绕到障碍物背后；<b>d ≪ λ</b> 时近似球面波</td></tr>
+            </table>
+            <svg class="fig" id="fig-3" viewBox="0 0 440 160"></svg>
+            <p class="cap">图3　左：同相双源 S₁、S₂ 干涉加强/减弱双曲线　右：单缝 d ≤ λ 发生明显衍射</p>
+            <button class="demo" data-preset="p4">▶ 演示：3D 双波源水波干涉</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>高考高频例题与避坑清单</h2>
+            <div class="ex">
+              <div class="q">例1（多解）：一列简谐横波波长 λ=4 m，t₁=0 波形如实线，t₂=0.5 s 变为右移 ¼λ 的虚线。求波速的通解及最小波速。</div>
+              <p class="ans"><b>解：</b>若右传：Δx = (n + ¼)λ = 4n + 1 (m) ⇒ v<sub>右</sub> = Δx/Δt = <b>8n + 2 (m/s)</b>（最小 2 m/s）；<br>
+              若左传：Δx = (n + ¾)λ = 4n + 3 (m) ⇒ v<sub>左</sub> = Δx/Δt = <b>8n + 6 (m/s)</b>（n=0,1,2…）。</p>
+            </div>
+            <div class="ex">
+              <div class="q">例2（干涉数线）：同相双水波源 S₁、S₂ 相距 d=5 m，波长 λ=2 m，求两源连线之间（不含端点）有几条加强线、几条减弱线。</div>
+              <p class="ans"><b>解：</b>连线间满足 |Δr| &lt; d = 5 m。<br>
+              加强线 |2k| &lt; 5 ⇒ k = 0, ±1, ±2，共 <b>5 条</b>；减弱线 |2k+1| &lt; 5 ⇒ |Δr|=1, 3，共 <b>4 条</b>。</p>
+            </div>
+            <ul class="check">
+              <li>误以为质点随波一起向右平移：<em>质点只在原处做简谐上下振动，波速 v 是<b>波形平移速度</b>！</em></li>
+              <li>忽略波向未知只算右传一种解：<em>未给出波向或与 Δt 对应的范围限制时，务必分<b>+x 与 −x 双向</b>列通解！</em></li>
+              <li>把「加强点」当成始终停在波峰：<em>加强点振幅最大为 <b>2A</b>，依然随时间周期性在 +2A 与 −2A 间振动！</em></li>
+              <li>反相双源照搬 Δr = kλ 为加强：<em>若两波源<b>反相</b>（Δφ₀=π），Δr = kλ 反而是<b>减弱区</b>，做题先看初相！</em></li>
+            </ul>
+            <p class="redpen">💡 考场口诀：横波振动看同侧，上坡下振下坡上；双图先盯交点斜率，多解别忘反方向；同相干涉 kλ 强，反相直接翻个个！</p>
+          </section>
+        </div>
+        <aside class="live">
+          <div class="sticky">
+            <h3 id="st-title">📌 实时 P 点 y–t 振动图</h3>
+            <div class="kv">
+              <span id="sk1">波速 v=λ/T</span><b id="sv1">2.00 m/s</b>
+              <span id="sk2">角频率 ω</span><b id="sv2">3.14 rad/s</b>
+              <span id="sk3">最大振速 ωA</span><b id="sv3">2.51 m/s</b>
+              <span id="sk4">当前判定</span><b id="sv4">上坡下振</b>
+            </div>
+            <div class="status" id="st-msg">P(x=2.0m)：v_y = -2.51 m/s ↓</div>
+            <svg id="live-svg" viewBox="0 0 220 120"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 关键公式速查</h3>
+            <p id="st-tip">v = λ/T　|Δr| = kλ 加强<br>右传：nλ+¼λ　左传：nλ+¾λ<br>明显衍射条件：d ≤ λ</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, EQ_Y = 2.6, WATER_Y0 = 1.65, INT_SCALE = 0.6;
+const N_PTS = 33, X_SPAN = 8.0, DX_PT = X_SPAN / (N_PTS - 1), R_P = 0.29;
+
+const P = { lam: 4.0, T: 2.0, A: 0.80, dir: 1, xP: 2.0, d: 5.0 };
+const PRESETS = {
+  p1: { lam: 4.0, T: 2.0, A: 0.80, dir: 1, xP: 2.0, d: 5.0, view: 1, toast: '① 横波与同侧法', sub: '右传：上坡下振、下坡上振，质点不随波迁移！' },
+  p2: { lam: 4.0, T: 2.0, A: 0.80, dir: 1, xP: 2.0, d: 5.0, view: 1, toast: '② 波动与振动双图联动', sub: '对比 3D 波形与右下便签 P 点实时 y-t 曲线' },
+  p3: { lam: 4.0, T: 2.0, A: 0.75, dir: 1, xP: 2.5, d: 5.0, view: 1, toast: '③ 双向与周期多解', sub: '同一 Δt=T/4 波形：右传 ¼λ 与左传 ¾λ 完全重合！' },
+  p4: { lam: 2.0, T: 1.0, A: 0.45, dir: 1, xP: 2.0, d: 5.0, view: 0, toast: '④ 3D 双波源水波干涉', sub: '同相 S₁,S₂ 叠加：珊瑚红线 Δr=kλ 加强，灰虚线减弱' }
+};
+
+let mode = 'p1', simT = 0, playing = false, viewIdx = 0;
+const getTEnd = () => Math.max(4.0, 2 * P.T);
+const waveY = (x, t) => P.A * Math.sin(TAU * (t / P.T - P.dir * x / P.lam));
+const waveVy = (x, t) => (TAU * P.A / P.T) * Math.cos(TAU * (t / P.T - P.dir * x / P.lam));
+const waveSlope = (x, t) => -P.dir * (TAU * P.A / P.lam) * Math.cos(TAU * (t / P.T - P.dir * x / P.lam));
+const intWaveRaw = (x, z, t) => {
+  const r1 = Math.hypot(x + P.d * 0.5, z), r2 = Math.hypot(x - P.d * 0.5, z);
+  return P.A * (Math.sin(TAU * (t / P.T - r1 / P.lam)) + Math.sin(TAU * (t / P.T - r2 / P.lam)));
+};
+
+/* ================= Three.js 场景与实验室背景 ================= */
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdcf3fa);
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'cyan', centerX: 0, wallZ: -7.8, floorY: 0, width: 48, height: 12.6,
+  boardW: 16.8, boardH: 7.4, boardY: 4.5, boardStyle: 'track',
+  label: 'PHYSICS LAB · 机械波波动与干涉', addFloor: false
+});
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.05));
+const dl = new THREE.DirectionalLight(0xffffff, 0.92);
+dl.position.set(8, 16, 12);
+scene.add(dl);
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(54, 28),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 })
+);
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+window.NB_ASSETS?.applyTex(THREE, floor, 'TEX-LAB-FLOOR', { repeat: [12, 6], tint: '#f2f7fb', roughness: 0.86 });
+
+function mkLabel(html, cls = '') {
+  const el = document.createElement('div');
+  el.className = `plabel ${cls}`;
+  el.innerHTML = html;
+  return new CSS2DObject(el);
+}
+
+/* ================= 组 1：33 质点横波 + 同侧法 + 多解对比 ================= */
+const waveGroup = new THREE.Group();
+scene.add(waveGroup);
+
+// 左右支架（底部严格贴合地面 y=0）
+const standMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.35 });
+const baseMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.6 });
+[-4.12, 4.12].forEach(sx => {
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.12, 0.95), baseMat);
+  foot.position.set(sx, 0.06, 0);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 4.05, 14), standMat);
+  pole.position.set(sx, 2.085, 0);
+  const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.26), baseMat);
+  clamp.position.set(sx, EQ_Y, 0);
+  waveGroup.add(foot, pole, clamp);
+});
+
+// 平衡位置虚线参考轴 + 33 颗质点球 + 32 段绳子
+const eqLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-4.2, EQ_Y, 0), new THREE.Vector3(4.2, EQ_Y, 0)]),
+  new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 0.22, gapSize: 0.14 })
+);
+eqLine.computeLineDistances();
+waveGroup.add(eqLine);
+
+const beadGeo = new THREE.SphereGeometry(0.105, 16, 12);
+const beads = [];
+for (let i = 0; i < N_PTS; i++) {
+  const mat = new THREE.MeshStandardMaterial({ color: i % 4 === 0 ? 0x0369a1 : 0x38bdf8, roughness: 0.35 });
+  const b = new THREE.Mesh(beadGeo, mat);
+  waveGroup.add(b);
+  beads.push(b);
+}
+const segGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 10);
+const segMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 });
+const ropeSegs = [];
+for (let i = 0; i < N_PTS - 1; i++) {
+  const s = new THREE.Mesh(segGeo, segMat);
+  waveGroup.add(s);
+  ropeSegs.push(s);
+}
+
+// 追踪质点 P（放大球 + ball-mech 表情 + 严格竖直导轨 + 表面出发的速度箭头）
+const pBall = new THREE.Mesh(
+  new THREE.SphereGeometry(R_P, 24, 18),
+  new THREE.MeshStandardMaterial({ color: 0xff8a2b, roughness: 0.32, metalness: 0.05 })
+);
+const pFace = window.NB_SPRITES?.attachFace(THREE, pBall, 'ball-mech', 'idle', {
+  billboard: true, size: [R_P * 1.55, R_P * 1.55], offset: [0, 0, R_P + 0.02]
+});
+waveGroup.add(pBall);
+
+const pGuideMat = new THREE.LineDashedMaterial({ color: 0xe11d48, dashSize: 0.14, gapSize: 0.1, transparent: true, opacity: 0.72 });
+const pGuideGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const pGuide = new THREE.Line(pGuideGeo, pGuideMat);
+const pEqRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 10, 20), new THREE.MeshBasicMaterial({ color: 0xe11d48 }));
+pEqRing.rotation.x = Math.PI / 2;
+waveGroup.add(pGuide, pEqRing);
+
+const vyArr = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(), 1, 0xe11d48, 0.28, 0.18);
+const dirArr = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 4.35, 0), 1.4, 0xd97706, 0.28, 0.18);
+waveGroup.add(vyArr, dirArr);
+
+const pTag = mkLabel('P', 'p-gold');
+const vyTag = mkLabel('v<sub>y</sub>', 'p-red');
+const dirTag = mkLabel('波速 v (+x)', 'p-gold');
+waveGroup.add(pTag, vyTag, dirTag);
+
+// 多解对比参考层（p3 专属：t1 蓝实线 + t2 紫红虚线珠 + 左右位移箭头）
+const multiGroup = new THREE.Group();
+waveGroup.add(multiGroup);
+const t1Segs = [], t2Beads = [];
+const t1Mat = new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.36 });
+const t2Mat = new THREE.MeshBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.85 });
+const t2Geo = new THREE.SphereGeometry(0.068, 10, 8);
+for (let i = 0; i < N_PTS - 1; i++) {
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1, 6), t1Mat);
+  multiGroup.add(s); t1Segs.push(s);
+}
+for (let i = 0; i < N_PTS; i++) {
+  const b = new THREE.Mesh(t2Geo, t2Mat);
+  multiGroup.add(b); t2Beads.push(b);
+}
+const dxRArr = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1, 0x16a34a, 0.22, 0.15);
+const dxLArr = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1, 0x9333ea, 0.22, 0.15);
+const dxRTag = mkLabel('右传 +¼λ', 'p-green');
+const dxLTag = mkLabel('左传 −¾λ', 'p-aux');
+multiGroup.add(dxRArr, dxLArr, dxRTag, dxLTag);
+
+/* ================= 组 2：3D 水波双源干涉（44×44 动态网格） ================= */
+const intGroup = new THREE.Group();
+scene.add(intGroup);
+
+// 透明亚克力水槽（底面 y=0.06，水位 y=1.65，侧壁顶沿 y=3.15）
+const tankFloor = new THREE.Mesh(
+  new THREE.BoxGeometry(14.0, 0.12, 10.0),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 })
+);
+tankFloor.position.set(0, 0.06, 0);
+window.NB_ASSETS?.applyTex(THREE, tankFloor, 'TEX-WATER-RIPPLE', { repeat: [4, 3], tint: '#d4effa', roughness: 0.82 });
+intGroup.add(tankFloor);
+
+const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xcbeafa, transparent: true, opacity: 0.2, roughness: 0.15, side: THREE.DoubleSide, depthWrite: false });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 });
+[[0, -5.0, 14.12, 0.12], [0, 5.0, 14.12, 0.12], [-7.0, 0, 0.12, 10.12], [7.0, 0, 0.12, 10.12]].forEach(([x, z, w, d]) => {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 3.15, d), glassMat);
+  wall.position.set(x, 1.575, z);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d), rimMat);
+  rim.position.set(x, 3.15, z);
+  intGroup.add(wall, rim);
+});
+
+// 44×44 顶点水波动态网格（segments = 43×43 ⇒ 44×44 = 1936 顶点）
+const waterGeo = new THREE.PlaneGeometry(13.6, 9.6, 43, 43);
+waterGeo.rotateX(-Math.PI / 2);
+const wPos = waterGeo.attributes.position;
+const wColors = new Float32Array(wPos.count * 3);
+waterGeo.setAttribute('color', new THREE.BufferAttribute(wColors, 3));
+const waterMesh = new THREE.Mesh(
+  waterGeo,
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.26, metalness: 0.08, side: THREE.DoubleSide, transparent: true, opacity: 0.94 })
+);
+waterMesh.position.y = WATER_Y0;
+intGroup.add(waterMesh);
+
+function makeBuoy(ringHex, labelText, cls) {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.10, 12, 24), new THREE.MeshStandardMaterial({ color: ringHex, roughness: 0.35 }));
+  ring.rotation.x = Math.PI / 2;
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 12, 0, TAU, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
+  dome.position.y = 0.03;
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.65, 10), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+  mast.position.y = 0.48;
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), new THREE.MeshStandardMaterial({ color: ringHex, emissive: ringHex, emissiveIntensity: 0.35 }));
+  tip.position.y = 0.84;
+  const lbl = mkLabel(labelText, cls);
+  lbl.position.set(0, 1.25, 0);
+  g.add(ring, dome, mast, tip, lbl);
+  return { group: g, label: lbl };
+}
+const buoy1 = makeBuoy(0xff7a1a, 'S₁', 'p-gold');
+const buoy2 = makeBuoy(0x7c3aed, 'S₂', 'p-aux');
+intGroup.add(buoy1.group, buoy2.group);
+
+// 双曲线加强线（珊瑚红）& 减弱线（灰虚线），随波面动态起伏
+const hyperGroup = new THREE.Group();
+intGroup.add(hyperGroup);
+let hyperEntries = [];
+let lastHyperKey = '';
+function rebuildHyperbolas() {
+  const key = `${P.lam}|${P.d}`;
+  if (key === lastHyperKey) return;
+  lastHyperKey = key;
+  while (hyperGroup.children.length) {
+    const ch = hyperGroup.children.pop();
+    ch.geometry?.dispose(); ch.material?.dispose();
+  }
+  hyperEntries = [];
+  const c = P.d * 0.5, xLim = 6.55, zLim = 4.55;
+  const addCurve = (pts, isMax) => {
+    if (pts.length < 2) return;
+    const arr = new Float32Array(pts.length * 3);
+    pts.forEach(([px, pz], i) => { arr[i * 3] = px; arr[i * 3 + 1] = WATER_Y0 + 0.06; arr[i * 3 + 2] = pz; });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    const mat = isMax
+      ? new THREE.LineBasicMaterial({ color: 0xe11d48, transparent: true, opacity: 0.92 })
+      : new THREE.LineDashedMaterial({ color: 0x334155, dashSize: 0.24, gapSize: 0.16, transparent: true, opacity: 0.8 });
+    const line = new THREE.Line(geo, mat);
+    if (!isMax) line.computeLineDistances();
+    hyperGroup.add(line);
+    hyperEntries.push({ line, geo, pts });
+  };
+  // k = 0 中垂线加强
+  const mid = [];
+  for (let z = -zLim; z <= zLim + 1e-4; z += 0.25) mid.push([0, Math.min(zLim, z)]);
+  addCurve(mid, true);
+  // k = 1, 2... 加强与减弱双曲线（严格 |Δr| < d）
+  for (let half = 1; half * (P.lam * 0.5) < P.d - 0.08; half++) {
+    const isMax = half % 2 === 0;
+    const dr = half * (P.lam * 0.5);
+    const a = dr * 0.5, b = Math.sqrt(Math.max(0.01, c * c - a * a));
+    [-1, 1].forEach(sgn => {
+      const pts = [];
+      for (let i = -36; i <= 36; i++) {
+        const u = i * 0.09;
+        const px = sgn * a * Math.cosh(u), pz = b * Math.sinh(u);
+        if (Math.abs(px) <= xLim && Math.abs(pz) <= zLim) pts.push([px, pz]);
+      }
+      addCurve(pts, isMax);
+    });
+  }
+}
+
+/* ================= 临时向量避免帧内 GC ================= */
+const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vD = new THREE.Vector3(), _vUp = new THREE.Vector3(0, 1, 0);
+function placeSeg(mesh, x1, y1, x2, y2, z = 0) {
+  _vA.set(x1, y1, z); _vB.set(x2, y2, z);
+  _vD.subVectors(_vB, _vA);
+  const len = Math.max(0.001, _vD.length());
+  mesh.position.addVectors(_vA, _vB).multiplyScalar(0.5);
+  mesh.scale.set(1, len, 1);
+  mesh.quaternion.setFromUnitVectors(_vUp, _vD.normalize());
+}
+
+const VIEWS = [
+  { name: '斜视', pos: [0, 7.6, 13.8], tgt: [0, 1.4, 0] },
+  { name: '正视', pos: [0, 2.8, 12.2], tgt: [0, 2.5, 0] },
+  { name: '俯视', pos: [0, 16.5, 2.4], tgt: [0, 1.4, 0] }
+];
+function setView(idx) {
+  viewIdx = idx % VIEWS.length;
+  const v = VIEWS[viewIdx];
+  camera.position.set(v.pos[0], v.pos[1], v.pos[2]);
+  controls.target.set(v.tgt[0], v.tgt[1], v.tgt[2]);
+  controls.update();
+  $('b-view').textContent = `🎥 ${v.name}`;
+}
+
+function setGroupLabelsVisible(grp, vis) {
+  grp.traverse(o => { if (o.isCSS2DObject) o.visible = vis; });
+}
+
+function sync() {
+  const isInt = mode === 'p4';
+  const isMulti = mode === 'p3';
+  waveGroup.visible = !isInt;
+  setGroupLabelsVisible(waveGroup, !isInt);
+  intGroup.visible = isInt;
+  setGroupLabelsVisible(intGroup, isInt);
+  multiGroup.visible = isMulti;
+  setGroupLabelsVisible(multiGroup, isMulti);
+
+  const v = P.lam / P.T, omega = TAU / P.T, vMax = omega * P.A;
+  $('r-t').textContent = simT.toFixed(2);
+  $('r-v').textContent = v.toFixed(2);
+
+  if (!isInt) {
+    // 33 颗质点 + 32 段绳子
+    let prevX = -4.0, prevY = EQ_Y + waveY(0, simT);
+    for (let i = 0; i < N_PTS; i++) {
+      const xp = i * DX_PT, xw = xp - 4.0, yp = EQ_Y + waveY(xp, simT);
+      beads[i].position.set(xw, yp, 0);
+      beads[i].visible = Math.abs(xp - P.xP) > 0.08;
+      if (i > 0) placeSeg(ropeSegs[i - 1], prevX, prevY, xw, yp, 0);
+      prevX = xw; prevY = yp;
+    }
+
+    // 追踪质点 P（放大球 + 表情 + 竖直速度箭头从球面出发）
+    const pXw = P.xP - 4.0, yP = waveY(P.xP, simT), vy = waveVy(P.xP, simT), slope = waveSlope(P.xP, simT);
+    const pYw = EQ_Y + yP;
+    pBall.position.set(pXw, pYw, 0);
+    pTag.position.set(pXw + 0.44, pYw + 0.14, 0.12);
+    pTag.element.textContent = `P (${P.xP.toFixed(1)}m)`;
+
+    const gArr = pGuideGeo.attributes.position.array;
+    gArr[0] = pXw; gArr[1] = EQ_Y - P.A - 0.18; gArr[2] = 0;
+    gArr[3] = pXw; gArr[4] = EQ_Y + P.A + 0.18; gArr[5] = 0;
+    pGuideGeo.attributes.position.needsUpdate = true;
+    pGuide.computeLineDistances();
+    pEqRing.position.set(pXw, EQ_Y, 0);
+
+    const showVy = $('c-vec').checked && Math.abs(vy) > 0.08;
+    vyArr.visible = showVy;
+    vyTag.visible = showVy;
+    if (showVy) {
+      const sgn = vy >= 0 ? 1 : -1;
+      const aLen = Math.min(1.55, Math.max(0.35, Math.abs(vy) / Math.max(1.2, vMax) * 1.35));
+      vyArr.setDirection(new THREE.Vector3(0, sgn, 0));
+      vyArr.position.set(pXw, pYw + sgn * R_P, 0);
+      vyArr.setLength(aLen, 0.26, 0.16);
+      vyTag.position.set(pXw, pYw + sgn * (R_P + aLen + 0.26), 0.12);
+      vyTag.element.innerHTML = `v<sub>y</sub> = ${vy >= 0 ? '+' : ''}${vy.toFixed(2)} ${sgn > 0 ? '↑' : '↓'}`;
+    }
+    if (pFace) pFace.setMood(Math.abs(yP) > 0.92 * P.A ? 'dizzy' : (vy > 0.12 ? 'happy' : (vy < -0.12 ? 'sweat' : 'idle')));
+
+    const yDir = EQ_Y + P.A + (isMulti ? 1.58 : 1.05);
+    dirArr.setDirection(new THREE.Vector3(P.dir, 0, 0));
+    dirArr.position.set(P.dir > 0 ? -0.7 : 0.7, yDir, 0);
+    dirTag.position.set(0, yDir + 0.34, 0);
+    dirTag.element.textContent = `波速 v=${v.toFixed(1)} m/s (${P.dir > 0 ? '+x 右传' : '−x 左传'})`;
+
+    if (isMulti) {
+      // t1 = 0 波形（蓝实） vs t2 = T/4 右移波形（红紫虚珠，等价左移 3λ/4）
+      let px1 = -4.0, py1 = EQ_Y + waveY(0, 0);
+      for (let i = 0; i < N_PTS; i++) {
+        const xp = i * DX_PT, xw = xp - 4.0;
+        const y1 = EQ_Y + P.A * Math.sin(-TAU * xp / P.lam);
+        const y2 = EQ_Y + P.A * Math.sin(TAU * (0.25 - xp / P.lam));
+        t2Beads[i].position.set(xw, y2, 0.06);
+        if (i > 0) placeSeg(t1Segs[i - 1], px1, py1, xw, y1, -0.05);
+        px1 = xw; py1 = y1;
+      }
+      const qL = Math.min(2.6, P.lam * 0.25), q3L = Math.min(4.0, P.lam * 0.75);
+      const yR = EQ_Y + P.A + 0.48, yL = EQ_Y + P.A + 0.96;
+      const xRStart = Math.max(-3.8, Math.min(3.8 - qL, 0.75 * P.lam - 4.0));
+      const xLStart = Math.max(-3.8 + q3L, Math.min(3.8, 1.75 * P.lam - 4.0));
+      dxRArr.position.set(xRStart, yR, 0); dxRArr.setLength(qL, 0.22, 0.14);
+      dxRTag.position.set(xRStart + qL * 0.5, yR + 0.25, 0);
+      dxRTag.element.textContent = `右传 +¼λ = ${(P.lam * 0.25).toFixed(2)} m`;
+      dxLArr.position.set(xLStart, yL, 0); dxLArr.setLength(q3L, 0.22, 0.14);
+      dxLTag.position.set(xLStart - q3L * 0.5, yL + 0.25, 0);
+      dxLTag.element.textContent = `左传 −¾λ = ${(P.lam * 0.75).toFixed(2)} m`;
+    }
+
+    const slopeTxt = (P.dir * slope > 0.05) ? '上坡下振' : ((P.dir * slope < -0.05) ? '下坡上振' : '波峰/波谷瞬停');
+    $('r-line2').innerHTML = `P 点(x=<b>${P.xP.toFixed(2)}</b>m)：y<sub>P</sub> = <b>${yP >= 0 ? '+' : ''}${yP.toFixed(2)}</b> m　v<sub>y</sub> = <b>${vy >= 0 ? '+' : ''}${vy.toFixed(2)}</b> m/s`;
+    $('r-st').textContent = isMulti ? 't₁→t₂ 双解对比：右传(n+¼)λ 或 左传(n+¾)λ' : `同侧法：${slopeTxt}（不随波迁移）`;
+    $('r-info').textContent = isMulti ? `设 Δt=T/4=${(P.T * 0.25).toFixed(2)}s：v右=${v.toFixed(1)}m/s 或 v左=${(3 * v).toFixed(1)}m/s` : `波程 x=${(v * simT).toFixed(2)} m，P 水平位移恒为 0`;
+    $('live-sub').innerHTML = `👉 当前代入：λ=<b>${P.lam.toFixed(1)}m</b>，T=<b>${P.T.toFixed(1)}s</b> ⇒ v=<b>${v.toFixed(2)}m/s</b>，最大振速 ωA=<b>${vMax.toFixed(2)}m/s</b>`;
+    $('st-title').textContent = '📌 实时 P 点 y–t 振动图';
+    $('sk1').textContent = '波速 v=λ/T'; $('sv1').textContent = `${v.toFixed(2)} m/s`;
+    $('sk2').textContent = '角频率 ω'; $('sv2').textContent = `${omega.toFixed(2)} rad/s`;
+    $('sk3').textContent = '最大振速 ωA'; $('sv3').textContent = `${vMax.toFixed(2)} m/s`;
+    $('sk4').textContent = '同侧法判定'; $('sv4').textContent = slopeTxt;
+    $('st-msg').textContent = `P(${P.xP.toFixed(1)}m)：y=${yP.toFixed(2)}m, vy=${vy.toFixed(2)}m/s ${vy > 0.08 ? '↑' : (vy < -0.08 ? '↓' : '·')}`;
+  } else {
+    // 3D 双波源干涉模式
+    rebuildHyperbolas();
+    hyperGroup.visible = $('c-lines').checked;
+    const ySrc1 = WATER_Y0 + INT_SCALE * intWaveRaw(-P.d * 0.5, 0, simT);
+    const ySrc2 = WATER_Y0 + INT_SCALE * intWaveRaw(P.d * 0.5, 0, simT);
+    buoy1.group.position.set(-P.d * 0.5, ySrc1, 0);
+    buoy2.group.position.set(P.d * 0.5, ySrc2, 0);
+
+    const maxAmp = Math.max(0.01, 2 * P.A * INT_SCALE);
+    const colAttr = waterGeo.attributes.color;
+    for (let i = 0; i < wPos.count; i++) {
+      const wx = wPos.getX(i), wz = wPos.getZ(i);
+      const yRaw = intWaveRaw(wx, wz, simT);
+      const yD = INT_SCALE * yRaw;
+      wPos.setY(i, yD);
+      const s = Math.max(-1, Math.min(1, yD / maxAmp));
+      // 波峰亮青→暖金珊瑚，波谷深海靛蓝，零位淡天蓝
+      let r, g, b;
+      if (s >= 0) { r = 0.22 + 0.78 * s; g = 0.74 + 0.14 * s - 0.36 * s * s; b = 0.94 - 0.72 * s; }
+      else { const k = -s; r = 0.22 - 0.17 * k; g = 0.74 - 0.42 * k; b = 0.94 - 0.24 * k; }
+      colAttr.setXYZ(i, r, g, b);
+    }
+    wPos.needsUpdate = true;
+    colAttr.needsUpdate = true;
+    waterGeo.computeVertexNormals();
+
+    if (hyperGroup.visible) {
+      hyperEntries.forEach(({ geo, pts }) => {
+        const arr = geo.attributes.position.array;
+        for (let i = 0; i < pts.length; i++) {
+          arr[i * 3 + 1] = WATER_Y0 + INT_SCALE * intWaveRaw(pts[i][0], pts[i][1], simT) + 0.06;
+        }
+        geo.attributes.position.needsUpdate = true;
+      });
+    }
+
+    const nMax = 2 * Math.floor((P.d - 0.05) / P.lam) + 1;
+    const nMin = 2 * Math.floor(((P.d - 0.05) / P.lam) + 0.5);
+    $('r-line2').innerHTML = `双源距 d = <b>${P.d.toFixed(1)}</b> m　λ = <b>${P.lam.toFixed(1)}</b> m　加强线 <b>${nMax}</b> 条 / 减弱线 <b>${nMin}</b> 条`;
+    $('r-st').textContent = `同相双源干涉：加强振幅 2A=${(2 * P.A).toFixed(2)}m，减弱 0`;
+    $('r-info').textContent = '红实线 Δr=kλ 随时间剧烈上下振；灰虚线 Δr=(k+½)λ 保持平静！';
+    $('live-sub').innerHTML = `👉 当前代入：d=<b>${P.d.toFixed(1)}m</b>，λ=<b>${P.lam.toFixed(1)}m</b> ⇒ d/λ=<b>${(P.d / P.lam).toFixed(2)}</b>，加强 <b>${nMax}</b> 条、减弱 <b>${nMin}</b> 条`;
+    $('st-title').textContent = '📌 实时波程差干涉剖面 (z=2.4m)';
+    $('sk1').textContent = '源距比 d/λ'; $('sv1').textContent = (P.d / P.lam).toFixed(2);
+    $('sk2').textContent = '加强线条数'; $('sv2').textContent = `${nMax} 条`;
+    $('sk3').textContent = '减弱线条数'; $('sv3').textContent = `${nMin} 条`;
+    $('sk4').textContent = '加强振幅'; $('sv4').textContent = `2A=${(2 * P.A).toFixed(2)} m`;
+    $('st-msg').textContent = `同相叠加：Δr = kλ 加强，Δr = (k+½)λ 减弱`;
+  }
+  drawLiveSvg();
+}
+
+/* ================= 实时便利贴 SVG ================= */
+function drawLiveSvg() {
+  const svg = $('live-svg'); svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (t, a, txt) => { const e = document.createElementNS(ns, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (txt !== undefined) e.textContent = txt; svg.appendChild(e); };
+  const ox = 24, w = 184, mid = 62, ampH = 40;
+  el('line', { x1: ox, y1: mid, x2: ox + w, y2: mid, stroke: '#475569', 'stroke-width': 1.2 });
+  el('line', { x1: ox, y1: 14, x2: ox, y2: 110, stroke: '#475569', 'stroke-width': 1.2 });
+
+  if (mode !== 'p4') {
+    const tEnd = getTEnd();
+    el('line', { x1: ox, y1: mid - ampH, x2: ox + w, y2: mid - ampH, stroke: '#94a3b8', 'stroke-dasharray': '3 3', 'stroke-width': 1 });
+    el('line', { x1: ox, y1: mid + ampH, x2: ox + w, y2: mid + ampH, stroke: '#94a3b8', 'stroke-dasharray': '3 3', 'stroke-width': 1 });
+    el('text', { x: 2, y: mid - ampH + 4, fill: '#475569', 'font-size': 9.5 }, '+A');
+    el('text', { x: 2, y: mid + ampH + 4, fill: '#475569', 'font-size': 9.5 }, '-A');
+    let dPath = '';
+    for (let i = 0; i <= 80; i++) {
+      const t = (i / 80) * tEnd, y = waveY(P.xP, t);
+      const px = ox + (t / tEnd) * w, py = mid - (y / P.A) * ampH;
+      dPath += (i === 0 ? 'M' : 'L') + `${px.toFixed(1)},${py.toFixed(1)} `;
+    }
+    el('path', { d: dPath, fill: 'none', stroke: '#0284c7', 'stroke-width': 2.2 });
+    const cx = ox + Math.min(1, simT / tEnd) * w, cy = mid - (waveY(P.xP, simT) / P.A) * ampH;
+    el('line', { x1: cx, y1: 14, x2: cx, y2: 110, stroke: '#e11d48', 'stroke-dasharray': '3 2', 'stroke-width': 1.1 });
+    el('circle', { cx, cy, r: 4, fill: '#ff7a1a', stroke: '#1e293b', 'stroke-width': 1.2 });
+    el('text', { x: ox + w - 24, y: mid + 12, fill: '#475569', 'font-size': 9.5 }, 't (s)');
+    el('text', { x: ox + 4, y: 12, fill: '#0284c7', 'font-size': 9.5, 'font-weight': 700 }, `P(${P.xP.toFixed(1)}m) y-t`);
+  } else {
+    // 沿 z=2.4m 剖面绘干涉包络 ±2A|cos(πΔr/λ)| 与瞬时波
+    let envU = '', envL = '', cur = '';
+    const zP = 2.4;
+    for (let i = 0; i <= 84; i++) {
+      const x = -6.5 + (i / 84) * 13.0;
+      const dr = Math.abs(Math.hypot(x + P.d * 0.5, zP) - Math.hypot(x - P.d * 0.5, zP));
+      const e = Math.abs(Math.cos(Math.PI * dr / P.lam));
+      const px = ox + (i / 84) * w;
+      const yNow = intWaveRaw(x, zP, simT) / (2 * P.A);
+      envU += (i === 0 ? 'M' : 'L') + `${px.toFixed(1)},${(mid - e * ampH).toFixed(1)} `;
+      envL += (i === 0 ? 'M' : 'L') + `${px.toFixed(1)},${(mid + e * ampH).toFixed(1)} `;
+      cur += (i === 0 ? 'M' : 'L') + `${px.toFixed(1)},${(mid - yNow * ampH).toFixed(1)} `;
+    }
+    el('path', { d: envU, fill: 'none', stroke: '#e11d48', 'stroke-dasharray': '4 2', 'stroke-width': 1.4 });
+    el('path', { d: envL, fill: 'none', stroke: '#e11d48', 'stroke-dasharray': '4 2', 'stroke-width': 1.4 });
+    el('path', { d: cur, fill: 'none', stroke: '#0284c7', 'stroke-width': 2 });
+    el('text', { x: ox + 4, y: 12, fill: '#e11d48', 'font-size': 9.5, 'font-weight': 700 }, '包络 ±2A | 瞬时波');
+    el('text', { x: ox + w - 20, y: 112, fill: '#475569', 'font-size': 9.5 }, 'x');
+  }
+}
+
+/* ================= rough.js 手绘教学图（带纯 SVG 降级） ================= */
+async function drawFigures() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const mk = (svg, t, a, txt) => { const e = document.createElementNS(ns, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (txt) e.textContent = txt; svg.appendChild(e); };
+  let rough = null;
+  try { rough = (await import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')).default; } catch {}
+
+  // 图1：横波波形 + 同侧法
+  const f1 = $('fig-1'); f1.innerHTML = '';
+  const rc1 = rough ? rough.svg(f1) : null;
+  const line1 = (x1, y1, x2, y2, o) => rc1 ? f1.appendChild(rc1.line(x1, y1, x2, y2, o)) : mk(f1, 'line', { x1, y1, x2, y2, stroke: o.stroke, 'stroke-width': o.strokeWidth || 1.8 });
+  line1(28, 82, 415, 82, { stroke: '#334155', roughness: 1 });
+  line1(28, 16, 28, 146, { stroke: '#334155', roughness: 1 });
+  let d1 = '';
+  for (let i = 0; i <= 100; i++) { const x = 28 + i * 3.6, y = 82 + 44 * Math.sin(TAU * i / 50); d1 += (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${y.toFixed(1)} `; }
+  rc1 ? f1.appendChild(rc1.path(d1, { stroke: '#0284c7', strokeWidth: 2.5, roughness: 0.9 })) : mk(f1, 'path', { d: d1, fill: 'none', stroke: '#0284c7', 'stroke-width': 2.5 });
+  // P 在 i=25 (x=118，SVG 视觉上坡中点：左侧波谷、右侧波峰，右传⇒下振！)
+  mk(f1, 'circle', { cx: 118, cy: 82, r: 5.5, fill: '#ff7a1a', stroke: '#1e293b', 'stroke-width': 1.5 });
+  line1(118, 82, 118, 126, { stroke: '#e11d48', strokeWidth: 2.6 });
+  mk(f1, 'polygon', { points: '113,121 123,121 118,131', fill: '#e11d48' });
+  line1(118, 82, 162, 82, { stroke: '#d97706', strokeWidth: 2.2 });
+  mk(f1, 'polygon', { points: '158,77 158,87 168,82', fill: '#d97706' });
+  mk(f1, 'text', { x: 171, y: 86, fill: '#d97706', 'font-size': 12, 'font-weight': 700 }, 'v (+x)');
+  mk(f1, 'text', { x: 126, y: 128, fill: '#e11d48', 'font-size': 12, 'font-weight': 700 }, 'v_y ↓ (上坡下振)');
+  mk(f1, 'text', { x: 102, y: 24, fill: '#0284c7', 'font-size': 12, 'font-weight': 700 }, 'λ = 4m');
+  line1(28, 28, 208, 28, { stroke: '#0284c7', strokeWidth: 1.4 });
+
+  // 图2：多解对比 t1 实线 vs t2 虚线
+  const f2 = $('fig-2'); f2.innerHTML = '';
+  const rc2 = rough ? rough.svg(f2) : null;
+  let d2a = '', d2b = '';
+  for (let i = 0; i <= 100; i++) {
+    const x = 28 + i * 3.6;
+    d2a += (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${(86 + 38 * Math.sin(TAU * i / 50)).toFixed(1)} `;
+    d2b += (i === 0 ? 'M' : 'L') + `${x.toFixed(1)},${(86 + 38 * Math.sin(TAU * (i / 50 - 0.25))).toFixed(1)} `;
+  }
+  if (rc2) f2.appendChild(rc2.line(28, 86, 412, 86, { stroke: '#64748b', roughness: 0.8 })); else mk(f2, 'line', { x1: 28, y1: 86, x2: 412, y2: 86, stroke: '#64748b' });
+  mk(f2, 'path', { d: d2a, fill: 'none', stroke: '#0284c7', 'stroke-width': 2.4 });
+  mk(f2, 'path', { d: d2b, fill: 'none', stroke: '#e11d48', 'stroke-width': 2.2, 'stroke-dasharray': '7 5' });
+  mk(f2, 'text', { x: 42, y: 24, fill: '#16a34a', 'font-size': 12, 'font-weight': 700 }, '右传最少 Δx = ¼λ →');
+  mk(f2, 'text', { x: 248, y: 24, fill: '#9333ea', 'font-size': 12, 'font-weight': 700 }, '← 左传最少 Δx = ¾λ');
+  mk(f2, 'text', { x: 34, y: 146, fill: '#0284c7', 'font-size': 11.5 }, '实线：t₁ 时刻');
+  mk(f2, 'text', { x: 145, y: 146, fill: '#e11d48', 'font-size': 11.5 }, '虚线：t₂ 时刻');
+
+  // 图3：干涉双曲线 + 单缝衍射
+  const f3 = $('fig-3'); f3.innerHTML = '';
+  mk(f3, 'rect', { x: 12, y: 12, width: 210, height: 136, rx: 8, fill: 'rgba(224,242,254,0.45)', stroke: '#64748b', 'stroke-width': 1.4 });
+  mk(f3, 'circle', { cx: 80, cy: 82, r: 7, fill: '#ff7a1a', stroke: '#1e293b', 'stroke-width': 1.5 });
+  mk(f3, 'circle', { cx: 154, cy: 82, r: 7, fill: '#7c3aed', stroke: '#1e293b', 'stroke-width': 1.5 });
+  mk(f3, 'text', { x: 72, y: 103, fill: '#c2410c', 'font-size': 11, 'font-weight': 700 }, 'S₁');
+  mk(f3, 'text', { x: 146, y: 103, fill: '#6d28d9', 'font-size': 11, 'font-weight': 700 }, 'S₂');
+  mk(f3, 'line', { x1: 117, y1: 18, x2: 117, y2: 142, stroke: '#e11d48', 'stroke-width': 2.2 });
+  mk(f3, 'path', { d: 'M98,18 Q106,82 98,142', fill: 'none', stroke: '#334155', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' });
+  mk(f3, 'path', { d: 'M136,18 Q128,82 136,142', fill: 'none', stroke: '#334155', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' });
+  mk(f3, 'text', { x: 102, y: 155, fill: '#e11d48', 'font-size': 10.5 }, '红=加强 灰=减弱');
+
+  mk(f3, 'rect', { x: 240, y: 12, width: 188, height: 136, rx: 8, fill: 'rgba(240,253,244,0.55)', stroke: '#64748b', 'stroke-width': 1.4 });
+  [258, 272, 286].forEach(x => mk(f3, 'line', { x1: x, y1: 30, x2: x, y2: 130, stroke: '#0284c7', 'stroke-width': 2 }));
+  mk(f3, 'rect', { x: 298, y: 16, width: 9, height: 52, fill: '#334155' });
+  mk(f3, 'rect', { x: 298, y: 92, width: 9, height: 52, fill: '#334155' });
+  [18, 34, 50, 66].forEach(r => mk(f3, 'path', { d: `M307,${80 - r} A${r},${r} 0 0,1 307,${80 + r}`, fill: 'none', stroke: '#16a34a', 'stroke-width': 1.8 }));
+  mk(f3, 'text', { x: 314, y: 136, fill: '#15803d', 'font-size': 11, 'font-weight': 700 }, '单缝 d ≤ λ 明显衍射');
+}
+
+/* ================= 交互与动画循环 ================= */
+function showToast(title, sub) {
+  const el = $('toast'); el.innerHTML = `${title}<small>${sub}</small>`;
+  el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function syncUIOutputs() {
+  $('s-lam').value = P.lam; $('o-lam').textContent = `${P.lam.toFixed(1)} m`;
+  $('s-T').value = P.T; $('o-T').textContent = `${P.T.toFixed(1)} s`;
+  $('s-A').value = P.A; $('o-A').textContent = `${P.A.toFixed(2)} m`;
+  $('s-xp').value = P.xP; $('o-xp').textContent = `${P.xP.toFixed(2)} m`;
+  $('s-d').value = P.d; $('o-d').textContent = `${P.d.toFixed(1)} m`;
+  document.querySelectorAll('.dbtn').forEach(b => b.classList.toggle('on', Number(b.dataset.dir) === P.dir));
+}
+
+function applyPreset(k, auto = true) {
+  const pr = PRESETS[k]; if (!pr) return;
+  mode = k;
+  Object.assign(P, { lam: pr.lam, T: pr.T, A: pr.A, dir: pr.dir, xP: pr.xP, d: pr.d });
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === k));
+  syncUIOutputs();
+  setView(pr.view);
+  simT = 0; lastHyperKey = '';
+  sync();
+  playing = auto;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+  if (auto) showToast(pr.toast, pr.sub);
+}
+
+[['s-lam', 'lam', 'o-lam', 1, ' m'], ['s-T', 'T', 'o-T', 1, ' s'], ['s-A', 'A', 'o-A', 2, ' m'], ['s-xp', 'xP', 'o-xp', 2, ' m'], ['s-d', 'd', 'o-d', 1, ' m']].forEach(([s, k, o, dp, u]) => {
+  $(s).addEventListener('input', e => {
+    P[k] = parseFloat(e.target.value);
+    $(o).textContent = `${P[k].toFixed(dp)}${u}`;
+    sync();
+  });
+});
+document.querySelectorAll('.dbtn').forEach(b => b.addEventListener('click', () => {
+  P.dir = Number(b.dataset.dir);
+  document.querySelectorAll('.dbtn').forEach(x => x.classList.toggle('on', x === b));
+  sync();
+}));
+document.querySelectorAll('.pbtn, .demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+$('c-vec').addEventListener('change', sync);
+$('c-lines').addEventListener('change', sync);
+$('b-view').addEventListener('click', () => setView(viewIdx + 1));
+$('b-play').onclick = () => {
+  if (simT >= getTEnd()) simT = 0;
+  playing = !playing;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+};
+$('b-reset').onclick = () => {
+  simT = 0; playing = false; $('b-play').textContent = '▶ 播放'; sync();
+};
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (w > 0 && h > 0) {
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h); labelRenderer.setSize(w, h);
+  }
+}
+new ResizeObserver(resize).observe(stage);
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  for (let i = 0; i < Math.ceil(innerHeight / 33) + 1; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+let prev = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (playing) {
+    const tEnd = getTEnd();
+    simT = Math.min(tEnd, simT + dt);
+    if (simT >= tEnd) { playing = false; $('b-play').textContent = '▶ 重播'; }
+    sync();
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+resize(); buildRings(); drawFigures(); applyPreset('p1', false); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>子弹打木块与滑块-光滑曲面 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cce6fa}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b}
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 178px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:19px;font-weight:700;letter-spacing:1px;line-height:1.25}
+.hud-title small{font-size:11px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:3px;font-size:11.6px;display:flex;flex-wrap:wrap;gap:2px 9px;opacity:.95}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.16);font-size:12.2px;line-height:1.5;min-width:252px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.84;font-size:11px}
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12px var(--hand);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:8px 15px;font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.25s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12px;font-weight:400;color:#475569;margin-top:2px}
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.85);backdrop-filter:blur(10px);border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.modebar{display:inline-flex;background:rgba(255,255,255,.12);border-radius:999px;padding:2px;margin-right:4px}
+.mbtn{font:700 11.4px var(--hand);border:none;border-radius:999px;padding:2px 9px;cursor:pointer;background:transparent;color:#cbd5e1;transition:.15s}
+.mbtn.active{background:#0ea5e9;color:#fff}
+.pbtn{font:700 11.4px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2px 8px;cursor:pointer;background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 10px}
+.sl{display:grid;grid-template-columns:62px 1fr 56px;align-items:center;gap:4px;font-size:11.8px}
+.sl.dim{opacity:.42;pointer-events:none}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.2px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:26px 24px 90px 56px;font-size:15.6px;line-height:1.66}
+.paper::before{content:"";position:absolute;left:43px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:13px}
+.head h1{font-size:25px;letter-spacing:1px;color:#1a2233}
+.head h1 span{font-size:13.5px;color:#667;margin-left:7px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.35;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:18px}
+.main section{margin-bottom:24px}
+h2{font-size:19.5px;color:#1a2233;display:inline-block;margin:4px 0 7px;padding:0 4px;background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:6px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:3px 0 4px 4px}
+ul.pen li{position:relative;padding-left:19px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13px}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700;margin-top:6px}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.formula{margin:7px 0 7px 4px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.72);font-size:15.5px;border:2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:2px 0}
+.tip{margin:7px 0;padding:6px 10px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.7);font-size:14px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:445px;height:auto;margin:5px 0 3px}
+.cap{font-size:12px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 5px 2px 0;border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 9px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 8px;padding:5px 0 4px 11px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f;margin-top:2px}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:22px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.2px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.5)}
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:17px 11px 10px;transform:rotate(1deg);box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.5px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:86px;height:18px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.4px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:5px;padding:3px 7px;border-radius:6px;font-weight:700;font-size:12px;background:rgba(255,255,255,.74);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:15px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '子弹打木块模型', sections: ['s1', 's2'] },
+  { title: '未穿出 vs 击穿', sections: ['s3'], foldTables: true },
+  { title: '滑块-光滑曲面槽', sections: ['s4'] },
+  { title: '例题与易错清单', sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">子弹打木块与滑块-光滑曲面<small>选择性必修一 · 动量守恒与能量损失</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>子弹/滑块 m</span>
+          <span><i style="background:var(--c2)"></i>木块/曲面槽 M</span>
+          <span><i style="background:var(--c4)"></i>钻孔通道 d / 内能 Q</span>
+          <span><i style="background:var(--c3)"></i>共速/重力势能 E<sub>p</sub></span>
+        </div>
+        <div class="readout">
+          时刻 t = <b id="r-t">0.000</b> s　<span id="r-spdnote" class="muted"></span><br>
+          v<sub>1</sub> = <b id="r-v1">100.0</b> m/s　v<sub>2</sub> = <b id="r-v2">0.00</b> m/s　<span id="r-ex-lbl">d</span> = <b id="r-ex">0.00</b> m<br>
+          状态：<b id="r-st">待发射</b><br>
+          <span class="muted" id="r-info">光滑冰面水平动量守恒，机械能差值转化为内能 Q 或势能 Eₚ！</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip" id="b-view">🎥 正视</button>
+      <label class="chip"><input type="checkbox" id="c-vec" checked> 速度/力矢量</label>
+      <label class="chip"><input type="checkbox" id="c-follow" checked> 跟随相机</label>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <span class="modebar">
+          <button class="mbtn active" id="m-bullet">子弹打木块</button>
+          <button class="mbtn" id="m-ramp">滑块曲面槽</button>
+        </span>
+        <button class="pbtn active" data-preset="p1">① 未穿出共速</button>
+        <button class="pbtn" data-preset="p2">② 子弹击穿木块</button>
+        <button class="pbtn" data-preset="p3">③ 曲面槽未冲出</button>
+        <button class="pbtn" data-preset="p4">④ 冲出槽口斜抛</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">质量 <b>m</b></span>
+          <input type="range" id="s-m" min="0.01" max="0.1" step="0.005" value="0.02" style="--c:#ff7a1a"><output id="o-m">0.02 kg</output></label>
+        <label class="sl"><span class="nm">质量 <b>M</b></span>
+          <input type="range" id="s-M" min="0.5" max="3" step="0.02" value="0.98" style="--c:#1e88e5"><output id="o-M">0.98 kg</output></label>
+        <label class="sl"><span class="nm">初速 <b>v₀</b></span>
+          <input type="range" id="s-v0" min="40" max="160" step="5" value="100" style="--c:#e11d48"><output id="o-v0">100 m/s</output></label>
+        <label class="sl"><span class="nm" id="nm-fR">阻力 <b>f</b></span>
+          <input type="range" id="s-fR" min="10" max="100" step="5" value="40" style="--c:#16a34a"><output id="o-fR">40 N</output></label>
+        <label class="sl" id="sl-L"><span class="nm">木块长 <b>L</b></span>
+          <input type="range" id="s-L" min="1" max="5" step="0.2" value="3" style="--c:#9333ea"><output id="o-L">3.0 m</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>子弹打木块与滑块-光滑曲面<span>选择性必修一 · 动量守恒与能量损失</span></h1>
+        <div class="date">No. 30<br>选择性必修第一册</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>子弹打木块：内力耗散母题</h2>
+            <p>光滑水平冰面上，子弹 <i>m</i> 以 <i>v₀</i> 水平射入静止木块 <i>M</i>，相互恒阻力 <b>f</b> 为内力，系统水平动量严格守恒：</p>
+            <div class="formula key">
+              <div class="row">动量守恒：m v₀ = (m + M) v<sub>共</sub> ⇒ <span class="circ">v<sub>共</sub> = m v₀ / (m + M)</span></div>
+              <div class="row">能量转化：Q = f · d = ½ m v₀² − ½(m + M) v<sub>共</sub>² = ½ [mM/(m+M)] v₀²</div>
+            </div>
+            <ul class="pen">
+              <li><b>未穿出判据</b>：完全非弹性共速所需深度 d<sub>需</sub> = Q<sub>max</sub> / f &lt; L（木块长），子弹嵌入与木块共速滑行。</li>
+              <li><b>机械能损失去哪了</b>：全转化为内能 Q = f · s<sub>相对</sub>，绝不是阻力乘对地位移！</li>
+            </ul>
+            <button class="demo" data-preset="p1">▶ 演示：子弹未穿出共速 (d=2.45m)</button>
+          </section>
+          <section id="s2">
+            <h2><span class="no">2</span>钻孔通道与能量转化示意图</h2>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 148"></svg>
+            <p class="cap">图1　子弹射入木块时两者同时右移，钻孔红通道长度 d = x₁ − x₂ 严格等于相对位移</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+          </section>
+          <section id="s3">
+            <h2><span class="no">3</span>四情景临界判据对照表</h2>
+            <table class="cmp">
+              <tr><th>情景</th><th>临界条件</th><th>核心结论</th></tr>
+              <tr><td><b>① 子弹未穿出</b></td><td>d<sub>需</sub> = Q<sub>max</sub>/f ≤ L</td><td>共速 v<sub>共</sub> = mv₀/(m+M)，Q = f·d<sub>需</sub></td></tr>
+              <tr><td><b>② 子弹击穿</b></td><td>d<sub>需</sub> &gt; L</td><td>出木块瞬间 v₁ &gt; v₂，Q = f·L，动量仍守恒</td></tr>
+              <tr><td><b>③ 曲面未冲出</b></td><td>h<sub>max</sub> = Mv₀²/[2g(m+M)] ≤ R</td><td>最高点水平共速，滑回弹性分离 v₁'&lt;0</td></tr>
+              <tr><td><b>④ 冲出槽口</b></td><td>h<sub>max</sub> &gt; R</td><td>槽口竖直离槽，v<sub>x</sub>=v<sub>共</sub> 必落回槽口！</td></tr>
+            </table>
+            <p>击穿木块时用相对加速度 a<sub>相</sub> = f(1/m + 1/M) 与 v₀t − ½a<sub>相</sub>t² = L 秒解穿出时刻 t<sub>出</sub>。</p>
+            <button class="demo" data-preset="p2">▶ 演示：子弹击穿木块 (v₁&gt;v₂)</button>
+          </section>
+          <section id="s4">
+            <h2><span class="no">4</span>滑块-光滑曲面槽（最高点共速）</h2>
+            <p>光滑冰面上静止放置半径 <i>R</i> 的 1/4 圆弧光滑槽 <i>M</i>，滑块 <i>m</i> 以 <i>v₀</i> 滑上弧面。<b>水平方向动量守恒，全系统机械能守恒！</b></p>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 154"></svg>
+            <p class="cap">图2　滑块到达最高点时相对槽速度为零，与槽水平共速 v<sub>共</sub>；冲出竖直槽口后始终在槽口正上方斜抛</p>
+            <div class="formula">
+              <div class="row">最高点：½ m v₀² = ½(m+M) v<sub>共</sub>² + m g h<sub>max</sub> ⇒ <span class="circ">h<sub>max</sub> = M v₀² / [2g(m+M)]</span></div>
+              <div class="row">滑回分离：v₁' = [(m−M)/(m+M)] v₀，v₂' = [2m/(m+M)] v₀（等价于弹性正碰！）</div>
+            </div>
+            <button class="demo" data-preset="p3">▶ 演示：最高点共速滑回分离</button>
+            <button class="demo" data-preset="p4">▶ 演示：冲出槽口斜抛落回</button>
+          </section>
+          <section id="s5">
+            <h2><span class="no">5</span>典型例题与考场避坑清单</h2>
+            <div class="ex">
+              <div class="q">例 1：光滑水平面上静止放着长 L=3 m、M=0.98 kg 的木块，m=0.02 kg 的子弹以 v₀=100 m/s 水平射入，恒阻力 f=40 N。求共速速度、钻入深度 d 及内能 Q。</div>
+              <p class="ans"><b>解：</b>v<sub>共</sub> = 0.02×100/(0.02+0.98) = <b>2 m/s</b>；Q = ½×0.02×100² − ½×1×2² = <b>98 J</b>；d = Q/f = 98/40 = <b>2.45 m &lt; 3 m</b>，故未穿出！</p>
+            </div>
+            <div class="ex">
+              <div class="q">例 2：滑块 m=1 kg 以 v₀=8 m/s 冲上静止的光滑 1/4 圆弧槽 M=3 kg（R=3 m，g=10 m/s²），求最高点速度与高度 h<sub>max</sub>。</div>
+              <p class="ans"><b>解：</b>最高点水平共速 v<sub>共</sub> = 1×8/(1+3) = <b>2 m/s</b>；h<sub>max</sub> = 3×64/(2×10×4) = <b>2.4 m &lt; 3 m</b>，不会冲出，滑回后 m 以 −4 m/s 反弹、M 以 4 m/s 右移。</p>
+            </div>
+            <ul class="check">
+              <li>认为光滑曲面槽总动量守恒：<em>错！斜槽受地面支持力与重力不平衡，只有<b>水平方向动量守恒</b>！</em></li>
+              <li>最高点误以为滑块速度为零：<em>错！槽已向右运动，最高点是相对静止即<b>水平共速 v<sub>共</sub></b>，仍有 ½(m+M)v<sub>共</sub>²！</em></li>
+              <li>计算内能 Q 漏用相对位移：<em>错！子弹打木块内能 Q = <b>f · d<sub>相对</sub></b>，若击穿则 d<sub>相对</sub> = L。</em></li>
+              <li>担心斜抛后落不到槽口：<em>错！竖直槽口离槽时滑块与槽<b>水平速度相等</b>，空中共速同行必落回槽口！</em></li>
+            </ul>
+            <p class="redpen">口诀：水平动量盯初末，子弹生热乘相对；曲面最高水平共，滑回分离弹性碰！</p>
+          </section>
+        </div>
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时能量占比监视</h3>
+            <div class="kv">
+              <span>物体 1 速度</span><b id="st-v1">100.0 m/s</b>
+              <span>物体 2 速度</span><b id="st-v2">0.00 m/s</b>
+              <span id="st-k3">钻入深度 d</span><b id="st-v3">0.00 m</b>
+              <span id="st-k4">共速 / 临界</span><b id="st-v4">2.00 m/s</b>
+            </div>
+            <div class="status" id="st-msg">E₀ = 100.0 J（准备发射）</div>
+            <svg id="live-svg" viewBox="0 0 216 122"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 能量去向对照</h3>
+            <p id="st-tip">子弹打木块：初动能 = 末动能 + <b>内能 Q</b>（f·d<sub>相</sub>）。<br>滑块光滑曲面：初动能 = 末动能 + <b>重力势能 E<sub>p</sub></b>（零损耗）。</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const g = 10;
+const PRESETS = {
+  p1: { mode: 'bullet', m: 0.02, M: 0.98, v0: 100, f: 40, L: 3.0, R: 3.0 },
+  p2: { mode: 'bullet', m: 0.02, M: 0.98, v0: 120, f: 40, L: 2.0, R: 3.0 },
+  p3: { mode: 'ramp',   m: 1.0,  M: 3.0,  v0: 8.0, f: 40, L: 3.0, R: 3.0 },
+  p4: { mode: 'ramp',   m: 1.0,  M: 2.0,  v0: 10.0, f: 40, L: 3.0, R: 2.0 }
+};
+const P = { ...PRESETS.p1 };
+let sim = null, simT = 0, playing = false, viewIdx = 0;
+const fired = new Set();
+
+// ================= Three.js 舞台与统一手账资产 =================
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe0f2fe);
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'sky', centerX: 3.0, wallZ: -4.8, floorY: 0, width: 72, height: 12.2,
+  boardW: 16.0, boardH: 6.8, boardY: 4.1, boardStyle: 'track',
+  label: 'PHYSICS LAB · 动量守恒与能量损失', addFloor: false, longTrack: true
+});
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+camera.position.set(1.8, 3.3, 12.2);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(1.8, 1.05, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.05));
+const dl = new THREE.DirectionalLight(0xffffff, 0.95);
+dl.position.set(10, 16, 12);
+scene.add(dl);
+
+const iceFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(120, 20),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.26, metalness: 0.04 })
+);
+iceFloor.rotation.x = -Math.PI / 2;
+scene.add(iceFloor);
+window.NB_ASSETS?.applyTex(THREE, iceFloor, 'TEX-ICE-SMOOTH', { repeat: [22, 3.5], tint: '#edf7ff', roughness: 0.24 });
+const grid = new THREE.GridHelper(110, 55, 0x93c5fd, 0xdbeafe);
+grid.position.y = 0.01;
+scene.add(grid);
+const startMark = new THREE.Mesh(
+  new THREE.PlaneGeometry(0.06, 2.8),
+  new THREE.MeshBasicMaterial({ color: 0xd6336c, transparent: true, opacity: 0.72 })
+);
+startMark.rotation.x = -Math.PI / 2;
+startMark.position.set(0, 0.016, 0);
+scene.add(startMark);
+
+// 子弹打木块组
+const bH = 1.16, bD = 1.32;
+const bulletGrp = new THREE.Group();
+scene.add(bulletGrp);
+const blockPivot = new THREE.Group();
+bulletGrp.add(blockPivot);
+const blockMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, transparent: true, opacity: 0.80 })
+);
+blockPivot.add(blockMesh);
+window.NB_ASSETS?.applyTex(THREE, blockMesh, 'TEX-WOOD-BOARD', { repeat: [1.8, 1], tint: '#f6d5a3', roughness: 0.72, opacity: 0.80 });
+const blockEdges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+  new THREE.LineBasicMaterial({ color: 0x92400e, transparent: true, opacity: 0.55 })
+);
+blockPivot.add(blockEdges);
+const blockFace = window.NB_SPRITES?.attachFace(THREE, blockPivot, 'board-wood', 'calm', {
+  size: [0.84, 0.48], billboard: false, offset: [0, 0.24, bD / 2 + 0.016]
+});
+const drillCyl = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.11, 0.11, 1, 16).rotateZ(Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0xbe123c, emissiveIntensity: 0.28, roughness: 0.45, transparent: true, opacity: 0.85 })
+);
+drillCyl.position.y = -0.18;
+blockPivot.add(drillCyl);
+const drillStrip = new THREE.Mesh(
+  new THREE.BoxGeometry(1, 0.16, 0.03),
+  new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.90 })
+);
+drillStrip.position.set(0, -0.18, bD / 2 + 0.008);
+blockPivot.add(drillStrip);
+
+const bulletObj = new THREE.Group();
+const bMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.82, roughness: 0.22 });
+const bBody = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.34, 18).rotateZ(Math.PI / 2), bMat);
+bBody.position.x = -0.39;
+const bNose = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.22, 18).rotateZ(-Math.PI / 2), bMat);
+bNose.position.x = -0.11;
+const bRim = new THREE.Mesh(
+  new THREE.TorusGeometry(0.11, 0.018, 10, 20).rotateY(Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xfef08a })
+);
+bRim.position.x = -0.22;
+bulletObj.add(bBody, bNose, bRim);
+bulletObj.position.set(0, bH / 2 - 0.18, 0);
+bulletGrp.add(bulletObj);
+
+// 滑块-光滑曲面槽组
+const troughD = 1.9, wallT = 0.46, sW = 0.72, sH = 0.54, sD = 0.86, halfH = sH / 2;
+const rampGrp = new THREE.Group();
+scene.add(rampGrp);
+const wedgePivot = new THREE.Group();
+rampGrp.add(wedgePivot);
+const wedgeMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.24, metalness: 0.08, transparent: true, opacity: 0.90 });
+let wedgeMesh = null, wedgeEdge = null, lastBuiltR = -1;
+const wedgeFace = window.NB_SPRITES?.attachFace(THREE, wedgePivot, 'blk-blue', 'calm', {
+  size: [0.68, 0.46], billboard: false, offset: [2, 0.7, troughD / 2 + 0.018]
+});
+function buildWedge(R) {
+  if (Math.abs(R - lastBuiltR) < 1e-4) return;
+  lastBuiltR = R;
+  if (wedgeMesh) { wedgePivot.remove(wedgeMesh); wedgeMesh.geometry.dispose(); }
+  if (wedgeEdge) { wedgePivot.remove(wedgeEdge); wedgeEdge.geometry.dispose(); }
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  for (let i = 1; i <= 40; i++) {
+    const th = (i / 40) * (Math.PI / 2);
+    shape.lineTo(R * Math.sin(th), R * (1 - Math.cos(th)));
+  }
+  shape.lineTo(R + wallT, R);
+  shape.lineTo(R + wallT, 0);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: troughD, bevelEnabled: false });
+  geo.translate(0, 0, -troughD / 2);
+  wedgeMesh = new THREE.Mesh(geo, wedgeMat);
+  wedgeEdge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(geo, 18),
+    new THREE.LineBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.78 })
+  );
+  wedgePivot.add(wedgeMesh, wedgeEdge);
+  if (wedgeFace) {
+    const fs = Math.min(1, R / 2);
+    wedgeFace.mesh.scale.set(fs, fs, 1);
+    wedgeFace.mesh.position.set(R * 0.84, Math.max(0.18, R * 0.22), troughD / 2 + 0.018);
+  }
+}
+
+const sliderMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(sW, sH, sD),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.50 })
+);
+window.NB_ASSETS?.applyTex(THREE, sliderMesh, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#ff9b42', roughness: 0.50 });
+const sliderFace = window.NB_SPRITES?.attachFace(THREE, sliderMesh, 'blk-orange', 'idle', {
+  size: [0.56, 0.42], billboard: false, offset: [0, 0, sD / 2 + 0.015]
+});
+rampGrp.add(sliderMesh);
+
+const paraLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineDashedMaterial({ color: 0xe11d48, dashSize: 0.18, gapSize: 0.12 })
+);
+const plumbLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineDashedMaterial({ color: 0x16a34a, dashSize: 0.14, gapSize: 0.10 })
+);
+rampGrp.add(paraLine, plumbLine);
+
+// 矢量箭头与小精灵牌
+const arrV1 = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.4, 0xff7a1a, 0.34, 0.2);
+const arrV2 = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.2, 0x0284c7, 0.3, 0.18);
+const arrF = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1.1, 0xe11d48, 0.28, 0.17);
+scene.add(arrV1, arrV2, arrF);
+const makeLbl = (txt, cls) => {
+  const d = document.createElement('div'); d.className = 'plabel ' + cls; d.textContent = txt;
+  const o = new CSS2DObject(d); scene.add(o); return o;
+};
+const lblV1 = makeLbl('v₁', 'p-gold');
+const lblV2 = makeLbl('v₂', 'p-dim');
+const badgeFric = window.NB_SPRITES?.makeBadge(CSS2DObject, 'force-fric', '阻力 f', { color: '#d6336c', mood: 'slide' });
+const badgeNorm = window.NB_SPRITES?.makeBadge(CSS2DObject, 'force-norm', '弹力 N', { color: '#0284c7' });
+const badgeFx = window.NB_SPRITES?.makeBadge(CSS2DObject, 'fx-badge', '共速！', { mood: 'sync' });
+[badgeFric, badgeNorm, badgeFx].forEach(b => { if (b) { b.visible = false; scene.add(b); } });
+
+// ================= 物理核心求解 =================
+function solveBullet() {
+  const { m, M, v0, f, L } = P;
+  const E0 = 0.5 * m * v0 * v0;
+  const vCom = (m * v0) / (m + M);
+  const Qmax = 0.5 * (m * M / (m + M)) * v0 * v0;
+  const dNeed = Qmax / f;
+  const a1 = f / m, a2 = f / M, aRel = a1 + a2;
+  const pierced = dNeed > L + 1e-6;
+  const tPre = 2.0 / Math.max(v0, 1);
+  let tCross, v1Out, v2Out, x1Cross, x2Cross, dFinal, QFinal, postT;
+  if (!pierced) {
+    tCross = (m * M * v0) / (f * (m + M));
+    v1Out = v2Out = vCom;
+    x1Cross = v0 * tCross - 0.5 * a1 * tCross * tCross;
+    x2Cross = 0.5 * a2 * tCross * tCross;
+    dFinal = dNeed; QFinal = Qmax;
+    postT = Math.min(1.6, 2.8 / Math.max(vCom, 0.8));
+  } else {
+    const disc = Math.max(0, v0 * v0 - 2 * aRel * L);
+    tCross = (v0 - Math.sqrt(disc)) / aRel;
+    v1Out = v0 - a1 * tCross;
+    v2Out = a2 * tCross;
+    x1Cross = v0 * tCross - 0.5 * a1 * tCross * tCross;
+    x2Cross = 0.5 * a2 * tCross * tCross;
+    dFinal = L; QFinal = f * L;
+    postT = Math.min(0.18, 3.2 / Math.max(v1Out, 2));
+  }
+  const tEnd = tCross + postT;
+  const impactRate = Math.min(0.08, Math.max(0.008, tCross / 1.8));
+  const postRate = pierced ? impactRate : Math.min(1.0, Math.max(0.32, postT / 1.4));
+  function sample(t) {
+    let x1, x2, v1, v2, d, Q, phase;
+    if (t < 0) {
+      x1 = v0 * t; x2 = 0; v1 = v0; v2 = 0; d = 0; Q = 0; phase = 'pre';
+    } else if (t <= tCross) {
+      x1 = v0 * t - 0.5 * a1 * t * t;
+      x2 = 0.5 * a2 * t * t;
+      v1 = v0 - a1 * t;
+      v2 = a2 * t;
+      d = Math.min(L, Math.max(0, x1 - x2));
+      Q = f * d; phase = 'in';
+    } else {
+      const dt = t - tCross;
+      x1 = x1Cross + v1Out * dt;
+      x2 = x2Cross + v2Out * dt;
+      v1 = v1Out; v2 = v2Out;
+      d = dFinal; Q = QFinal; phase = pierced ? 'out' : 'com';
+    }
+    return { t, x1, x2, y1: bH / 2 - 0.18, v1, v2, v1y: 0, th: 0, d, Q,
+      Ek1: 0.5 * m * v1 * v1, Ek2: 0.5 * M * v2 * v2, Ep: 0, E0, phase };
+  }
+  return { mode: 'bullet', tStart: -tPre, tEnd, tCross, pierced, dNeed, dFinal, Qmax, QFinal,
+    vCom, v1Out, v2Out, E0, impactRate, postRate, sample };
+}
+
+function solveRamp() {
+  const { m, M, v0, R } = P;
+  const E0 = 0.5 * m * v0 * v0;
+  const vCom = (m * v0) / (m + M);
+  const Erel = 0.5 * (M / (m + M)) * v0 * v0; // 每千克可用相对+势能
+  const hMax = Erel / g;
+  const escapes = hMax > R + 1e-4;
+  const muFrac = m / (m + M);
+  const v1yExit = escapes ? Math.sqrt(Math.max(0, 2 * (Erel - g * R))) : 0;
+  const tPre = 1.8 / Math.max(v0, 1);
+
+  const A = th => 1 - muFrac * Math.cos(th) * Math.cos(th);
+  const acc = (th, om) => {
+    const Ap = 2 * muFrac * Math.cos(th) * Math.sin(th);
+    return -(0.5 * R * R * Ap * om * om + g * R * Math.sin(th)) / (R * R * A(th));
+  };
+  const projOm = (th, sgn) => {
+    const rem = Erel - g * R * (1 - Math.cos(th));
+    return rem <= 0 ? 0 : sgn * Math.sqrt(2 * rem / A(th)) / R;
+  };
+
+  const dt = 0.002;
+  const traj = [];
+  let t = 0, th = 0, om = v0 / R, tExit = null, tPeak = null, tReenter = null, x2Exit = 0;
+  let stageR = 'climb';
+  let tAir = 0;
+  for (let i = 0; i < 6000; i++) {
+    if (stageR === 'air') {
+      tAir += dt;
+      const flyT = 2 * v1yExit / g;
+      if (tAir >= flyT) {
+        const rem = tAir - flyT;
+        t += dt; tReenter = t - rem;
+        stageR = 'descend'; th = Math.PI / 2; om = -v1yExit / R;
+        const x2 = x2Exit + vCom * (tReenter - tExit);
+        traj.push({ t: tReenter, th: Math.PI / 2, om, x2, x1: x2 + R, y1: R, v1: vCom, v2: vCom, v1y: -v1yExit, phase: 'descend' });
+        continue;
+      }
+      t += dt;
+      const x2 = x2Exit + vCom * (t - tExit);
+      const y1 = R + v1yExit * tAir - 0.5 * g * tAir * tAir;
+      const vy = v1yExit - g * tAir;
+      if (tPeak === null && vy <= 0) tPeak = t;
+      traj.push({ t, th: Math.PI / 2, om: 0, x2, x1: x2 + R, y1, v1: vCom, v2: vCom, v1y: vy, phase: 'air' });
+      continue;
+    }
+    const x2 = vCom * t - muFrac * R * Math.sin(th);
+    const x1 = x2 + R * Math.sin(th);
+    const y1 = R * (1 - Math.cos(th));
+    const v2 = vCom - muFrac * R * Math.cos(th) * om;
+    const v1x = vCom + (1 - muFrac) * R * Math.cos(th) * om;
+    const v1y = R * Math.sin(th) * om;
+    traj.push({ t, th, om, x2, x1, y1, v1: v1x, v2, v1y, phase: stageR });
+
+    // RK2 中点积分 + 能量流形投影保证无摩擦机械能严格守恒
+    const k1t = om, k1o = acc(th, om);
+    const tm = Math.min(Math.PI / 2, Math.max(0, th + 0.5 * dt * k1t));
+    const omM = om + 0.5 * dt * k1o;
+    const k2t = omM, k2o = acc(tm, omM);
+    let nt = th + dt * k2t;
+    let no = om + dt * k2o;
+    t += dt;
+
+    if (escapes && stageR === 'climb' && nt >= Math.PI / 2) {
+      tExit = t; x2Exit = vCom * tExit - muFrac * R;
+      stageR = 'air'; th = Math.PI / 2; om = 0; tAir = 0;
+      traj.push({ t: tExit, th: Math.PI / 2, om: 0, x2: x2Exit, x1: x2Exit + R, y1: R, v1: vCom, v2: vCom, v1y: v1yExit, phase: 'air' });
+      continue;
+    }
+    if (!escapes && stageR === 'climb' && no <= 0) {
+      stageR = 'descend'; tPeak = t;
+    }
+    if (stageR === 'descend' && nt <= 0) {
+      th = 0; break;
+    }
+    th = Math.min(Math.PI / 2, Math.max(0, nt));
+    const sgn = no >= 0 ? 1 : -1;
+    om = projOm(th, sgn);
+  }
+  const tSep = t;
+  const x2Sep = vCom * tSep;
+  const v1End = ((m - M) / (m + M)) * v0;
+  const v2End = ((2 * m) / (m + M)) * v0;
+  const paraPts = [];
+  if (escapes && tExit !== null) {
+    const flyT = 2 * v1yExit / g;
+    for (let k = 0; k <= 36; k++) {
+      const u = (k / 36) * flyT;
+      paraPts.push(new THREE.Vector3(x2Exit + R - halfH + vCom * u, R + v1yExit * u - 0.5 * g * u * u, 0));
+    }
+  }
+  const postT = 0.85;
+  function sample(ts) {
+    let s;
+    if (ts < 0) {
+      s = { t: ts, th: 0, x1: v0 * ts, x2: 0, y1: 0, v1: v0, v2: 0, v1y: 0, phase: 'pre' };
+    } else if (ts >= tSep) {
+      const u = ts - tSep;
+      s = { t: ts, th: 0, x1: x2Sep + v1End * u, x2: x2Sep + v2End * u, y1: 0, v1: v1End, v2: v2End, v1y: 0, phase: 'sep' };
+    } else {
+      const idx = Math.min(traj.length - 1, Math.max(0, Math.round(ts / dt)));
+      s = traj[idx];
+    }
+    const Ek1 = 0.5 * m * (s.v1 * s.v1 + s.v1y * s.v1y);
+    const Ek2 = 0.5 * M * s.v2 * s.v2;
+    const Ep = m * g * Math.max(0, s.y1);
+    return { ...s, d: 0, Q: 0, Ek1, Ek2, Ep, E0 };
+  }
+  return { mode: 'ramp', tStart: -tPre, tEnd: tSep + postT, tExit, tPeak, tReenter, tSep,
+    escapes, hMax, vCom, v1yExit, v1End, v2End, E0, paraPts, rate: 0.72, sample };
+}
+
+function recompute() {
+  sim = P.mode === 'bullet' ? solveBullet() : solveRamp();
+  if (P.mode === 'ramp') {
+    buildWedge(P.R);
+    paraLine.visible = sim.escapes && sim.paraPts.length > 1;
+    if (paraLine.visible) {
+      paraLine.geometry.dispose();
+      paraLine.geometry = new THREE.BufferGeometry().setFromPoints(sim.paraPts);
+      paraLine.computeLineDistances();
+    }
+  }
+  drawFigs();
+  sync();
+}
+
+// ================= SVG 能量柱图与手绘示意图 =================
+function drawEnergySVG(d) {
+  const svg = $('live-svg');
+  const ns = 'http://www.w3.org/2000/svg';
+  svg.innerHTML = '';
+  const add = (t, a, txt) => {
+    const e = document.createElementNS(ns, t);
+    for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
+    if (txt !== undefined) e.textContent = txt;
+    svg.appendChild(e);
+  };
+  const E0 = Math.max(sim.E0, 1e-6);
+  const items = [
+    { lbl: 'Ek₁', v: d.Ek1, c: '#ff7a1a' },
+    { lbl: 'Ek₂', v: d.Ek2, c: '#1e88e5' },
+    { lbl: 'Q内', v: d.Q, c: '#e11d48' },
+    { lbl: 'Ep势', v: d.Ep, c: '#16a34a' }
+  ];
+  // 顶部总能量堆叠条
+  let sx = 10;
+  items.forEach(it => {
+    const w = Math.max(0, (it.v / E0) * 196);
+    if (w > 0.3) add('rect', { x: sx.toFixed(1), y: 6, width: w.toFixed(1), height: 12, rx: 2, fill: it.c });
+    sx += w;
+  });
+  add('rect', { x: 10, y: 6, width: 196, height: 12, rx: 2, fill: 'none', stroke: '#334155', 'stroke-width': 1 });
+  // 4 项实时占比柱
+  items.forEach((it, i) => {
+    const x = 16 + i * 48, pct = Math.min(100, Math.max(0, (it.v / E0) * 100));
+    const h = (pct / 100) * 66;
+    add('rect', { x, y: 30, width: 32, height: 66, rx: 3, fill: 'rgba(148,163,184,0.16)' });
+    add('rect', { x, y: (96 - h).toFixed(1), width: 32, height: h.toFixed(1), rx: 3, fill: it.c });
+    add('text', { x: x + 16, y: 109, 'text-anchor': 'middle', 'font-size': 10, fill: '#1e293b', 'font-weight': 700 }, it.lbl);
+    add('text', { x: x + 16, y: 120, 'text-anchor': 'middle', 'font-size': 8.8, fill: '#475569' }, `${pct.toFixed(0)}%`);
+  });
+}
+
+let roughLib = null;
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawFigs(); }).catch(() => {});
+
+function drawFigs() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (p, t, a, txt) => {
+    const e = document.createElementNS(ns, t);
+    for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
+    if (txt) e.textContent = txt;
+    p.appendChild(e); return e;
+  };
+  const s1 = $('fig-1'); s1.innerHTML = '';
+  const s2 = $('fig-2'); s2.innerHTML = '';
+  if (roughLib) {
+    const r1 = roughLib.svg(s1), r2 = roughLib.svg(s2);
+    s1.appendChild(r1.line(20, 118, 418, 118, { stroke: '#0284c7', strokeWidth: 2, roughness: 1.0 }));
+    s1.appendChild(r1.rectangle(165, 48, 145, 68, { fill: '#fde68a', fillStyle: 'hachure', stroke: '#92400e', strokeWidth: 2 }));
+    s1.appendChild(r1.rectangle(165, 76, 102, 16, { fill: '#fb7185', fillStyle: 'solid', stroke: '#be123c', strokeWidth: 1.4 }));
+    s1.appendChild(r1.line(62, 84, 152, 84, { stroke: '#d97706', strokeWidth: 3 }));
+    s2.appendChild(r2.line(20, 128, 418, 128, { stroke: '#0284c7', strokeWidth: 2 }));
+    s2.appendChild(r2.path('M170,128 A92,92 0 0 0 262,36 L284,36 L284,128 Z', { fill: '#bae6fd', fillStyle: 'hachure', stroke: '#0284c7', strokeWidth: 2 }));
+    s2.appendChild(r2.rectangle(68, 102, 34, 24, { fill: '#fdba74', fillStyle: 'solid', stroke: '#c2410c', strokeWidth: 1.8 }));
+    s2.appendChild(r2.path('M258,36 Q288,2 322,36', { stroke: '#e11d48', strokeWidth: 2, strokeLineDash: [6, 4] }));
+  } else {
+    el(s1, 'line', { x1: 20, y1: 118, x2: 418, y2: 118, stroke: '#0284c7', 'stroke-width': 2 });
+    el(s1, 'rect', { x: 165, y: 48, width: 145, height: 68, fill: '#fde68a', stroke: '#92400e', 'stroke-width': 2 });
+    el(s1, 'rect', { x: 165, y: 76, width: 102, height: 16, fill: '#fb7185', stroke: '#be123c', 'stroke-width': 1.4 });
+    el(s1, 'line', { x1: 62, y1: 84, x2: 152, y2: 84, stroke: '#d97706', 'stroke-width': 3 });
+    el(s2, 'line', { x1: 20, y1: 128, x2: 418, y2: 128, stroke: '#0284c7', 'stroke-width': 2 });
+    el(s2, 'path', { d: 'M170,128 A92,92 0 0 0 262,36 L284,36 L284,128 Z', fill: '#bae6fd', stroke: '#0284c7', 'stroke-width': 2 });
+    el(s2, 'rect', { x: 68, y: 102, width: 34, height: 24, fill: '#fdba74', stroke: '#c2410c', 'stroke-width': 1.8 });
+    el(s2, 'path', { d: 'M258,36 Q288,2 322,36', fill: 'none', stroke: '#e11d48', 'stroke-width': 2, 'stroke-dasharray': '6 4' });
+  }
+  el(s1, 'text', { x: 66, y: 72, fill: '#b45309', 'font-size': 12, 'font-weight': 700 }, '子弹 m, v₀ →');
+  el(s1, 'text', { x: 196, y: 66, fill: '#92400e', 'font-size': 12, 'font-weight': 700 }, '木块 M, 长 L');
+  el(s1, 'text', { x: 174, y: 108, fill: '#be123c', 'font-size': 11.5, 'font-weight': 700 }, '红通道 d = x₁−x₂');
+  el(s2, 'text', { x: 54, y: 94, fill: '#c2410c', 'font-size': 12, 'font-weight': 700 }, '滑块 m, v₀');
+  el(s2, 'text', { x: 205, y: 112, fill: '#0369a1', 'font-size': 12, 'font-weight': 700 }, '光滑槽 M, R');
+  el(s2, 'text', { x: 292, y: 15, fill: '#e11d48', 'font-size': 11.5, 'font-weight': 700 }, 'vₓ=v共 必落回槽口');
+}
+
+// ================= 每帧同步 3D 与 HUD =================
+function showArrow(arr, origin, vx, vy, scale, minLen = 0.35, maxLen = 2.4) {
+  const sp = Math.hypot(vx, vy);
+  const ok = $('c-vec').checked && sp > 0.05;
+  arr.visible = ok;
+  if (!ok) return;
+  const len = Math.min(maxLen, Math.max(minLen, sp * scale));
+  arr.setDirection(new THREE.Vector3(vx / sp, vy / sp, 0));
+  arr.position.copy(origin);
+  arr.setLength(len, Math.min(0.32, len * 0.35), Math.min(0.19, len * 0.22));
+}
+
+function sync() {
+  const d = sim.sample(simT);
+  const isB = P.mode === 'bullet';
+  bulletGrp.visible = isB;
+  rampGrp.visible = !isB;
+  let camX = 1.8;
+
+  if (isB) {
+    blockMesh.scale.set(P.L, bH, bD);
+    blockEdges.scale.set(P.L, bH, bD);
+    blockPivot.position.set(d.x2 + P.L / 2, bH / 2, 0);
+    const dc = Math.min(P.L, Math.max(0.001, d.d));
+    drillCyl.visible = drillStrip.visible = d.d > 0.02;
+    drillCyl.scale.set(dc, 1, 1);
+    drillCyl.position.x = -P.L / 2 + dc / 2;
+    drillStrip.scale.set(dc, 1, 1);
+    drillStrip.position.x = -P.L / 2 + dc / 2;
+    bulletObj.position.set(d.x1, bH / 2 - 0.18, 0);
+
+    if (blockFace) {
+      if (d.phase === 'in') blockFace.setMood('strain');
+      else if (d.phase === 'com') blockFace.setMood('happy');
+      else if (d.phase === 'out') blockFace.setMood('panic');
+      else blockFace.setMood('calm');
+    }
+    const v1Scale = 2.0 / Math.max(P.v0, 40);
+    showArrow(arrV1, new THREE.Vector3(d.x1, bH / 2 + 0.16, 0.2), d.v1, 0, v1Scale, 0.45, 2.2);
+    showArrow(arrV2, new THREE.Vector3(d.x2 + P.L / 2, bH + 0.22, 0), d.v2, 0, 0.55, 0.4, 1.9);
+    lblV1.visible = arrV1.visible;
+    lblV1.element.textContent = `v₁=${d.v1.toFixed(1)}`;
+    lblV1.position.set(d.x1 + 0.3, bH / 2 + 0.62, 0.2);
+    lblV2.visible = arrV2.visible;
+    lblV2.element.textContent = `v₂=${d.v2.toFixed(2)}`;
+    lblV2.position.set(d.x2 + P.L / 2, bH + 0.66, 0);
+    const inBlk = d.phase === 'in' && $('c-vec').checked;
+    arrF.visible = inBlk;
+    if (inBlk) {
+      arrF.setDirection(new THREE.Vector3(-1, 0, 0));
+      arrF.position.set(d.x1 - 0.1, bH / 2 - 0.18, 0.72);
+      arrF.setLength(1.15, 0.28, 0.17);
+    }
+    if (badgeFric) {
+      badgeFric.visible = inBlk;
+      badgeFric.setLabel(`阻力 f=${P.f}N`);
+      badgeFric.position.set(d.x1 - 1.25, bH / 2 - 0.02, 0.72);
+    }
+    if (badgeNorm) badgeNorm.visible = false;
+    if (badgeFx) {
+      badgeFx.visible = d.phase === 'com' || d.phase === 'out';
+      badgeFx.setMood(d.phase === 'com' ? 'sync' : 'smoke');
+      badgeFx.setLabel(d.phase === 'com' ? `共速 ${sim.vCom.toFixed(2)}m/s` : '击穿木块！');
+      badgeFx.position.set(d.x2 + P.L / 2, bH + 1.12, 0);
+    }
+    camX = Math.max(0.8, d.x2 + P.L * 0.45);
+    $('r-spdnote').textContent = `慢放 ×${(d.phase === 'com' ? sim.postRate : sim.impactRate).toFixed(3)}`;
+    $('r-ex-lbl').textContent = 'd';
+    $('r-ex').textContent = d.d.toFixed(2);
+    $('r-st').textContent = { pre: '子弹接近木块', in: '钻入木块（内力做功生热）', com: '✅ 未穿出，共速滑行', out: '⚡ 击穿木块，v₁ > v₂' }[d.phase];
+    $('r-info').textContent = sim.pierced ? `需 d=${sim.dNeed.toFixed(2)}m > L=${P.L.toFixed(1)}m，出木块 v₁=${sim.v1Out.toFixed(1)} > v₂=${sim.v2Out.toFixed(2)}` : `需 d=${sim.dNeed.toFixed(2)}m ≤ L=${P.L.toFixed(1)}m，共速 v共=${sim.vCom.toFixed(2)} m/s，Q=${sim.QFinal.toFixed(1)} J`;
+    $('st-k3').textContent = '钻入深度 d'; $('st-v3').textContent = `${d.d.toFixed(2)} m`;
+    $('st-k4').textContent = sim.pierced ? '穿出 v₁' : '共速 v共';
+    $('st-v4').textContent = `${(sim.pierced ? sim.v1Out : sim.vCom).toFixed(2)} m/s`;
+    $('st-msg').textContent = `Q = ${d.Q.toFixed(1)} J / E₀ = ${sim.E0.toFixed(1)} J`;
+    $('live-sub').innerHTML = `👉 当前代入：m=${P.m}kg，M=${P.M}kg，v₀=${P.v0}m/s，f=${P.f}N，L=${P.L.toFixed(1)}m ⇒ d<sub>需</sub>=<b>${sim.dNeed.toFixed(2)} m</b>（${sim.pierced ? '击穿' : '未穿出'}），Q=<b>${sim.QFinal.toFixed(1)} J</b>`;
+  } else {
+    wedgePivot.position.set(d.x2, 0, 0);
+    let sx, sy, srz = 0;
+    if (d.phase === 'pre' || d.phase === 'sep') { sx = d.x1; sy = halfH; }
+    else if (d.phase === 'air') { sx = d.x2 + P.R - halfH; sy = d.y1; srz = Math.PI / 2; }
+    else { sx = d.x2 + (P.R - halfH) * Math.sin(d.th); sy = P.R - (P.R - halfH) * Math.cos(d.th); srz = d.th; }
+    sliderMesh.position.set(sx, sy, 0);
+    sliderMesh.rotation.z = srz;
+    if (sliderFace) {
+      if (d.phase === 'air') sliderFace.setMood('float');
+      else if (d.phase === 'climb') sliderFace.setMood('rush');
+      else if (d.phase === 'descend') sliderFace.setMood('sweat');
+      else if (d.phase === 'sep') sliderFace.setMood('happy');
+      else sliderFace.setMood('idle');
+    }
+    if (wedgeFace) {
+      wedgeFace.setMood(d.phase === 'climb' || d.phase === 'descend' ? 'push' : 'calm');
+    }
+    plumbLine.visible = d.phase === 'air';
+    if (plumbLine.visible) {
+      plumbLine.geometry.dispose();
+      plumbLine.geometry = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(d.x2 + P.R - halfH, P.R, 0.02),
+        new THREE.Vector3(d.x2 + P.R - halfH, Math.max(P.R, d.y1), 0.02)
+      ]);
+      plumbLine.computeLineDistances();
+    }
+    showArrow(arrV1, new THREE.Vector3(sx, sy + 0.35, 0.45), d.v1, d.v1y, 0.22, 0.38, 2.3);
+    showArrow(arrV2, new THREE.Vector3(d.x2 + P.R * 0.55, 0.38, troughD / 2 + 0.14), d.v2, 0, 0.28, 0.36, 2.0);
+    lblV1.visible = arrV1.visible;
+    lblV1.element.textContent = `v₁(${d.v1.toFixed(1)}, ${d.v1y.toFixed(1)})`;
+    lblV1.position.set(sx, sy + 0.92, 0.45);
+    lblV2.visible = arrV2.visible;
+    lblV2.element.textContent = `v₂=${d.v2.toFixed(2)}`;
+    lblV2.position.set(d.x2 + P.R * 0.55, 0.92, troughD / 2 + 0.14);
+    arrF.visible = false;
+    if (badgeFric) badgeFric.visible = false;
+    const onArc = (d.phase === 'climb' || d.phase === 'descend') && $('c-vec').checked;
+    if (badgeNorm) {
+      badgeNorm.visible = onArc;
+      badgeNorm.position.set(sx - Math.sin(d.th) * 0.9, sy + Math.cos(d.th) * 0.9, 0.2);
+      badgeNorm.setLabel('光滑支持力 N');
+    }
+    if (badgeFx) {
+      const nearTop = (!sim.escapes && sim.tPeak && Math.abs(simT - sim.tPeak) < 0.28);
+      badgeFx.visible = d.phase === 'air' || nearTop || d.phase === 'sep';
+      badgeFx.setMood(d.phase === 'air' ? 'float' : 'sync');
+      badgeFx.setLabel(d.phase === 'air' ? '同速斜抛必落回！' : (d.phase === 'sep' ? '弹性分离！' : `最高共速 ${sim.vCom.toFixed(2)}m/s`));
+      badgeFx.position.set(sx, sy + 1.38, 0.3);
+    }
+    camX = Math.max(1.2, d.x2 + P.R * 0.55);
+    $('r-spdnote').textContent = `慢放 ×${sim.rate}`;
+    $('r-ex-lbl').textContent = 'h';
+    $('r-ex').textContent = d.y1.toFixed(2);
+    $('r-st').textContent = { pre: '滑块水平冲向曲面槽', climb: '沿弧面爬升（槽向右反冲）', air: '⚡ 冲出槽口斜抛（vₓ=v共）', descend: '沿弧面滑回加速槽', sep: '✅ 滑回分离（弹性正碰结果）' }[d.phase];
+    $('r-info').textContent = `h_max = Mv₀²/[2g(m+M)] = ${sim.hMax.toFixed(2)} m ${sim.escapes ? '>' : '<'} R=${P.R.toFixed(1)} m，机械能 ${(d.Ek1+d.Ek2+d.Ep).toFixed(2)} J 守恒`;
+    $('st-k3').textContent = '当前高度 h'; $('st-v3').textContent = `${d.y1.toFixed(2)} m`;
+    $('st-k4').textContent = '理论 h_max'; $('st-v4').textContent = `${sim.hMax.toFixed(2)} m`;
+    $('st-msg').textContent = `机械能 = ${(d.Ek1 + d.Ek2 + d.Ep).toFixed(2)} J / E₀ = ${sim.E0.toFixed(2)} J`;
+    $('live-sub').innerHTML = `👉 当前代入：m=${P.m}kg，M=${P.M}kg，v₀=${P.v0}m/s，R=${P.R}m ⇒ v<sub>共</sub>=<b>${sim.vCom.toFixed(2)} m/s</b>，h<sub>max</sub>=<b>${sim.hMax.toFixed(2)} m</b>（${sim.escapes ? '冲出槽口' : '未冲出滑回'}）`;
+  }
+  $('r-t').textContent = simT.toFixed(3);
+  $('r-v1').textContent = d.v1.toFixed(isB ? 1 : 2);
+  $('r-v2').textContent = d.v2.toFixed(2);
+  $('st-v1').textContent = `${d.v1.toFixed(isB ? 1 : 2)} m/s`;
+  $('st-v2').textContent = `${d.v2.toFixed(2)} m/s`;
+  if ($('c-follow').checked) {
+    controls.target.x += (camX - controls.target.x) * 0.14;
+    camera.position.x = controls.target.x + (viewIdx === 1 ? 2.6 : 0);
+  }
+  drawEnergySVG(d);
+}
+
+// ================= 控件、模式切换与主循环 =================
+function cfgSliders() {
+  const isB = P.mode === 'bullet';
+  $('m-bullet').classList.toggle('active', isB);
+  $('m-ramp').classList.toggle('active', !isB);
+  const set = (id, min, max, step, val) => { const s = $(id); s.min = min; s.max = max; s.step = step; s.value = val; };
+  if (isB) {
+    set('s-m', 0.01, 0.1, 0.005, P.m); $('o-m').textContent = `${P.m.toFixed(3).replace(/0$/, '')} kg`;
+    set('s-M', 0.5, 3, 0.02, P.M); $('o-M').textContent = `${P.M.toFixed(2)} kg`;
+    set('s-v0', 40, 160, 5, P.v0); $('o-v0').textContent = `${P.v0} m/s`;
+    $('nm-fR').innerHTML = '阻力 <b>f</b>'; set('s-fR', 10, 100, 5, P.f); $('o-fR').textContent = `${P.f} N`;
+    $('sl-L').classList.remove('dim'); set('s-L', 1, 5, 0.2, P.L); $('o-L').textContent = `${P.L.toFixed(1)} m`;
+  } else {
+    set('s-m', 0.5, 4, 0.5, P.m); $('o-m').textContent = `${P.m.toFixed(1)} kg`;
+    set('s-M', 1, 6, 0.5, P.M); $('o-M').textContent = `${P.M.toFixed(1)} kg`;
+    set('s-v0', 4, 14, 0.5, P.v0); $('o-v0').textContent = `${P.v0.toFixed(1)} m/s`;
+    $('nm-fR').innerHTML = '槽半径 <b>R</b>'; set('s-fR', 1, 4.5, 0.5, P.R); $('o-fR').textContent = `${P.R.toFixed(1)} m`;
+    $('sl-L').classList.add('dim'); $('o-L').textContent = '1/4圆弧';
+  }
+}
+
+function toast(html) {
+  const el = $('toast'); el.innerHTML = html; el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function applyPreset(k, auto = true) {
+  Object.assign(P, PRESETS[k]);
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === k));
+  cfgSliders(); fired.clear(); recompute(); simT = sim.tStart; sync();
+  playing = auto; $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+}
+
+$('m-bullet').onclick = () => applyPreset('p1', false);
+$('m-ramp').onclick = () => applyPreset('p3', false);
+[['s-m', 'm'], ['s-M', 'M'], ['s-v0', 'v0'], ['s-fR', 'fR'], ['s-L', 'L']].forEach(([id, k]) => {
+  $(id).addEventListener('input', e => {
+    const v = parseFloat(e.target.value);
+    if (k === 'fR') P[P.mode === 'bullet' ? 'f' : 'R'] = v; else P[k] = v;
+    cfgSliders(); fired.clear(); recompute(); simT = sim.tStart; sync();
+  });
+});
+$('b-play').onclick = () => {
+  if (simT >= sim.tEnd - 1e-5) { simT = sim.tStart; fired.clear(); }
+  playing = !playing; $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+};
+$('b-reset').onclick = () => { simT = sim.tStart; fired.clear(); playing = false; $('b-play').textContent = '▶ 播放'; sync(); };
+$('b-view').onclick = () => {
+  viewIdx = (viewIdx + 1) % 3;
+  const views = [['🎥 正视', 0, 3.3, 12.2], ['🎥 斜视', 2.6, 4.4, 11.4], ['🎥 俯视', 0, 11.8, 3.8]];
+  const [lbl, dx, y, z] = views[viewIdx];
+  $('b-view').textContent = lbl; camera.position.set(controls.target.x + dx, y, z);
+};
+$('c-vec').onchange = sync;
+document.querySelectorAll('.pbtn, .demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (w > 0 && h > 0) {
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h); labelRenderer.setSize(w, h);
+  }
+}
+new ResizeObserver(resize).observe(stage);
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  for (let i = 0; i < Math.ceil(innerHeight / 33) + 1; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+let prev = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dtWall = Math.min(0.04, (now - prev) / 1000); prev = now;
+  if (playing) {
+    const oldT = simT;
+    const rate = P.mode === 'bullet' ? (simT < sim.tCross ? sim.impactRate : sim.postRate) : sim.rate;
+    simT = Math.min(sim.tEnd, simT + dtWall * rate);
+    if (P.mode === 'bullet' && oldT < sim.tCross && simT >= sim.tCross && !fired.has('bc')) {
+      fired.add('bc');
+      toast(sim.pierced
+        ? `⚡ 子弹击穿木块！<small>t=${sim.tCross.toFixed(3)}s，v₁=${sim.v1Out.toFixed(1)} > v₂=${sim.v2Out.toFixed(2)} m/s，Q=${sim.QFinal.toFixed(1)}J</small>`
+        : `✅ 达到共速并嵌入！<small>t=${sim.tCross.toFixed(3)}s，v共=${sim.vCom.toFixed(2)}m/s，d=${sim.dFinal.toFixed(2)}m，Q=${sim.QFinal.toFixed(1)}J</small>`);
+    }
+    if (P.mode === 'ramp') {
+      if (sim.tExit && oldT < sim.tExit && simT >= sim.tExit && !fired.has('ex')) {
+        fired.add('ex');
+        toast(`🚀 冲出槽口斜抛！<small>水平共速 vₓ=${sim.vCom.toFixed(2)}m/s，竖直 vᵧ=${sim.v1yExit.toFixed(2)}m/s</small>`);
+      }
+      if (sim.tPeak && oldT < sim.tPeak && simT >= sim.tPeak && !fired.has('pk')) {
+        fired.add('pk');
+        toast(`🏔 最高点水平共速！<small>v共=${sim.vCom.toFixed(2)}m/s，h_max=${sim.hMax.toFixed(2)}m</small>`);
+      }
+      if (oldT < sim.tSep && simT >= sim.tSep && !fired.has('sp')) {
+        fired.add('sp');
+        toast(`✅ 滑回弹性分离！<small>v₁'=${sim.v1End.toFixed(2)}m/s，v₂'=${sim.v2End.toFixed(2)}m/s</small>`);
+      }
+    }
+    if (simT >= sim.tEnd) { playing = false; $('b-play').textContent = '▶ 重播'; }
+    sync();
+  }
+  controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera);
+}
+resize(); buildRings(); applyPreset('p1', false); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

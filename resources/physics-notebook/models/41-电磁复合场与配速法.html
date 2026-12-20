@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电磁复合场与配速法（摆线/螺旋线） · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#2563eb; --c3:#16a34a; --c4:#ff7a1a; --aux:#0891b2;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#dce3fd;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.vlabel sub{font-size:10px}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.25;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(8,145,178,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b;border:1.5px solid #94a3b8}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 178px)}
+.hud-card{background:rgba(15,24,48,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.96}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.5px;line-height:1.52;min-width:265px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.97);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(15,24,46,.83);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 11.8px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px}
+.sl{display:grid;grid-template-columns:82px 1fr 62px;align-items:center;gap:6px;font-size:12.4px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.8px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:24px 22px 86px 56px;font-size:15.5px;line-height:1.66}
+.paper::before{content:"";position:absolute;left:42px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:13px}
+.head h1{font-size:25px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{display:block;font-size:13.2px;color:#556;font-weight:400;margin-top:2px}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px}
+.main section{margin-bottom:22px}
+h2{font-size:19.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:3px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.52) 55%)}
+.hlb{background:linear-gradient(transparent 55%,rgba(147,197,253,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.22;white-space:nowrap;font-size:0.94em}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:7px 13px;display:inline-block;background:rgba(255,255,255,.72);font-size:15.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:14px;line-height:1.58}
+svg.fig{display:block;width:100%;max-width:445px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.4px;color:#64748b;margin:-2px 0 6px}
+.demo{font:700 13.4px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:7px 0 11px;padding:6px 0 5px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f;margin-top:3px;font-size:14.6px;line-height:1.6}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative;font-size:14.8px}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.2px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left;vertical-align:top}
+table.cmp th{background:rgba(255,235,160,.55)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:17px 12px 11px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.6px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:88px;height:18px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.78)}
+.sticky h3{font-size:15.5px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.6px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.2px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px}
+.sticky2{margin-top:15px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.75)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '配速法与核心分解', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '标准/长/短幅摆线', sections: ['s3'] },
+  { title: '3D 螺旋线与对比', sections: ['s4'], foldTables: true },
+  { title: '例题与易错避坑', sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">电磁复合场与配速法<small>摆线 &amp; 3D 螺旋线 · 拖动旋转</small></div>
+        <div class="legend">
+          <span><i style="background:#2563eb"></i>匀速中心 v₁ / v∥</span>
+          <span><i style="background:#16a34a"></i>圆周分运动 v₂ / v⊥</span>
+          <span><i style="background:#ff7a1a"></i>合成轨迹 v</span>
+          <span><i style="background:#e11d48"></i>电场 E / <b style="color:#67e8f9">B</b></span>
+        </div>
+        <div class="readout">
+          模式 <b id="r-mode">正交 E/B · 标准摆线</b> ｜ <span id="r-extra">y_max = <b id="r-ymax">2.00</b> m</span><br>
+          分速度 v₁ = <b id="r-v1">2.00</b> m/s ｜ v₂ = <b id="r-v2">2.00</b> m/s ｜ 半径 R = <b id="r-r">1.00</b> m<br>
+          最大速率 v<sub>max</sub> = <b id="r-vmax">4.00</b> m/s <span class="muted">｜ m=1.0 g, q=+1.0 mC (q/m=1 C/kg)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">📐 正视</button>
+      <button class="chip" data-view="top">🧭 俯视</button>
+      <label class="chip"><input type="checkbox" id="chk-split" checked> 配速分解</label>
+      <label class="chip"><input type="checkbox" id="chk-vec" checked> 矢量箭头</label>
+      <label class="chip"><input type="checkbox" id="chk-ghost" checked> 完整轨迹</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 静止·标准摆线</button>
+        <button class="pbtn" data-preset="p2">② v₀=E/B 匀速直线</button>
+        <button class="pbtn" data-preset="p3">③ 长/短幅摆线合成</button>
+        <button class="pbtn" data-preset="p4">④ 3D 立体螺旋线</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span>电场 <b>E</b></span>
+          <input type="range" id="s-e" min="0" max="8" step="0.2" value="4" style="--c:#f43f5e"><output id="o-e">4.0 V/m</output></label>
+        <label class="sl"><span>磁场 <b>B</b></span>
+          <input type="range" id="s-b" min="0.5" max="3.0" step="0.1" value="2.0" style="--c:#38bdf8"><output id="o-b">2.0 T</output></label>
+        <label class="sl"><span>初速 <b>v₀</b></span>
+          <input type="range" id="s-v0" min="0" max="10" step="0.2" value="0" style="--c:#fb923c"><output id="o-v0">0.0 m/s</output></label>
+        <label class="sl"><span>斜交角 <b>θ</b></span>
+          <input type="range" id="s-th" min="0" max="90" step="1" value="90" style="--c:#22c55e"><output id="o-th">90°</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+        <button class="act-btn" id="b-slow">🐢 0.5× 慢放</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>电磁复合场与配速法<span>选择性必修第二册 · 安培力与洛伦兹力 · 复合场与配速法</span></h1>
+        <div class="date">No. 41<br>选择性必修二</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>配速法：把复杂曲线拆成“匀速 + 圆周”</h2>
+            <p>正交匀强场中（<b>E</b> 竖直向下、<b>B</b> 垂直纸面向里 ⊗），正电荷受力不断随速度变化，直接列微分方程很难看穿轨迹。高考压轴绝招——<span class="hl">配速法</span>：</p>
+            <ul class="pen">
+              <li>人为配出一个<span class="hlb">水平向右的恒定速度</span> <b>v₁</b>，让它的洛伦兹力恰好抵消电场力：<i>q v₁ B = q E</i> ⇒ <span class="circ">v₁ = E/B</span>。</li>
+              <li>剩余速度 <b>v₂ = v₀ − v₁</b> 只受自己的洛伦兹力，必做<span class="hlg">匀速圆周运动</span>（角速度 <i>ω = qB/m</i>，半径 <i>R = m|v₂|/(qB)</i>）。</li>
+              <li><b>真实运动 = 蓝色匀速质心平移 + 绿色圆周旋转</b>！</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 165"></svg>
+            <p class="cap">图1　正交 E/B 场配速分解：v = v₁（抵消电场力）+ v₂（纯圆周）</p>
+            <button class="demo" data-preset="p1">▶ 静止释放·标准摆线</button>
+            <button class="demo" data-preset="p2">▶ 验证 v₀=E/B 匀速直线</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>严格解析方程（零数值漂移）</h2>
+            <div class="formula key">
+              <div class="row"><b>正交场摆线</b>（设 <i>u = v₀ − E/B</i>，<i>ω = qB/m</i>）：</div>
+              <div class="row"><i>x</i>(<i>t</i>) = <i>v₁t</i> + <span class="frac"><span><i>u</i></span><span><i>ω</i></span></span> sin(<i>ωt</i>)，　<i>y</i>(<i>t</i>) = <span class="frac"><span><i>u</i></span><span><i>ω</i></span></span> (1 − cos(<i>ωt</i>))</div>
+              <div class="row">静止释放 <i>v₀ = 0</i> ⇒ <i>x</i> = <i>v₁t</i> − <i>R</i> sin(<i>ωt</i>)，下落深度 <i>y</i><sub>下</sub> = <i>R</i>(1 − cos(<i>ωt</i>))</div>
+              <div class="row"><b>3D 螺旋线</b>（以 <b>B</b> 为 <i>z</i> 轴）：( <i>R</i> cos(<i>ωt</i>)，<i>R</i> sin(<i>ωt</i>)，<i>v∥t</i> )</div>
+            </div>
+            <div class="tip" id="live-sub">👉 当前参数代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>标准摆线与长/短幅摆线三形态</h2>
+            <ul class="pen">
+              <li><b>标准摆线（v₀ = 0）</b>：拆成向右匀速 <i>v₁ = E/B</i> 与<b>逆时针</b>圆周 <i>v₂ = E/B</i>。顶部尖点瞬时速度为 0；最低点两速度同向相加，<span class="circ">v<sub>max</sub> = 2E/B</span>，最大下落深度 <span class="circ">y<sub>max</sub> = 2R = 2mE/(qB²)</span>！</li>
+              <li><b>短幅摆线（0 &lt; v₀ &lt; 2v₁，v₀ ≠ v₁）</b>：|<i>v₂</i>| &lt; <i>v₁</i>，水平分速度始终向右，轨迹呈波浪起伏。</li>
+              <li><b>长幅摆线（v₀ &gt; 2v₁）</b>：|<i>v₂</i>| &gt; <i>v₁</i>，圆周向后速度反超 <i>v₁</i>，最高点出现向后“打圈回环”！</li>
+              <li><b>动能定理自检</b>：洛伦兹力不做功，全程 ½<i>mv</i><sub>max</sub>² − ½<i>mv</i>₀² = −<i>qEy</i> 恒成立。</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 165"></svg>
+            <p class="cap">图2　不同水平初速下的摆线家族（蓝虚线为匀速质心轨迹）</p>
+            <button class="demo" data-preset="p3">▶ 演示长幅摆线打圈合成</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>3D 立体螺旋线与四形态对比</h2>
+            <p>撤去电场（<i>E = 0</i>），仅保留匀强磁场 <b>B</b>。当粒子初速 <b>v₀</b> 与 <b>B</b> 成斜交角 <i>θ</i> 时，按<b>正交分解</b>拆成平行与垂直两分运动：</p>
+            <ul class="pen">
+              <li>沿 <b>B</b> 方向：<i>v∥ = v₀ cosθ</i>，不受洛伦兹力 ⇒ <b>匀速直线运动</b>。</li>
+              <li>垂直 <b>B</b> 平面：<i>v⊥ = v₀ sinθ</i> ⇒ 半径 <span class="hl">R = mv⊥/(qB)</span>，周期 <i>T = 2πm/(qB)</i>（<b>与速度无关</b>！）。</li>
+              <li><b>螺距</b>（旋转一周沿磁场前进距离）：<span class="circ">h = v∥ · T = <span class="frac"><span>2πmv₀ cosθ</span><span>qB</span></span></span>。</li>
+            </ul>
+            <svg class="fig" id="fig-3" viewBox="0 0 440 155"></svg>
+            <p class="cap">图3　3D 螺旋线展开：垂直面圆周 R 与沿磁场螺距 h = v∥·T</p>
+            <table class="cmp">
+              <tr><th>运动形态</th><th>条件</th><th>分解组合</th><th>关键公式</th></tr>
+              <tr><td>标准摆线</td><td>E⊥B, v₀=0</td><td>v₁=E/B + 逆时针圆周 E/B</td><td>y<sub>max</sub>=2mE/(qB²), v<sub>max</sub>=2E/B</td></tr>
+              <tr><td>匀速直线</td><td>E⊥B, v₀=E/B</td><td>v₁=E/B, v₂=0 (力平衡)</td><td>qE = qvB, R = 0</td></tr>
+              <tr><td>长/短幅摆线</td><td>E⊥B, v₀≠0, v₁</td><td>v₁=E/B + 圆周 |v₀−v₁|</td><td>v<sub>max</sub>=v₁+|u|, y<sub>max</sub>=2|u|/ω</td></tr>
+              <tr><td>3D 螺旋线</td><td>E=0, 0°&lt;θ&lt;90°</td><td>沿 B 匀速 v∥ + 垂直圆周 v⊥</td><td>R=mv⊥/(qB), h=v∥·T</td></tr>
+            </table>
+            <button class="demo" data-preset="p4">▶ 切换 3D 立体螺旋线</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1　正交场 E = 4.0 V/m（竖直向下）、B = 2.0 T（垂直纸面向里），一带正电粒子 q/m = 1.0 C/kg 从静止释放。求最大下落深度 y<sub>max</sub> 与最低点速度 v<sub>max</sub>。</p>
+              <p class="ans">解：配速 <i>v₁ = E/B = 2.0 m/s</i>，圆周分速 <i>v₂ = 2.0 m/s</i>，<i>ω = qB/m = 2.0 rad/s</i> ⇒ <i>R = v₂/ω = 1.0 m</i>。<br>故 <span class="hl">y<sub>max</sub> = 2R = 2.00 m</span>，<span class="hl">v<sub>max</sub> = v₁ + v₂ = 4.00 m/s</span>。动能验证：½<i>m</i>·4² = 8<i>m</i> = <i>qE</i>·2 = 8<i>m</i> ✓！</p>
+              <button class="demo" data-preset="p1">▶ 一键代入例1验算</button>
+            </div>
+            <div class="ex">
+              <p class="q">例2　纯匀强磁场 B = 2.0 T 中，同种正粒子（q/m = 1.0 C/kg）以 v₀ = 4.0 m/s、与 B 成 θ = 60° 射入。求回旋半径 R 与螺距 h。</p>
+              <p class="ans">解：<i>v⊥ = 4 sin60° = 2√3 ≈ 3.46 m/s</i>，<i>v∥ = 4 cos60° = 2.0 m/s</i>；周期 <i>T = 2π/B = π ≈ 3.14 s</i>。<br>故 <span class="hl">R = v⊥/ω = √3 ≈ 1.73 m</span>，<span class="hl">h = v∥·T = 2π ≈ 6.28 m</span>。</p>
+              <button class="demo" data-preset="p4">▶ 一键代入例2验算</button>
+            </div>
+            <ul class="check">
+              <li>误把静止释放摆线的下落深度算成 <i>R</i>　<em>→ 质心在 y = −R 处，粒子从顶部落到最低点深度是直径 2R = 2mE/(qB²)！</em></li>
+              <li>误以为 <i>v₀ = 0</i> 静止释放只会竖直下落　<em>→ 一下落就有速度，洛伦兹力立刻向右偏转，走摆线！</em></li>
+              <li>误认为 <i>v₀ &gt; E/B</i> 一定向上做圆弧不回落　<em>→ 只是进入长/短幅摆线，到高处减速后仍会落回原高度。</em></li>
+              <li>螺旋线算螺距时忘记周期与速度无关　<em>→ T = 2πm/(qB) 恒定，h 只随 v∥ = v₀ cosθ 成正比！</em></li>
+            </ul>
+            <p style="margin-top:10px" class="redpen">✔ 口诀：正交场里配一速，抵消电场剩圆周；二倍半径最深处，螺距等于 v∥ 乘 T。</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时配速与轨迹</h3>
+            <div class="kv">
+              <span>匀速分量 v₁/v∥</span><b id="n-v1">2.00 m/s</b>
+              <span>圆周分量 v₂/v⊥</span><b id="n-v2">2.00 m/s</b>
+              <span>瞬时速率 |v|</span><b id="n-v">0.00 m/s</b>
+              <span>当前位置 (x,y,z)</span><b id="n-pos">0.0, 0.0, 0.0</b>
+            </div>
+            <div class="status" id="n-status">🎯 标准摆线：配速 v₁ = E/B = 2.0 m/s</div>
+            <svg id="live-svg" viewBox="0 0 250 132"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>📐 极值与周期速查</h3>
+            <div class="kv">
+              <span>圆周半径 R</span><b id="n-r">1.00 m</b>
+              <span>最大偏移 y<sub>max</sub></span><b id="n-ymax">2.00 m</b>
+              <span>最大速率 v<sub>max</sub></span><b id="n-vmax">4.00 m/s</b>
+              <span>周期 T / 螺距 h</span><b id="n-th">3.14 s</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const fmt = (v, n = 2) => (Number.isFinite(v) ? v.toFixed(n) : '0.00');
+const stage = $('stage');
+const QM = 1.0; // m = 1.0 g, q = +1.0 mC => q/m = 1.0 C/kg
+
+/* ---------- 1. Three.js 舞台、实验室背景与铺砖实验台 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'indigo',
+  boardStyle: 'ruler',
+  addFloor: false,
+  wallZ: -5.8,
+  floorY: -2.4,
+  width: 32,
+  height: 15,
+  scale: 1.05
+});
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+camera.position.set(0.9, 2.2, 10.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.38, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 1.15));
+const dirLight = new THREE.DirectionalLight(0xfffdf5, 1.18);
+dirLight.position.set(7, 13, 9);
+dirLight.castShadow = true;
+scene.add(dirLight);
+const fillLight = new THREE.DirectionalLight(0xc7d2fe, 0.45);
+fillLight.position.set(-7, 5, -5);
+scene.add(fillLight);
+
+// 铺砖实验地板（顶面严格 y = -2.40）
+const floorMat = new THREE.MeshStandardMaterial({ color: '#eef2f9', roughness: 0.88, metalness: 0.04 });
+window.NB_ASSETS?.applyTex(THREE, floorMat, 'TEX-LAB-FLOOR', { repeat: [5, 3], tint: '#ffffff', roughness: 0.88 });
+const floorPlate = new THREE.Mesh(new THREE.BoxGeometry(20, 0.24, 12), floorMat);
+floorPlate.position.set(0, -2.52, -0.4);
+floorPlate.receiveShadow = true;
+scene.add(floorPlate);
+
+const floorGrid = new THREE.GridHelper(12, 24, 0x94a3b8, 0xcbd5e1);
+floorGrid.position.set(0, -2.388, -0.4);
+scene.add(floorGrid);
+
+/* ---------- 2. 透明正交场空间框与支撑腿（零悬空、零穿模） ---------- */
+const BX = 8.4, BY = 4.2, BZ = 5.2;
+const BOX_CY = 0.40; // y ∈ [-1.70, +2.50]
+const BOX_BOT = BOX_CY - BY * 0.5; // -1.70
+const chamberGroup = new THREE.Group();
+scene.add(chamberGroup);
+
+// 四根实验支撑柱（顶 -1.70 齐平箱底，底 -2.40 齐平实验台面）
+const legMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.35, roughness: 0.48 });
+const padMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+const legH = BOX_BOT - (-2.40); // 0.70
+[[-BX / 2 + 0.18, -BZ / 2 + 0.18], [BX / 2 - 0.18, -BZ / 2 + 0.18],
+ [-BX / 2 + 0.18,  BZ / 2 - 0.18], [BX / 2 - 0.18,  BZ / 2 - 0.18]].forEach(([lx, lz]) => {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.105, legH, 12), legMat);
+  leg.position.set(lx, -2.40 + legH * 0.5, lz);
+  chamberGroup.add(leg);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.06, 12), padMat);
+  pad.position.set(lx, -2.37, lz);
+  chamberGroup.add(pad);
+});
+
+// 半透明玻璃场域框
+const boxGeo = new THREE.BoxGeometry(BX, BY, BZ);
+const boxGlass = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({
+  color: 0xc7d2fe, transparent: true, opacity: 0.055, depthWrite: false, side: THREE.DoubleSide
+}));
+boxGlass.position.set(0, BOX_CY, 0);
+boxGlass.renderOrder = 0;
+chamberGroup.add(boxGlass);
+
+const boxEdges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(boxGeo),
+  new THREE.LineBasicMaterial({ color: 0x4f46e5, transparent: true, opacity: 0.52 })
+);
+boxEdges.position.set(0, BOX_CY, 0);
+chamberGroup.add(boxEdges);
+
+// 箱底轻量金属托框
+const rimMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.35, roughness: 0.5 });
+const baseSlab = new THREE.Mesh(new THREE.BoxGeometry(BX + 0.08, 0.05, BZ + 0.08), rimMat);
+baseSlab.position.set(0, BOX_BOT - 0.025, 0);
+chamberGroup.add(baseSlab);
+
+/* ---------- 3. 通用 3D 矢量箭头工厂（自动隐藏零矢量） ---------- */
+function createVecArrow(color, rShaft = 0.036, rHead = 0.095, hHead = 0.24) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.22, roughness: 0.38 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(rShaft, rShaft, 1, 12), mat);
+  shaft.position.y = 0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(rHead, hHead, 14), mat);
+  head.position.y = 1;
+  g.add(shaft, head);
+  const up = new THREE.Vector3(0, 1, 0);
+  const dir = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  g.setVec = (ox, oy, oz, vx, vy, vz, scale = 1, minLen = 0.06) => {
+    const len = Math.hypot(vx, vy, vz) * scale;
+    if (len < minLen) { g.visible = false; return false; }
+    g.visible = true;
+    g.position.set(ox, oy, oz);
+    dir.set(vx, vy, vz).normalize();
+    quat.setFromUnitVectors(up, dir);
+    g.quaternion.copy(quat);
+    const hl = Math.min(hHead, len * 0.42);
+    const sl = Math.max(0.01, len - hl);
+    shaft.scale.set(1, sl, 1);
+    shaft.position.y = sl * 0.5;
+    head.scale.set(hl / hHead, hl / hHead, hl / hHead);
+    head.position.y = sl + hl * 0.5;
+    return true;
+  };
+  return g;
+}
+
+function makeTag(text, cls = 'plabel') {
+  const el = document.createElement('div');
+  el.className = cls;
+  el.textContent = text;
+  const obj = new CSS2DObject(el);
+  obj.setText = t => { el.textContent = t; };
+  return obj;
+}
+
+function makeCrossTex() {
+  const c = document.createElement('canvas');
+  c.width = 96; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.strokeStyle = 'rgba(8,145,178,0.82)';
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(48, 48, 34, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 7; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(27, 27); ctx.lineTo(69, 69); ctx.moveTo(69, 27); ctx.lineTo(27, 69); ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// 匀强电场 E ↓（位于箱体后部，清晰不遮挡前景轨迹）
+const eFieldGroup = new THREE.Group();
+scene.add(eFieldGroup);
+[-3.0, -1.5, 0, 1.5, 3.0].forEach(ex => {
+  const arr = createVecArrow(0xe11d48, 0.022, 0.072, 0.22);
+  arr.setVec(ex, 2.08, -2.08, 0, -3.35, 0, 1);
+  eFieldGroup.add(arr);
+});
+const eTag = makeTag('E ↓ 匀强电场', 'plabel p-red');
+eTag.position.set(3.0, 2.28, -2.08);
+eFieldGroup.add(eTag);
+
+// 匀强磁场 B ⊗（向里 -z）：摆线模式下背板 ⊗ 网格 + 两支深度箭头
+const bCrossGroup = new THREE.Group();
+scene.add(bCrossGroup);
+const crossTex = makeCrossTex();
+const crossMat = new THREE.MeshBasicMaterial({ map: crossTex, transparent: true, opacity: 0.72, depthWrite: false });
+const crossGeo = new THREE.PlaneGeometry(0.46, 0.46);
+[-3.0, -1.5, 0, 1.5, 3.0].forEach(bx => {
+  [-0.95, 0.40, 1.72].forEach(by => {
+    const m = new THREE.Mesh(crossGeo, crossMat);
+    m.position.set(bx, by, -2.53);
+    bCrossGroup.add(m);
+  });
+});
+[[-3.65, 1.92], [3.65, -0.95]].forEach(([bx, by]) => {
+  const ba = createVecArrow(0x0891b2, 0.024, 0.078, 0.22);
+  ba.setVec(bx, by, -0.95, 0, 0, -1.45, 1);
+  bCrossGroup.add(ba);
+});
+const bCrossTag = makeTag('B ⊗ (向里)', 'plabel p-aux');
+bCrossTag.position.set(-3.0, 2.28, -2.42);
+bCrossGroup.add(bCrossTag);
+
+// 匀强磁场 B 3D 磁感线（螺旋线模式：沿 -z 平行穿过整个空间框）
+const bLineGroup = new THREE.Group();
+scene.add(bLineGroup);
+[[-2.9, 1.6], [2.9, 1.6], [-2.9, -0.8], [2.9, -0.8]].forEach(([bx, by]) => {
+  const ba = createVecArrow(0x0891b2, 0.022, 0.075, 0.24);
+  ba.setVec(bx, by, 2.25, 0, 0, -4.5, 1);
+  bLineGroup.add(ba);
+});
+const bAxisLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, BOX_CY, 2.40), new THREE.Vector3(0, BOX_CY, -2.40)]),
+  new THREE.LineDashedMaterial({ color: 0x0891b2, dashSize: 0.16, gapSize: 0.12 })
+);
+bAxisLine.computeLineDistances();
+bLineGroup.add(bAxisLine);
+const bAxisArrow = createVecArrow(0x0891b2, 0.028, 0.09, 0.26);
+bAxisArrow.setVec(0, BOX_CY, -1.65, 0, 0, -0.78, 1);
+bLineGroup.add(bAxisArrow);
+const bLineTag = makeTag('B 方向 (v∥)', 'plabel p-aux');
+bLineTag.position.set(0, BOX_CY + 0.34, -2.28);
+bLineGroup.add(bLineTag);
+
+/* ---------- 4. 粒子、虚构质心蓝球、半径虚线、分运动辅助圆与矢量 ---------- */
+const PARTICLE_R = 0.17;
+const particle = new THREE.Mesh(
+  new THREE.SphereGeometry(PARTICLE_R, 28, 20),
+  new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0xea580c, emissiveIntensity: 0.26, roughness: 0.30, metalness: 0.12 })
+);
+scene.add(particle);
+const faceCtrl = window.NB_SPRITES?.attachFace(THREE, particle, 'charge-pos', 'happy', {
+  billboard: true, size: [0.28, 0.28], offset: [0, 0, PARTICLE_R + 0.02]
+});
+
+const centerBall = new THREE.Mesh(
+  new THREE.SphereGeometry(0.105, 22, 16),
+  new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.32, roughness: 0.32 })
+);
+scene.add(centerBall);
+const centerTag = makeTag('匀速中心 v₁', 'vlabel');
+centerTag.element.style.color = '#2563eb';
+centerTag.position.set(0, 0.28, 0);
+centerBall.add(centerTag);
+
+// 相对圆周半径虚线 & 随质心平移的绿色参考圆环
+const radiusLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]),
+  new THREE.LineDashedMaterial({ color: 0x16a34a, dashSize: 0.10, gapSize: 0.07 })
+);
+scene.add(radiusLine);
+
+const circlePts = [];
+for (let i = 0; i <= 72; i++) {
+  const a = (i / 72) * Math.PI * 2;
+  circlePts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+}
+const localCircle = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints(circlePts),
+  new THREE.LineDashedMaterial({ color: 0x16a34a, transparent: true, opacity: 0.62, dashSize: 0.12, gapSize: 0.08 })
+);
+localCircle.computeLineDistances();
+scene.add(localCircle);
+
+// 匀速质心已走路径（蓝虚线）
+const centerTrailLine = new THREE.Line(
+  new THREE.BufferGeometry(),
+  new THREE.LineDashedMaterial({ color: 0x2563eb, transparent: true, opacity: 0.72, dashSize: 0.14, gapSize: 0.09 })
+);
+scene.add(centerTrailLine);
+
+// 真实粒子完整淡轨迹 + 已走橙色发光管
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.28, depthWrite: false });
+const trailMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, emissive: 0xea580c, emissiveIntensity: 0.30, roughness: 0.32 });
+let ghostMesh = null;
+let trailMesh = null;
+let lastTrailT = -1;
+let lastGhostKey = '';
+
+// 速度合成矢量箭头
+const arrV1 = createVecArrow(0x2563eb, 0.032, 0.085, 0.22); // 匀速分运动 v1 / v∥（起点：蓝质心）
+const arrV1Copy = createVecArrow(0x2563eb, 0.020, 0.062, 0.18); // 粒子处平行四边形虚影 v1
+const arrV2 = createVecArrow(0x16a34a, 0.032, 0.085, 0.22); // 圆周切线分运动 v2 / v⊥（起点：橙粒子）
+const arrV  = createVecArrow(0xff7a1a, 0.040, 0.105, 0.26); // 真实合速度 v（起点：橙粒子）
+scene.add(arrV1, arrV1Copy, arrV2, arrV);
+
+const paraLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineDashedMaterial({ color: 0x64748b, transparent: true, opacity: 0.72, dashSize: 0.09, gapSize: 0.07 })
+);
+scene.add(paraLine);
+
+const v1Tag = makeTag('v₁', 'vlabel'); v1Tag.element.style.color = '#2563eb'; scene.add(v1Tag);
+const v2Tag = makeTag('v₂', 'vlabel'); v2Tag.element.style.color = '#16a34a'; scene.add(v2Tag);
+const vTag  = makeTag('v', 'vlabel');  vTag.element.style.color = '#ea580c'; scene.add(vTag);
+
+// 极值标尺（摆线 y_max = 2R 或螺旋线螺距 h = v∥·T）
+const markerGroup = new THREE.Group();
+scene.add(markerGroup);
+const markerLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineBasicMaterial({ color: 0xd97706 })
+);
+const markerTickA = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineBasicMaterial({ color: 0xd97706 })
+);
+const markerTickB = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineBasicMaterial({ color: 0xd97706 })
+);
+const markerTag = makeTag('y_max = 2.00 m', 'plabel p-gold');
+markerGroup.add(markerLine, markerTickA, markerTickB, markerTag);
+
+/* ---------- 5. 严格解析物理引擎（零数值漂移） ---------- */
+const state = {
+  preset: 'p1',
+  mode: 'cycloid', // 'cycloid' | 'helix'
+  E: 4.0,
+  B: 2.0,
+  v0: 0.0,
+  theta: 90,
+  showSplit: true,
+  showVec: true,
+  showGhost: true,
+  playing: false,
+  slowMo: false,
+  t: 0
+};
+
+function calcParams() {
+  const omega = QM * state.B;
+  const T = (2 * Math.PI) / omega;
+  if (state.mode === 'cycloid') {
+    const v1 = state.E / state.B;
+    const u = state.v0 - v1; // 圆周初速有符号水平分量
+    const v2 = Math.abs(u);
+    const R = v2 / omega;
+    const yMax = 2 * R;
+    const vMax = v1 + v2;
+    const vMin = Math.abs(v1 - v2);
+    const tMax = 2.0 * T;
+    return { mode: 'cycloid', omega, T, v1, u, v2, R, yMax, vMax, vMin, h: 0, tMax };
+  }
+  const rad = (state.theta * Math.PI) / 180;
+  const v1 = state.v0 * Math.cos(rad); // v∥
+  const v2 = state.v0 * Math.sin(rad); // v⊥
+  const R = v2 / omega;
+  const h = v1 * T;
+  const tMax = 1.6 * T;
+  return { mode: 'helix', omega, T, v1, u: 0, v2, R, yMax: 2 * R, vMax: state.v0, vMin: state.v0, h, tMax };
+}
+
+function evalState(t, p) {
+  const wt = p.omega * t;
+  if (p.mode === 'cycloid') {
+    const x = p.v1 * t + (p.u / p.omega) * Math.sin(wt);
+    const y = (p.u / p.omega) * (1 - Math.cos(wt));
+    const cx = p.v1 * t;
+    const cy = p.u / p.omega;
+    const v2x = p.u * Math.cos(wt);
+    const v2y = p.u * Math.sin(wt);
+    const vx = p.v1 + v2x;
+    const vy = v2y;
+    return {
+      x, y, zB: 0, cx, cy, czB: 0,
+      vx, vy, vzB: 0, v1x: p.v1, v1y: 0, v1zB: 0, v2x, v2y, v2zB: 0,
+      speed: Math.hypot(vx, vy)
+    };
+  }
+  // 3D 螺旋线：以 B 方向（世界 -z）为 zB 轴，严格 (R cos ωt, R sin ωt, v∥ t)
+  const x = p.R * Math.cos(wt);
+  const y = p.R * Math.sin(wt);
+  const zB = p.v1 * t;
+  const v2x = -p.v2 * Math.sin(wt);
+  const v2y = p.v2 * Math.cos(wt);
+  return {
+    x, y, zB, cx: 0, cy: 0, czB: zB,
+    vx: v2x, vy: v2y, vzB: p.v1, v1x: 0, v1y: 0, v1zB: p.v1, v2x, v2y, v2zB: 0,
+    speed: Math.hypot(v2x, v2y, p.v1)
+  };
+}
+
+let mapping = { s: 0.6, cx: 0, cy: 0, czB: 0 };
+function computeMapping(p) {
+  let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity, zMin = Infinity, zMax = -Infinity;
+  const N = 120;
+  for (let i = 0; i <= N; i++) {
+    const st = evalState((i / N) * p.tMax, p);
+    xMin = Math.min(xMin, st.x, st.cx); xMax = Math.max(xMax, st.x, st.cx);
+    yMin = Math.min(yMin, st.y, st.cy); yMax = Math.max(yMax, st.y, st.cy);
+    zMin = Math.min(zMin, st.zB); zMax = Math.max(zMax, st.zB);
+  }
+  const pad = 0.48;
+  const WX = BX - 2 * pad, WY = BY - 2 * pad, WZ = BZ - 2 * pad;
+  const spanX = Math.max(2.0, xMax - xMin);
+  const spanY = Math.max(2.0, yMax - yMin);
+  const spanZ = Math.max(1.5, zMax - zMin);
+  const s = p.mode === 'cycloid'
+    ? Math.min(WX / spanX, WY / spanY, 0.92)
+    : Math.min(WX / spanX, WY / spanY, WZ / spanZ, 0.92);
+  mapping = { s, cx: (xMin + xMax) * 0.5, cy: (yMin + yMax) * 0.5, czB: (zMin + zMax) * 0.5 };
+}
+
+function toWorld(x, y, zB) {
+  // zB 沿 B（世界 -z）为正，保持右手系 q(v×B)=ma 严格成立
+  return new THREE.Vector3(
+    (x - mapping.cx) * mapping.s,
+    BOX_CY + (y - mapping.cy) * mapping.s,
+    -(zB - mapping.czB) * mapping.s
+  );
+}
+
+function disposeMesh(mesh) {
+  if (!mesh) return;
+  scene.remove(mesh);
+  mesh.geometry.dispose();
+}
+
+function rebuildGhost(p) {
+  const key = `${p.mode}|${state.E}|${state.B}|${state.v0}|${state.theta}`;
+  if (key === lastGhostKey) return;
+  lastGhostKey = key;
+  disposeMesh(ghostMesh);
+  ghostMesh = null;
+  const pts = [];
+  const N = 160;
+  for (let i = 0; i <= N; i++) {
+    const st = evalState((i / N) * p.tMax, p);
+    pts.push(toWorld(st.x, st.y, st.zB));
+  }
+  const dist = pts[0].distanceTo(pts[pts.length - 1]);
+  if (p.vMax < 0.02 || (dist < 0.02 && p.R < 0.02)) return;
+  const curve = new THREE.CatmullRomCurve3(pts);
+  ghostMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.026, 7, false), ghostMat);
+  ghostMesh.visible = state.showGhost;
+  scene.add(ghostMesh);
+  lastTrailT = -1;
+}
+
+function rebuildTrail(p, tCur) {
+  if (Math.abs(tCur - lastTrailT) < 0.015 && trailMesh) return;
+  lastTrailT = tCur;
+  disposeMesh(trailMesh);
+  trailMesh = null;
+  if (tCur < 0.015) return;
+  const segs = Math.max(8, Math.round((tCur / p.tMax) * 140));
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const st = evalState((i / segs) * tCur, p);
+    pts.push(toWorld(st.x, st.y, st.zB));
+  }
+  if (pts[0].distanceTo(pts[pts.length - 1]) < 0.02 && p.R < 0.02) return;
+  const curve = new THREE.CatmullRomCurve3(pts);
+  trailMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(12, segs), 0.052, 8, false), trailMat);
+  scene.add(trailMesh);
+}
+
+/* ---------- 6. 场景刷新与读数联动 ---------- */
+function classifyMode(p) {
+  if (p.mode === 'helix') {
+    if (state.theta === 0) return '纯磁场 · 沿 B 匀速直线';
+    if (state.theta === 90) return '纯磁场 · 匀速圆周运动';
+    return '纯磁场 · 3D 立体螺旋线';
+  }
+  if (state.E < 0.05) return state.v0 < 0.05 ? '无场 · 粒子静止' : '纯磁场 · 匀速圆周运动';
+  if (state.v0 < 0.05) return '正交 E/B · 标准摆线';
+  if (Math.abs(p.u) < 0.08) return '正交 E/B · 匀速直线特解';
+  if (p.v2 < p.v1) return '正交 E/B · 短幅摆线';
+  return '正交 E/B · 长幅摆线（打圈）';
+}
+
+function setLinePts(line, arr) {
+  line.geometry.setFromPoints(arr);
+  line.computeLineDistances();
+}
+
+function updateScene() {
+  const p = calcParams();
+  computeMapping(p);
+  rebuildGhost(p);
+  if (ghostMesh) ghostMesh.visible = state.showGhost;
+
+  const isCycloid = p.mode === 'cycloid';
+  eFieldGroup.visible = isCycloid && state.E > 0.05;
+  bCrossGroup.visible = isCycloid;
+  bLineGroup.visible = !isCycloid;
+  if (isCycloid) eTag.setText(`E = ${fmt(state.E, 1)} V/m ↓`);
+
+  const t = Math.min(state.t, p.tMax);
+  rebuildTrail(p, t);
+  const st = evalState(t, p);
+  const wp = toWorld(st.x, st.y, st.zB);
+  const wc = toWorld(st.cx, st.cy, st.czB);
+  particle.position.copy(wp);
+  centerBall.position.copy(wc);
+
+  // 粒子表情反馈
+  if (faceCtrl) {
+    if (!isCycloid && state.theta > 0 && state.theta < 90) faceCtrl.setMood('float');
+    else if (p.v2 < 0.08 && p.v1 > 0.05) faceCtrl.setMood('happy');
+    else if (st.speed < 0.25 * Math.max(0.5, p.v1)) faceCtrl.setMood('dizzy');
+    else if (p.vMax > 0.2 && st.speed > 0.85 * p.vMax) faceCtrl.setMood('rush');
+    else faceCtrl.setMood('idle');
+  }
+
+  // 配速分解视觉元素（蓝球质心 + 绿半径虚线 + 平移圆周虚环 + 质心轨线）
+  const hasCircle = p.R > 0.04;
+  centerBall.visible = state.showSplit && (isCycloid || hasCircle);
+  centerTag.setText(isCycloid ? '匀速中心 v₁' : '轴心 v∥');
+  radiusLine.visible = state.showSplit && hasCircle;
+  localCircle.visible = state.showSplit && hasCircle;
+  centerTrailLine.visible = state.showSplit && p.v1 > 0.04 && t > 0.02;
+
+  if (state.showSplit && hasCircle) {
+    setLinePts(radiusLine, [wc, wp]);
+    localCircle.position.copy(wc);
+    localCircle.scale.set(p.R * mapping.s, p.R * mapping.s, 1);
+  }
+  if (centerTrailLine.visible) {
+    const c0 = toWorld(isCycloid ? 0 : 0, isCycloid ? p.u / p.omega : 0, 0);
+    setLinePts(centerTrailLine, [c0, wc]);
+  }
+
+  // 速度箭头（严格隐藏零矢量）
+  const vRef = Math.max(1.5, p.vMax, p.v1, p.v2);
+  const vScale = 1.25 / vRef;
+  const showV1 = state.showVec && state.showSplit && Math.abs(p.v1) > 0.05;
+  const showV2 = state.showVec && state.showSplit && p.v2 > 0.05;
+  const showV  = state.showVec && st.speed > 0.05;
+
+  const okV1 = showV1 && arrV1.setVec(wc.x, wc.y, wc.z, st.v1x, st.v1y, -st.v1zB, vScale);
+  if (!showV1) arrV1.visible = false;
+  const okV2 = showV2 && arrV2.setVec(wp.x, wp.y, wp.z, st.v2x, st.v2y, -st.v2zB, vScale);
+  if (!showV2) arrV2.visible = false;
+  const okV  = showV && arrV.setVec(wp.x, wp.y, wp.z, st.vx, st.vy, -st.vzB, vScale);
+  if (!showV) arrV.visible = false;
+
+  // 平行四边形合成辅助线
+  const showPara = okV1 && okV2 && okV && p.R > 0.04;
+  paraLine.visible = showPara;
+  arrV1Copy.visible = false;
+  if (showPara) {
+    arrV1Copy.setVec(wp.x, wp.y, wp.z, st.v1x, st.v1y, -st.v1zB, vScale);
+    const tipV1 = new THREE.Vector3(wp.x + st.v1x * vScale, wp.y + st.v1y * vScale, wp.z - st.v1zB * vScale);
+    const tipV2 = new THREE.Vector3(wp.x + st.v2x * vScale, wp.y + st.v2y * vScale, wp.z - st.v2zB * vScale);
+    const tipV  = new THREE.Vector3(wp.x + st.vx * vScale,  wp.y + st.vy * vScale,  wp.z - st.vzB * vScale);
+    setLinePts(paraLine, [tipV1, tipV, tipV2]);
+  }
+
+  v1Tag.visible = !!okV1;
+  if (okV1) {
+    v1Tag.position.set(wc.x + st.v1x * vScale * 1.12, wc.y + st.v1y * vScale * 1.12 + 0.14, wc.z - st.v1zB * vScale * 1.12);
+    v1Tag.setText(isCycloid ? `v₁=${fmt(p.v1, 1)}` : `v∥=${fmt(p.v1, 1)}`);
+  }
+  v2Tag.visible = !!okV2;
+  if (okV2) {
+    v2Tag.position.set(wp.x + st.v2x * vScale * 1.16, wp.y + st.v2y * vScale * 1.16 + 0.12, wp.z - st.v2zB * vScale * 1.16);
+    v2Tag.setText(isCycloid ? `v₂=${fmt(p.v2, 1)}` : `v⊥=${fmt(p.v2, 1)}`);
+  }
+  vTag.visible = !!okV;
+  if (okV) {
+    vTag.position.set(wp.x + st.vx * vScale * 1.16, wp.y + st.vy * vScale * 1.16 - 0.12, wp.z - st.vzB * vScale * 1.16);
+    vTag.setText(`v=${fmt(st.speed, 1)}`);
+  }
+
+  // 极值标尺：摆线 y_max = 2R 或螺旋线螺距 h = v∥·T
+  if (isCycloid && hasCircle) {
+    markerGroup.visible = true;
+    const stMid = evalState(0.5 * p.T, p);
+    const pTop = toWorld(stMid.x, 0, 0);
+    const pBot = toWorld(stMid.x, stMid.y, 0);
+    setLinePts(markerLine, [pTop, pBot]);
+    setLinePts(markerTickA, [new THREE.Vector3(pTop.x - 0.14, pTop.y, pTop.z), new THREE.Vector3(pTop.x + 0.14, pTop.y, pTop.z)]);
+    setLinePts(markerTickB, [new THREE.Vector3(pBot.x - 0.14, pBot.y, pBot.z), new THREE.Vector3(pBot.x + 0.14, pBot.y, pBot.z)]);
+    markerTag.position.set(pMid(pTop.x, pBot.x) + 0.65, pMid(pTop.y, pBot.y), 0);
+    markerTag.setText(`y_max = ${fmt(p.yMax)} m`);
+  } else if (!isCycloid && p.R > 0.04 && p.h > 0.15) {
+    markerGroup.visible = true;
+    const a = toWorld(p.R, 0, 0);
+    const b = toWorld(p.R, 0, p.h);
+    const oy = 0.28;
+    const pa = new THREE.Vector3(a.x + 0.22, a.y + oy, a.z);
+    const pb = new THREE.Vector3(b.x + 0.22, b.y + oy, b.z);
+    setLinePts(markerLine, [pa, pb]);
+    setLinePts(markerTickA, [new THREE.Vector3(a.x, a.y, a.z), pa]);
+    setLinePts(markerTickB, [new THREE.Vector3(b.x, b.y, b.z), pb]);
+    markerTag.position.set(pa.x + 0.56, pa.y + 0.08, pMid(pa.z, pb.z));
+    markerTag.setText(`螺距 h = ${fmt(p.h)} m`);
+  } else {
+    markerGroup.visible = false;
+  }
+
+  // HUD 与便利贴读数
+  const modeLabel = classifyMode(p);
+  $('r-mode').textContent = modeLabel;
+  $('r-v1').textContent = fmt(p.v1);
+  $('r-v2').textContent = fmt(p.v2);
+  $('r-r').textContent = fmt(p.R);
+  $('r-vmax').textContent = fmt(p.vMax);
+  $('r-extra').innerHTML = isCycloid
+    ? `y<sub>max</sub> = <b>${fmt(p.yMax)}</b> m`
+    : `螺距 h = <b>${fmt(p.h)}</b> m`;
+
+  $('n-v1').textContent = `${fmt(p.v1)} m/s`;
+  $('n-v2').textContent = `${fmt(p.v2)} m/s`;
+  $('n-v').textContent = `${fmt(st.speed)} m/s`;
+  $('n-pos').textContent = `${fmt(st.x, 1)}, ${fmt(st.y, 1)}, ${fmt(st.zB, 1)}`;
+  $('n-r').textContent = `${fmt(p.R)} m`;
+  $('n-ymax').textContent = isCycloid ? `${fmt(p.yMax)} m` : `D=${fmt(2 * p.R)} m`;
+  $('n-vmax').textContent = `${fmt(p.vMax)} m/s`;
+  $('n-th').textContent = isCycloid ? `${fmt(p.T)} s` : `${fmt(p.T)} s / ${fmt(p.h)} m`;
+
+  let statusTxt = `🎯 ${modeLabel}`;
+  if (isCycloid && state.E > 0.05 && Math.abs(p.u) < 0.08) statusTxt = '⚖️ qE = qvB 严格平衡！匀速直线穿透';
+  else if (isCycloid && state.v0 < 0.05) statusTxt = `🔄 配速 v₁=${fmt(p.v1, 1)} + 逆时针圆周 v₂=${fmt(p.v2, 1)} ⇒ y_max=2R`;
+  else if (!isCycloid && state.theta > 0 && state.theta < 90) statusTxt = `🌀 θ=${state.theta}° ⇒ h = v∥·T = ${fmt(p.h)} m`;
+  $('n-status').textContent = statusTxt;
+
+  $('live-sub').innerHTML = isCycloid
+    ? `👉 当前代入：E = <b>${fmt(state.E, 1)}</b> V/m，B = <b>${fmt(state.B, 1)}</b> T，v₀ = <b>${fmt(state.v0, 1)}</b> m/s ⇒ 配速 <b>v₁ = ${fmt(p.v1)} m/s</b>，圆周半径 <b>R = ${fmt(p.R)} m</b>，最大偏距 <b>y_max = ${fmt(p.yMax)} m</b>，最高速率 <b>v_max = ${fmt(p.vMax)} m/s</b>。`
+    : `👉 当前代入：B = <b>${fmt(state.B, 1)}</b> T，v₀ = <b>${fmt(state.v0, 1)}</b> m/s，θ = <b>${state.theta}°</b> ⇒ <b>v∥ = ${fmt(p.v1)} m/s</b>，<b>v⊥ = ${fmt(p.v2)} m/s</b>，<b>R = ${fmt(p.R)} m</b>，螺距 <b>h = ${fmt(p.h)} m</b>。`;
+
+  drawLiveSvg(p, st);
+}
+
+function pMid(a, b) { return (a + b) * 0.5; }
+
+/* ---------- 7. rough.js 手绘教学图 & 实时便利贴 SVG ---------- */
+let roughLib = null;
+const NS = 'http://www.w3.org/2000/svg';
+function pen(svg, seed = 11) {
+  const rc = roughLib ? roughLib.svg(svg) : null;
+  const add = n => (svg.appendChild(n), n);
+  const plain = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return add(e); };
+  const base = { roughness: 0.85, bowing: 0.65, seed };
+  return {
+    line(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', w = o.w || 1.7;
+      if (rc) return add(rc.line(x1, y1, x2, y2, { ...base, stroke: c, strokeWidth: w, ...(o.dash ? { strokeLineDash: [5, 4] } : {}) }));
+      return plain('line', { x1, y1, x2, y2, stroke: c, 'stroke-width': w, ...(o.dash ? { 'stroke-dasharray': '5 4' } : {}) });
+    },
+    circle(cx, cy, r, o = {}) {
+      if (rc) return add(rc.circle(cx, cy, r * 2, { ...base, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', fillStyle: 'solid', strokeWidth: o.w || 1.6 }));
+      return plain('circle', { cx, cy, r, stroke: o.c || '#1f3a6e', fill: o.fill || 'none', 'stroke-width': o.w || 1.6 });
+    },
+    arrow(x1, y1, x2, y2, o = {}) {
+      const c = o.c || '#1f3a6e', h = o.h || 7.5, a = Math.atan2(y2 - y1, x2 - x1);
+      if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+      this.line(x1, y1, x2 - h * 0.6 * Math.cos(a), y2 - h * 0.6 * Math.sin(a), o);
+      const p1 = [x2 - h * Math.cos(a - 0.38), y2 - h * Math.sin(a - 0.38)], p2 = [x2 - h * Math.cos(a + 0.38), y2 - h * Math.sin(a + 0.38)];
+      if (rc) add(rc.polygon([[x2, y2], p1, p2], { ...base, stroke: c, fill: c, fillStyle: 'solid', strokeWidth: 1, roughness: 0.35 }));
+      else plain('polygon', { points: `${x2},${y2} ${p1[0].toFixed(1)},${p1[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`, fill: c });
+    },
+    path(d, o = {}) { return plain('path', { d, fill: 'none', stroke: o.c || '#ff7a1a', 'stroke-width': o.w || 2.1, ...(o.dash ? { 'stroke-dasharray': '4 3' } : {}) }); },
+    text(x, y, s, o = {}) {
+      const t = plain('text', { x, y, fill: o.c || '#1f3a6e', 'font-size': o.s || 12, 'font-family': 'LXGW WenKai,Kaiti SC,serif', 'text-anchor': o.a || 'start', 'font-weight': o.b ? 700 : 400 });
+      t.textContent = s; return t;
+    },
+    clear() { svg.innerHTML = ''; }
+  };
+}
+
+function drawStatic() {
+  // 图1：配速法原理（v0 = 0 配出 v1 向右 + v2 向左）
+  const p1 = pen($('fig-1'), 5); p1.clear();
+  p1.text(12, 22, '正交场 B⊗（向里）, E↓', { c: '#0891b2', b: true });
+  p1.circle(135, 82, 12, { c: '#ea580c', fill: '#fed7aa' });
+  p1.text(135, 86, '+q', { a: 'middle', c: '#9a3412', b: true, s: 11 });
+  p1.arrow(147, 82, 222, 82, { c: '#2563eb', w: 2.3 });
+  p1.text(184, 72, 'v₁ = E/B', { a: 'middle', c: '#2563eb', b: true });
+  p1.arrow(123, 82, 48, 82, { c: '#16a34a', w: 2.3 });
+  p1.text(86, 72, 'v₂ = −v₁', { a: 'middle', c: '#16a34a', b: true });
+  p1.arrow(135, 70, 135, 28, { c: '#0891b2', w: 1.9 });
+  p1.text(142, 36, 'qv₁B（向上）', { c: '#0891b2', s: 11 });
+  p1.arrow(135, 94, 135, 136, { c: '#e11d48', w: 1.9 });
+  p1.text(142, 132, 'qE（向下）', { c: '#e11d48', s: 11 });
+  p1.text(135, 154, '二者抵消！', { a: 'middle', c: '#b45309', b: true, s: 11.5 });
+  p1.line(250, 18, 250, 152, { c: '#cbd5e1', dash: true });
+  p1.text(345, 26, '合成效果', { a: 'middle', b: true });
+  p1.circle(345, 86, 38, { c: '#16a34a', dash: true, w: 1.5 });
+  p1.circle(345, 86, 4.5, { c: '#2563eb', fill: '#2563eb' });
+  p1.arrow(350, 86, 405, 86, { c: '#2563eb', w: 2 });
+  p1.text(404, 77, 'v₁', { c: '#2563eb', b: true });
+  p1.circle(345, 48, 6, { c: '#ea580c', fill: '#ff7a1a' });
+  p1.arrow(339, 48, 309, 58, { c: '#16a34a', w: 2 });
+  p1.text(302, 47, '逆时针 v₂', { c: '#16a34a', s: 11, a: 'middle' });
+  p1.text(345, 146, '圆心匀速右移 = 摆线', { a: 'middle', c: '#ea580c', b: true, s: 11.5 });
+
+  // 图2：摆线三形态对比
+  const p2 = pen($('fig-2'), 9); p2.clear();
+  const buildCyc = (ox, oy, v1, u, sc, col) => {
+    let d = '';
+    for (let i = 0; i <= 80; i++) {
+      const wt = (i / 80) * Math.PI * 2.2;
+      const x = ox + (v1 * wt + u * Math.sin(wt)) * sc;
+      const y = oy - u * (1 - Math.cos(wt)) * sc;
+      d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+    }
+    return d;
+  };
+  p2.text(14, 20, '① 标准摆线 v₀=0', { c: '#ea580c', b: true, s: 11.5 });
+  p2.line(14, 48, 134, 48, { c: '#2563eb', dash: true, w: 1.3 });
+  p2.path(buildCyc(16, 30, 1, -1, 18, '#ea580c'), { c: '#ea580c', w: 2.2 });
+  p2.line(74, 30, 74, 66, { c: '#d97706', w: 1.5 });
+  p2.text(80, 78, 'y_max=2R', { c: '#b45309', s: 10.5 });
+
+  p2.text(162, 20, '② 短幅摆线 0<v₀<2v₁', { c: '#0891b2', b: true, s: 11.5 });
+  p2.line(162, 52, 282, 52, { c: '#2563eb', dash: true, w: 1.3 });
+  p2.path(buildCyc(164, 42, 1, -0.55, 18, '#0891b2'), { c: '#0891b2', w: 2.2 });
+  p2.text(222, 86, '不打圈，波纹前行', { a: 'middle', c: '#475569', s: 10.5 });
+
+  p2.text(308, 20, '③ 长幅摆线 v₀>2v₁', { c: '#9333ea', b: true, s: 11.5 });
+  p2.line(306, 93, 428, 93, { c: '#2563eb', dash: true, w: 1.3 });
+  p2.path(buildCyc(312, 114, 1, 1.55, 13.5, '#9333ea'), { c: '#9333ea', w: 2.2 });
+  p2.text(368, 148, '最高点向后回环打圈！', { a: 'middle', c: '#7e22ce', s: 10.5 });
+
+  // 图3：3D 螺旋线展开与螺距
+  const p3 = pen($('fig-3'), 13); p3.clear();
+  p3.arrow(22, 82, 412, 82, { c: '#0891b2', w: 1.8 });
+  p3.text(404, 100, 'B (v∥)', { a: 'end', c: '#0891b2', b: true });
+  let hd = '';
+  for (let i = 0; i <= 120; i++) {
+    const t = (i / 120) * Math.PI * 4.4;
+    const x = 44 + t * 23;
+    const y = 82 - Math.cos(t) * 34;
+    hd += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+  }
+  p3.path(hd, { c: '#ff7a1a', w: 2.3 });
+  p3.line(44, 48, 44, 24, { c: '#d97706', w: 1.4 });
+  p3.line(44 + Math.PI * 2 * 23, 48, 44 + Math.PI * 2 * 23, 24, { c: '#d97706', w: 1.4 });
+  p3.arrow(44, 30, 44 + Math.PI * 2 * 23, 30, { c: '#d97706', w: 1.8 });
+  p3.arrow(44 + Math.PI * 2 * 23, 30, 44, 30, { c: '#d97706', w: 1.8 });
+  p3.text(44 + Math.PI * 23, 22, '螺距 h = v∥ · T = 2πmv₀cosθ / (qB)', { a: 'middle', c: '#b45309', b: true, s: 11.2 });
+  p3.line(116, 82, 116, 116, { c: '#16a34a', w: 1.7 });
+  p3.text(124, 108, 'R = mv⊥/(qB)', { c: '#16a34a', b: true, s: 11 });
+  p3.text(310, 140, '周期 T = 2πm/(qB) 与 v₀、θ 无关', { a: 'middle', c: '#334155', s: 11 });
+}
+
+function drawLiveSvg(p, st) {
+  const svg = $('live-svg');
+  const q = pen(svg, 21); q.clear();
+  if (p.mode === 'cycloid') {
+    // 上半部：迷你摆线曲线 + y_max 标注
+    q.text(8, 13, '摆线实时轨迹 & 配速三角形', { s: 10.6, b: true, c: '#334155' });
+    const N = 64;
+    let xMin = 0, xMax = 1, yMin = -0.5, yMax = 0.5;
+    for (let i = 0; i <= N; i++) {
+      const s = evalState((i / N) * p.tMax, p);
+      xMin = Math.min(xMin, s.x); xMax = Math.max(xMax, s.x);
+      yMin = Math.min(yMin, s.y); yMax = Math.max(yMax, s.y);
+    }
+    const sx = 220 / Math.max(1, xMax - xMin);
+    const sy = 44 / Math.max(0.8, yMax - yMin);
+    const sc = Math.min(sx, sy);
+    const ox = 125 - ((xMin + xMax) * 0.5) * sc;
+    const oy = 46 + ((yMin + yMax) * 0.5) * sc;
+    let d = '';
+    for (let i = 0; i <= N; i++) {
+      const s = evalState((i / N) * p.tMax, p);
+      d += (i === 0 ? 'M' : 'L') + (ox + s.x * sc).toFixed(1) + ',' + (oy - s.y * sc).toFixed(1);
+    }
+    q.path(d, { c: '#fb923c', w: 1.8 });
+    q.line(14, oy - (p.u / p.omega) * sc, 236, oy - (p.u / p.omega) * sc, { c: '#2563eb', dash: true, w: 1.1 });
+    q.circle(ox + st.cx * sc, oy - st.cy * sc, 3.2, { c: '#2563eb', fill: '#2563eb' });
+    q.circle(ox + st.x * sc, oy - st.y * sc, 4.0, { c: '#ea580c', fill: '#ff7a1a' });
+    // 下半部：实时矢量合成三角形 v = v1 + v2
+    const tx = 58, ty = 92;
+    const vsc = 34 / Math.max(1.5, p.vMax);
+    const x1 = tx + st.v1x * vsc, y1 = ty - st.v1y * vsc;
+    const x2 = x1 + st.v2x * vsc, y2 = y1 - st.v2y * vsc;
+    q.arrow(tx, ty, x1, y1, { c: '#2563eb', w: 2 });
+    q.arrow(x1, y1, x2, y2, { c: '#16a34a', w: 2 });
+    q.arrow(tx, ty, x2, y2, { c: '#ea580c', w: 2.2 });
+    q.text(8, 126, 'v₁(蓝) + v₂(绿) = v(橙)', { s: 10, c: '#334155' });
+    q.text(242, 126, `y_max=${fmt(p.yMax, 1)}m`, { a: 'end', s: 10.2, c: '#b45309', b: true });
+  } else {
+    q.text(8, 13, `斜交分解 θ=${state.theta}° 与螺距 h`, { s: 10.6, b: true, c: '#334155' });
+    const ox = 34, oy = 76;
+    const vsc = 62 / Math.max(1.5, state.v0);
+    const dx = p.v1 * vsc, dy = p.v2 * vsc;
+    q.arrow(ox, oy, ox + dx, oy, { c: '#2563eb', w: 2.1 });
+    q.arrow(ox + dx, oy, ox + dx, oy - dy, { c: '#16a34a', w: 2.1 });
+    q.arrow(ox, oy, ox + dx, oy - dy, { c: '#ea580c', w: 2.3 });
+    q.text(ox + dx * 0.5, oy + 14, `v∥=${fmt(p.v1, 1)}`, { a: 'middle', c: '#2563eb', s: 10 });
+    q.text(ox + dx + 6, oy - dy * 0.5 + 3, `v⊥=${fmt(p.v2, 1)}`, { c: '#16a34a', s: 10 });
+    // 右侧螺距 mini 示意
+    let d = '';
+    for (let i = 0; i <= 48; i++) {
+      const a = (i / 48) * Math.PI * 3.4;
+      d += (i === 0 ? 'M' : 'L') + (152 + a * 7.5).toFixed(1) + ',' + (62 - Math.cos(a) * 16).toFixed(1);
+    }
+    q.path(d, { c: '#ff7a1a', w: 1.9 });
+    q.arrow(152, 92, 152 + Math.PI * 2 * 7.5, 92, { c: '#d97706', w: 1.7 });
+    q.text(176, 108, `h=${fmt(p.h, 1)} m`, { a: 'middle', c: '#b45309', b: true, s: 10.5 });
+    q.text(125, 124, `T = 2πm/(qB) = ${fmt(p.T)} s`, { a: 'middle', c: '#334155', s: 10.2 });
+  }
+}
+
+/* ---------- 8. 预设、滑块、播放与视角控制 ---------- */
+function showToast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function setCameraView(viewName) {
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === viewName));
+  controls.enableDamping = false;
+  if (viewName === 'persp') {
+    if (state.mode === 'helix') camera.position.set(7.0, 3.1, 6.2);
+    else camera.position.set(0.9, 2.2, 10.6);
+  } else if (viewName === 'front') {
+    camera.position.set(0, 0.45, 10.8);
+  } else {
+    camera.position.set(0, 9.8, 0.6);
+  }
+  controls.target.set(0, BOX_CY, 0);
+  controls.update();
+  controls.enableDamping = true;
+}
+
+function syncSliders() {
+  $('s-e').value = state.E; $('o-e').textContent = `${fmt(state.E, 1)} V/m`;
+  $('s-b').value = state.B; $('o-b').textContent = `${fmt(state.B, 1)} T`;
+  $('s-v0').value = state.v0; $('o-v0').textContent = `${fmt(state.v0, 1)} m/s`;
+  $('s-th').value = state.theta; $('o-th').textContent = `${state.theta}°`;
+}
+
+function syncPlayBtn() {
+  const p = calcParams();
+  if (state.playing) $('b-play').textContent = '⏸ 暂停';
+  else if (state.t >= p.tMax - 1e-3) $('b-play').textContent = '▶ 重播';
+  else $('b-play').textContent = '▶ 播放';
+}
+
+function applyPreset(name, triggerFlash = false) {
+  state.preset = name;
+  state.playing = false;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+  if (name === 'p1') {
+    Object.assign(state, { mode: 'cycloid', E: 4.0, B: 2.0, v0: 0.0, theta: 90 });
+    state.t = 0.36 * calcParams().T;
+    setCameraView('persp');
+    showToast('🎯 静止释放标准摆线：y_max = 2mE/(qB²) = 2.00 m，v_max = 2E/B = 4.00 m/s');
+  } else if (name === 'p2') {
+    Object.assign(state, { mode: 'cycloid', E: 4.0, B: 2.0, v0: 2.0, theta: 90 });
+    state.t = 0.55 * calcParams().T;
+    setCameraView('persp');
+    showToast('⚖️ v₀ = E/B = 2.0 m/s：qE = qvB 严格平衡，匀速直线穿透！');
+  } else if (name === 'p3') {
+    Object.assign(state, { mode: 'cycloid', E: 4.0, B: 2.0, v0: 5.0, theta: 90 });
+    state.t = 0.58 * calcParams().T;
+    setCameraView('persp');
+    showToast('🔄 长幅摆线配速合成：蓝心匀速右移 + 绿圆逆向打圈 ⇒ 橙色回环！');
+  } else if (name === 'p4') {
+    Object.assign(state, { mode: 'helix', E: 0.0, B: 2.0, v0: 4.0, theta: 60 });
+    state.t = 0.85 * calcParams().T;
+    setCameraView('persp');
+    showToast('🌀 3D 立体螺旋线：v∥=2.0 m/s，v⊥=3.46 m/s，螺距 h = 6.28 m！');
+  }
+  lastGhostKey = '';
+  syncSliders();
+  syncPlayBtn();
+  updateScene();
+  if (triggerFlash) {
+    stage.classList.add('flash');
+    setTimeout(() => stage.classList.remove('flash'), 420);
+  }
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+$('s-e').addEventListener('input', e => {
+  const val = +e.target.value;
+  state.E = val;
+  if (state.mode === 'helix' && val > 0) {
+    state.mode = 'cycloid'; state.theta = 90; setCameraView('persp');
+    showToast('⚡ 开启电场 E：切换为正交 E/B 复合场配速法');
+  }
+  lastGhostKey = ''; syncSliders(); syncPlayBtn(); updateScene();
+});
+$('s-b').addEventListener('input', e => {
+  state.B = +e.target.value;
+  lastGhostKey = ''; syncSliders(); syncPlayBtn(); updateScene();
+});
+$('s-v0').addEventListener('input', e => {
+  state.v0 = +e.target.value;
+  lastGhostKey = ''; syncSliders(); syncPlayBtn(); updateScene();
+});
+$('s-th').addEventListener('input', e => {
+  const val = +e.target.value;
+  state.theta = val;
+  if (state.mode === 'cycloid' && val < 90) {
+    state.mode = 'helix'; state.E = 0; setCameraView('persp');
+    showToast('🌀 斜交角 θ < 90°：切换为纯磁场 3D 螺旋线模式');
+  }
+  lastGhostKey = ''; syncSliders(); syncPlayBtn(); updateScene();
+});
+
+$('chk-split').addEventListener('change', e => { state.showSplit = e.target.checked; updateScene(); });
+$('chk-vec').addEventListener('change', e => { state.showVec = e.target.checked; updateScene(); });
+$('chk-ghost').addEventListener('change', e => { state.showGhost = e.target.checked; updateScene(); });
+
+$('b-play').addEventListener('click', () => {
+  const p = calcParams();
+  if (state.playing) {
+    state.playing = false;
+  } else {
+    if (state.t >= p.tMax - 1e-3) state.t = 0;
+    state.playing = true;
+  }
+  syncPlayBtn();
+  updateScene();
+});
+$('b-reset').addEventListener('click', () => {
+  state.playing = false;
+  state.t = 0;
+  lastTrailT = -1;
+  syncPlayBtn();
+  updateScene();
+});
+$('b-slow').addEventListener('click', () => {
+  state.slowMo = !state.slowMo;
+  $('b-slow').classList.toggle('on', state.slowMo);
+  $('b-slow').textContent = state.slowMo ? '🐢 0.5× 慢放中' : '🐢 0.5× 慢放';
+});
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => setCameraView(btn.dataset.view));
+});
+
+/* ---------- 9. 自适应尺寸、线圈装订脊与动画主循环 ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStatic();
+applyPreset('p1');
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.04, (now - lastT) / 1000);
+  lastT = now;
+
+  if (state.playing) {
+    const p = calcParams();
+    state.t += dt * (state.slowMo ? 0.5 : 1.0);
+    if (state.t >= p.tMax) {
+      state.t = p.tMax;
+      state.playing = false;
+      syncPlayBtn();
+    }
+    updateScene();
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); updateScene(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

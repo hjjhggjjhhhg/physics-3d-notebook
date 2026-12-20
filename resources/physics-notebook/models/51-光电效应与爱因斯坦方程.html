@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>光电效应与爱因斯坦方程 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#7c3aed; --c2:#0284c7; --c3:#e11d48; --c4:#f59e0b; --aux:#16a34a;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#e8ecfd;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.25}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(79,70,229,.90);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.92);color:#1e293b;border:1px solid #cbd5e1}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 175px)}
+.hud-card{background:rgba(15,23,52,.78);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.4px;line-height:1.52;min-width:250px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .ok{color:#6ee7b7}
+.readout .no{color:#fda4af}
+.readout .muted{opacity:.82;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #4f46e5;border-radius:14px;padding:9px 16px;
+  font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(15,23,52,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 11.8px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#6366f1,#4338ca);border-color:#c7d2fe;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 15px}
+.sl{display:grid;grid-template-columns:68px 1fr 64px;align-items:center;gap:6px;font-size:12.4px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.6px;white-space:nowrap}
+.sl select{width:100%;font:600 12px var(--hand);color:#0f172a;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:8px;padding:2px 6px;cursor:pointer}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.24);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:24px 24px 90px 58px;font-size:15.6px;line-height:1.66}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:12px}
+.head h1{font-size:26px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.8px;color:#556;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.35;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:22px}
+h2{font-size:19.5px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:3px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:14px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.5deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px;line-height:1.22;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.6px solid currentColor;padding:0 4px}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.72);font-size:16.2px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #6366f1;border-radius:9px;background:rgba(255,255,255,.72);font-size:14px}
+svg.fig{display:block;width:100%;max-width:445px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 6px}
+.demo{font:700 13.4px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 10px;padding:7px 0 5px 12px;border-left:3px solid #818cf8;background:rgba(255,255,255,.45)}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none;margin-top:6px}
+.check li{margin:4px 0;padding-left:25px;position:relative}
+.check li::before{content:"✗";position:absolute;left:4px;color:var(--red);font-weight:700;font-size:16.5px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.2px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:center}
+table.cmp th{background:rgba(224,231,255,.72)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(0.8deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.5px;line-height:1.46}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.5px;margin-bottom:4px;color:#1a2233;display:flex;align-items:center;justify-content:space-between;gap:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.6px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.2px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a}
+.curve-sw{display:flex;gap:4px;margin-top:6px}
+.cbtn{flex:1;font:700 11.5px var(--hand);padding:2px 6px;border-radius:6px;border:1.5px solid #a08c2a;background:rgba(255,255,255,.65);color:#334155;cursor:pointer}
+.cbtn.on{background:#4f46e5;color:#fff;border-color:#312e81}
+.sticky svg{width:100%;height:auto;display:block;margin-top:4px;background:rgba(255,255,255,.55);border-radius:6px;border:1px solid rgba(160,140,42,.35)}
+.sticky2{margin-top:15px;background:#e0e7ff;transform:rotate(-1deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '实验现象与光子', sections: ['s1'] },
+  { title: '爱因斯坦方程', sections: ['s2'] },
+  { title: 'Ek-ν图像对比', sections: ['s3'], foldTables: true },
+  { title: '例题与易错', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">光电效应与爱因斯坦方程<small>3D 真空光电管 · 拖动旋转 / 滚轮缩放</small></div>
+        <div class="legend">
+          <span><i style="background:#8b5cf6"></i>入射光子 hν</span>
+          <span><i style="background:#38bdf8"></i>逸出光电子 e⁻</span>
+          <span><i style="background:#f59e0b"></i>极间匀强场 E</span>
+        </div>
+        <div class="readout">
+          光子能量 hν = <b id="r-hv">3.10 eV</b> ｜ 最大初动能 E<sub>km</sub> = <b id="r-ek">0.85 eV</b><br>
+          遏止电压 U<sub>c</sub> = <b id="r-uc">0.85 V</b> ｜ 光电流 I = <b id="r-i">19.88 μA</b><br>
+          <span id="r-state" class="ok">✔ 超过截止频率，正向加压接近饱和光电流</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">👁️ 正视</button>
+      <button class="chip" data-view="top">🗺️ 俯视</button>
+      <label class="chip"><input type="checkbox" id="chk-photons" checked> 光子波包</label>
+      <label class="chip"><input type="checkbox" id="chk-efield" checked> 极间电场</label>
+      <label class="chip"><input type="checkbox" id="chk-labels" checked> 器件标签</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 超截止·饱和电流</button>
+        <button class="pbtn" data-preset="p2">② 反向遏止电压 U<sub>c</sub></button>
+        <button class="pbtn" data-preset="p3">③ 强红光无电子</button>
+        <button class="pbtn" data-preset="p4">④ 钨 vs 铯对比</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">波长 <b>λ</b></span>
+          <input type="range" id="s-lam" min="200" max="700" step="5" value="400" style="--c:#8b5cf6"><output id="o-lam">400 nm</output></label>
+        <label class="sl"><span class="nm">光强 <b>I</b></span>
+          <input type="range" id="s-int" min="10" max="100" step="5" value="80" style="--c:#f59e0b"><output id="o-int">80%</output></label>
+        <label class="sl"><span class="nm">电压 <b>U</b></span>
+          <input type="range" id="s-u" min="-4.0" max="6.0" step="0.05" value="3.50" style="--c:#38bdf8"><output id="o-u">+3.50 V</output></label>
+        <label class="sl"><span class="nm">阴极 <b>K</b></span>
+          <select id="s-mat">
+            <option value="cs">铯 Cs (1.90 eV)</option>
+            <option value="k" selected>钾 K (2.25 eV)</option>
+            <option value="na">钠 Na (2.29 eV)</option>
+            <option value="zn">锌 Zn (3.34 eV)</option>
+            <option value="w">钨 W (4.54 eV)</option>
+          </select>
+          <output id="o-mat">W₀=2.25</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">⏸ 暂停</button>
+        <button class="act-btn" id="b-reset">↺ 重置当前预设</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>光电效应与爱因斯坦方程<span>选择性必修第三册 · 原子与波粒二象性</span></h1>
+        <div class="date">No. 51<br>选择性必修第三册</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>光电效应实验与光子能量</h2>
+            <p>紫外光或蓝紫光照射真空光电管阴极 <span class="m">K</span> 时，金属表面瞬时逸出光电子，形成光电流。爱因斯坦提出：光是由一份份能量子——<span class="hl">光子</span>组成的，单个光子能量为：</p>
+            <div class="formula key">
+              <div class="row">ε = <span class="m">hν</span> = <span class="frac"><span><span class="m">hc</span></span><span>λ</span></span> ≈ <span class="frac"><span>1240 eV·nm</span><span>λ (nm)</span></span>　（<span class="m">h</span> = 6.63×10<sup>−34</sup> J·s）</div>
+            </div>
+            <ul class="pen">
+              <li><b>截止频率 ν<sub>0</sub></b>：只有 <span class="circ">ν ≥ ν<sub>0</sub></span>（λ ≤ λ<sub>0</sub>）才发生光电效应；否则光再强也打不出电子！</li>
+              <li><b>瞬时性</b>：光子把能量一次性交给电子，几乎无需累积时间（&lt; 10<sup>−9</sup> s）。</li>
+              <li><b>光强意义</b>：同频单色光，光强越大 ⇔ 单位时间射入的<span class="hlg">光子数越多</span> ⇔ 饱和光电流 <span class="m">I</span><sub>m</sub> 越大。</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 162"></svg>
+            <p class="cap">图1　石英真空光电管：光子照射弧形阴极 K 逸出电子，在极间电场中奔向阳极 A</p>
+            <button class="demo" data-preset="p1">▶ 蓝紫光 400nm 照射钾达饱和</button>
+            <button class="demo" data-preset="p3">▶ 100% 强红光 650nm 零电子</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>爱因斯坦光电效应方程与伏安曲线</h2>
+            <div class="formula key">
+              <div class="row"><span class="m">E</span><sub>km</sub> = <span class="m">hν</span> − <span class="m">W</span><sub>0</sub>　　　遏止电压：<span class="m">eU</span><sub>c</sub> = <span class="m">E</span><sub>km</sub> = <span class="frac"><span>1</span><span>2</span></span><span class="m">mv</span><sub>m</sub><sup>2</sup></div>
+            </div>
+            <ul class="pen">
+              <li><b>正向电压 (U &gt; 0)</b>：阳极 A 电势高于阴极 K，电场加速电子；当所有逸出电子都被收集后，电流达到<span class="hl">饱和光电流 I<sub>m</sub></span>（不再随 U 增大）。</li>
+              <li><b>反向电压 (U &lt; 0)</b>：电场阻碍电子运动；当 <span class="circ">|U| = U<sub>c</sub></span> 时，最大初动能光电子刚好在抵达阳极 A 前减速到 0 并折返，<span class="m">I</span> = 0。</li>
+            </ul>
+            <div class="tip" id="live-sub">👉 实时量子代入：…</div>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 162"></svg>
+            <p class="cap">图2　光电管 I–U 伏安曲线：同频强/弱光遏止电压 U<sub>c</sub> 相同，I<sub>m</sub> 与光强成正比</p>
+            <button class="demo" data-preset="p2">▶ 演示 U = −0.85 V 电子折返临界态</button>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>E<sub>km</sub>–ν 平行直线与金属逸出功对比</h2>
+            <p>由 <span class="m">E</span><sub>km</sub> = <span class="m">hν</span> − <span class="m">W</span><sub>0</sub> 可知，不同金属的 <span class="m">E</span><sub>km</sub>–ν 图像是一组<span class="hl">相互平行的倾斜直线</span>：</p>
+            <ul class="pen">
+              <li><b>斜率</b>：恒为普朗克常量 <span class="circ">k = h</span>，与金属种类和光强均无关！</li>
+              <li><b>横截距</b>：截止频率 <span class="m">ν</span><sub>0</sub> = <span class="m">W</span><sub>0</sub> / <span class="m">h</span>；<b>纵截距</b>：负逸出功 −<span class="m">W</span><sub>0</sub>。</li>
+            </ul>
+            <svg class="fig" id="fig-3" viewBox="0 0 440 162"></svg>
+            <p class="cap">图3　铯(Cs)、钾(K)、钨(W) 的 E<sub>km</sub>–ν 曲线平行等斜率（斜率 = h）</p>
+            <table class="cmp">
+              <tr><th>阴极金属</th><th>逸出功 W<sub>0</sub> (eV)</th><th>截止频率 ν<sub>0</sub> (Hz)</th><th>截止波长 λ<sub>0</sub> (nm)</th><th>可见光响应</th></tr>
+              <tr><td>铯 Cs</td><td>1.90</td><td>4.60×10<sup>14</sup></td><td>652.6</td><td>红橙光即可</td></tr>
+              <tr><td>钾 K</td><td>2.25</td><td>5.44×10<sup>14</sup></td><td>551.1</td><td>黄绿光以上</td></tr>
+              <tr><td>钠 Na</td><td>2.29</td><td>5.54×10<sup>14</sup></td><td>541.5</td><td>绿光以上</td></tr>
+              <tr><td>锌 Zn</td><td>3.34</td><td>8.08×10<sup>14</sup></td><td>371.3</td><td>仅紫外光</td></tr>
+              <tr><td>钨 W</td><td>4.54</td><td>1.10×10<sup>15</sup></td><td>273.1</td><td>需深紫外光</td></tr>
+            </table>
+            <button class="demo" data-preset="p4">▶ 切换钨阴极 (λ=240nm) 对比铯</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>典型例题与易错避坑</h2>
+            <div class="ex">
+              <p class="q">例1　钾金属的逸出功为 W<sub>0</sub> = 2.25 eV，用波长 λ = 400 nm 的蓝紫光照射真空光电管阴极 K（取 hc = 1240 eV·nm）。求：(1) 光电子最大初动能 E<sub>km</sub>；(2) 遏止电压 U<sub>c</sub>；(3) 若改用 λ = 650 nm 的红光并把光强增至 100%，电流表读数是多少？</p>
+              <p class="ans">解：(1) 单光子能量 hν = 1240 / 400 = <span class="hl">3.10 eV</span>，由爱因斯坦方程得 E<sub>km</sub> = 3.10 − 2.25 = <span class="hl">0.85 eV</span>。<br>(2) 由 eU<sub>c</sub> = E<sub>km</sub> 得遏止电压 <span class="hl">U<sub>c</sub> = 0.85 V</span>（加 U = −0.85 V 时最快光电子刚好减速归零折返）。<br>(3) 650 nm 光子能量 hν = 1240 / 650 ≈ <span class="hl">1.91 eV &lt; 2.25 eV</span>，低于截止频率，不发生光电效应，无论光强多大读数恒为 <span class="hl">0 μA</span>！</p>
+              <button class="demo" data-preset="p1">▶ 验算 λ=400nm 照射钾</button>
+              <button class="demo" data-preset="p2">▶ 验算 U=−0.85V 遏止临界</button>
+            </div>
+            <ul class="check">
+              <li>误认为增大红光光强就能把电子“砸”出来　<em>→ 能否逸出只取决于单光子频率 ν ≥ ν<sub>0</sub>，与光强无关！</em></li>
+              <li>误以为增大光强会提高光电子最大初动能或 U<sub>c</sub>　<em>→ E<sub>km</sub> 与 U<sub>c</sub> 只随 ν 和 W<sub>0</sub> 改变，光强只改变饱和电流 I<sub>m</sub>！</em></li>
+              <li>误以为遏止电压为 −0.85 V 时所有光电子都停在同一位置　<em>→ 只有最大初动能电子刚好到达阳极前折返，慢电子早已折返！</em></li>
+              <li>画不同金属的 E<sub>km</sub>–ν 线时画成相交直线　<em>→ 斜率恒等于普朗克常量 h，所有金属直线必平行！</em></li>
+            </ul>
+            <p style="margin-top:10px" class="redpen">✔ 口诀：频率定生死，光强定多少；斜率恒为 h，遏止看最大！</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3><span>📌 实时量子参数</span></h3>
+            <div class="kv">
+              <span>光子能量 hν</span><b id="n-hv">3.10 eV</b>
+              <span>逸出功 W<sub>0</sub></span><b id="n-w0">2.25 eV</b>
+              <span>最大初动能 E<sub>km</sub></span><b id="n-ek">0.85 eV</b>
+              <span>遏止电压 U<sub>c</sub></span><b id="n-uc">0.85 V</b>
+              <span>光电流 I</span><b id="n-i">19.88 μA</b>
+            </div>
+            <div class="status" id="n-status">✅ 发生光电效应 · 接近饱和</div>
+            <div class="curve-sw">
+              <button class="cbtn on" id="btn-curve-iu">I–U 伏安</button>
+              <button class="cbtn" id="btn-curve-ek">E<sub>k</sub>–ν 平行线</button>
+            </div>
+            <svg id="live-svg" viewBox="0 0 260 150"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>⚡ 阈值与饱和速查</h3>
+            <div class="kv">
+              <span>当前阴极</span><b id="n-mat">钾 K</b>
+              <span>入射频率 ν</span><b id="n-nu">7.50×10¹⁴ Hz</b>
+              <span>截止频率 ν<sub>0</sub></span><b id="n-nu0">5.44×10¹⁴ Hz</b>
+              <span>截止波长 λ<sub>0</sub></span><b id="n-lam0">551.1 nm</b>
+              <span>饱和电流 I<sub>m</sub></span><b id="n-isat">20.0 μA</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+/* ================= 物理常数与金属数据 ================= */
+const HC = 1240; // eV·nm
+const METALS = {
+  cs: { name: '铯 Cs', sym: 'Cs', W0: 1.90, tint: '#dfd5ba' },
+  k:  { name: '钾 K',  sym: 'K',  W0: 2.25, tint: '#ccd7e6' },
+  na: { name: '钠 Na', sym: 'Na', W0: 2.29, tint: '#e1e5eb' },
+  zn: { name: '锌 Zn', sym: 'Zn', W0: 3.34, tint: '#b5c4d2' },
+  w:  { name: '钨 W',  sym: 'W',  W0: 4.54, tint: '#96a2b0' }
+};
+
+const PRESETS = {
+  p1: { mat: 'k', lam: 400, inten: 80, u: 3.50, curve: 'iu', msg: '✅ 钾(W₀=2.25eV)受 400nm 蓝紫光(3.10eV)照射，正向加压接近饱和电流 I_m！' },
+  p2: { mat: 'k', lam: 400, inten: 80, u: -0.85, curve: 'iu', msg: '⛔ 反向遏止电压 U = −U_c = −0.85V：最快光电子刚抵阳极 A 前归零折返，I = 0！' },
+  p3: { mat: 'k', lam: 650, inten: 100, u: 4.00, curve: 'iu', msg: '🚫 650nm 红光(1.91eV) < 钾逸出功(2.25eV)：光强拉满 100% 仍零光电子！' },
+  p4: { mat: 'w', lam: 240, inten: 85, u: 2.50, curve: 'ek', msg: '📊 切换钨 W(W₀=4.54eV)受 240nm 深紫外(5.17eV)照射，对比铯 Cs 的平行 E_k–ν 线！' }
+};
+
+const S = {
+  mat: 'k',
+  lam: 400,
+  inten: 80,
+  u: 3.50,
+  playing: true,
+  preset: 'p1',
+  curveMode: 'iu',
+  showPhotons: true,
+  showEfield: true,
+  showLabels: true,
+  simT: 0
+};
+
+/* ================= 量子物理精确求解 ================= */
+function calcPhysics(matKey = S.mat, lam = S.lam, inten = S.inten, u = S.u) {
+  const m = METALS[matKey] || METALS.k;
+  const hv = HC / lam;                       // eV
+  const nu14 = 3000 / lam;                   // ×10^14 Hz (since c=3e8 m/s, 3e8/(lam*1e-9)=3e17/lam = 3000/lam *1e14)
+  const nu0_14 = (m.W0 / HC) * 3000;         // ×10^14 Hz
+  const lam0 = HC / m.W0;                    // nm
+  const emit = hv >= m.W0 - 1e-6;
+  const ekMax = emit ? Math.max(0, hv - m.W0) : 0;
+  const uc = ekMax;                          // V (since e = 1 in eV/V)
+  const iSat = emit ? 0.25 * inten : 0;      // μA (同频下光子数 ∝ 光强)
+  const curI = calcCurrent(u, uc, iSat);
+  return { m, hv, nu14, nu0_14, lam0, emit, ekMax, uc, iSat, curI };
+}
+
+function calcCurrent(u, uc, iSat) {
+  if (iSat <= 0 || uc <= 1e-5 || u <= -uc + 1e-4) return 0;
+  if (u < 0) {
+    const frac = (u + uc) / uc;
+    return iSat * 0.62 * Math.pow(frac, 1.45);
+  }
+  return iSat * (0.62 + 0.38 * (1 - Math.exp(-u / 0.85)));
+}
+
+function lamToHex(lam) {
+  let r = 0, g = 0, b = 0;
+  if (lam < 380) {
+    const t = Math.max(0, (lam - 200) / 180);
+    r = 0.56 - 0.08 * t; g = 0.16 + 0.08 * t; b = 0.98;
+  } else if (lam < 440) {
+    r = (440 - lam) / 60; g = 0; b = 1;
+  } else if (lam < 490) {
+    r = 0; g = (lam - 440) / 50; b = 1;
+  } else if (lam < 510) {
+    r = 0; g = 1; b = (510 - lam) / 20;
+  } else if (lam < 580) {
+    r = (lam - 510) / 70; g = 1; b = 0;
+  } else if (lam < 645) {
+    r = 1; g = (645 - lam) / 65; b = 0;
+  } else {
+    r = 0.96; g = 0.10; b = 0.08;
+  }
+  const toH = v => Math.round(Math.max(0, Math.min(255, v * 255))).toString(16).padStart(2, '0');
+  return '#' + toH(r) + toH(g) + toH(b);
+}
+
+function bandName(lam) {
+  if (lam < 380) return '紫外光';
+  if (lam < 440) return '紫光';
+  if (lam < 485) return '蓝光';
+  if (lam < 505) return '青光';
+  if (lam < 565) return '绿光';
+  if (lam < 590) return '黄光';
+  if (lam < 625) return '橙光';
+  return '红光';
+}
+
+/* ================= Toast 提示 ================= */
+let toastTimer = null;
+function showToast(msg, ms = 2900) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+/* ================= Three.js 场景初始化 ================= */
+const scene = new THREE.Scene();
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'indigo',
+  boardStyle: 'ruler',
+  addFloor: false,
+  wallZ: -4.2,
+  floorY: -0.45,
+  width: 24,
+  height: 11.2,
+  label: 'LAB · 光电效应与真空光电管实验台'
+});
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+camera.position.set(1.2, 4.9, 10.6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+}
+stage.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 1.55, 0.1);
+controls.minDistance = 4.2;
+controls.maxDistance = 20;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.update();
+
+// 明亮柔光实验室布光
+scene.add(new THREE.HemisphereLight(0xf0f4ff, 0xdbe4f0, 1.15));
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+keyLight.position.set(5.5, 9.5, 7.0);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.near = 1;
+keyLight.shadow.camera.far = 28;
+keyLight.shadow.camera.left = -7;
+keyLight.shadow.camera.right = 7;
+keyLight.shadow.camera.top = 7;
+keyLight.shadow.camera.bottom = -4;
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xc7d2fe, 0.55);
+rimLight.position.set(-6, 5, -5);
+scene.add(rimLight);
+
+/* ================= 几何坐标基准（严防穿模） ================= */
+const BOARD_TOP = 0.0;
+const TUBE_Y = 2.05;
+const TUBE_Z = -0.35;
+const R_TUBE = 1.20;
+const L_BODY = 3.80;      // 直筒段 x ∈ [-1.90, +1.90]
+const CX_K = -0.92;       // 阴极弧面圆心 x
+const R_K_IN = 0.78;
+const R_K_OUT = 0.90;
+const H_K = 1.16;         // 阴极高度
+const X_A_FACE = 1.50;    // 阳极前表面
+const T_A = 0.10;
+const R_E = 0.082;        // 光电子球半径
+
+function xKInner(zRel) {
+  const clamped = Math.max(-0.56, Math.min(0.56, zRel));
+  return CX_K - Math.sqrt(Math.max(0.01, R_K_IN * R_K_IN - clamped * clamped));
+}
+
+/* ================= 1) 实验面包板与木质底座 ================= */
+const pcbMat = new THREE.MeshStandardMaterial({ color: '#eaf5ec', roughness: 0.72, metalness: 0.05 });
+window.NB_ASSETS?.applyTex(THREE, pcbMat, 'TEX-PCB-BREAD', { repeat: [3, 2], tint: '#f3fbf5' });
+const pcbBoard = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.28, 5.6), pcbMat);
+pcbBoard.position.set(0, -0.14, 0.25);
+pcbBoard.receiveShadow = true;
+scene.add(pcbBoard);
+
+const plinthMat = new THREE.MeshStandardMaterial({ color: '#d8bc95', roughness: 0.78 });
+window.NB_ASSETS?.applyTex(THREE, plinthMat, 'TEX-WOOD-BOARD', { repeat: [4, 2], tint: '#f7e4c7' });
+const plinth = new THREE.Mesh(new THREE.BoxGeometry(11.1, 0.17, 6.1), plinthMat);
+plinth.position.set(0, -0.365, 0.25);
+plinth.receiveShadow = true;
+scene.add(plinth);
+
+/* ================= 2) 光电管支架与真空石英玻壳 ================= */
+const metalMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.65, roughness: 0.30 });
+window.NB_ASSETS?.applyTex(THREE, metalMat, 'TEX-METAL-BRUSH', { repeat: [2, 1], tint: '#e2e8f0', metalness: 0.65, roughness: 0.30 });
+const darkInsulMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.52, metalness: 0.15 });
+const brassMat = new THREE.MeshStandardMaterial({ color: '#d9a441', metalness: 0.75, roughness: 0.28 });
+
+function addCradle(xPos) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 1.85), darkInsulMat);
+  base.position.set(xPos, 0.08, TUBE_Z);
+  base.castShadow = true;
+  base.receiveShadow = true;
+  g.add(base);
+
+  const cradleR = R_TUBE + 0.075;
+  const tubeR = 0.075;
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(cradleR, tubeR, 12, 28, Math.PI * 0.56), metalMat);
+  arc.rotation.z = -Math.PI * 0.78;
+  const arcWrap = new THREE.Group();
+  arcWrap.position.set(xPos, TUBE_Y, TUBE_Z);
+  arcWrap.rotation.y = Math.PI / 2;
+  arcWrap.add(arc);
+  g.add(arcWrap);
+
+  const stemTop = TUBE_Y - (cradleR + tubeR) + 0.02;
+  const stemH = stemTop - 0.16;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, stemH, 16), metalMat);
+  stem.position.set(xPos, 0.16 + stemH * 0.5, TUBE_Z);
+  stem.castShadow = true;
+  g.add(stem);
+
+  scene.add(g);
+}
+addCradle(-1.45);
+addCradle(1.45);
+
+// 石英真空管主体（透明玻壳 depthWrite:false 防内部遮挡）
+const glassMat = new THREE.MeshStandardMaterial({
+  color: '#e0f2fe',
+  transparent: true,
+  opacity: 0.22,
+  roughness: 0.08,
+  metalness: 0.08,
+  depthWrite: false,
+  side: THREE.FrontSide
+});
+window.NB_ASSETS?.applyTex(THREE, glassMat, 'TEX-GLASS-DIEL', { repeat: [2, 1], tint: '#e8f5fe', opacity: 0.22, roughness: 0.08 });
+const tubeGeo = new THREE.CapsuleGeometry(R_TUBE, L_BODY, 16, 40);
+tubeGeo.rotateZ(Math.PI / 2);
+const tubeMesh = new THREE.Mesh(tubeGeo, glassMat);
+tubeMesh.position.set(0, TUBE_Y, TUBE_Z);
+tubeMesh.renderOrder = 6;
+scene.add(tubeMesh);
+
+// 玻璃两端精致高亮金属封口箍
+[-1.90, 1.90].forEach(ex => {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(R_TUBE + 0.008, 0.022, 10, 40), metalMat);
+  ring.position.set(ex, TUBE_Y, TUBE_Z);
+  ring.rotation.y = Math.PI / 2;
+  scene.add(ring);
+});
+[-3.14, 3.14].forEach(sx => {
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.14, 20), brassMat);
+  cap.rotation.z = Math.PI / 2;
+  cap.position.set(sx, TUBE_Y, TUBE_Z);
+  scene.add(cap);
+});
+
+/* ================= 3) 弧形金属阴极 K 与阳极板 A ================= */
+const kShape = new THREE.Shape();
+const a0 = (132 * Math.PI) / 180;
+const a1 = (228 * Math.PI) / 180;
+kShape.absarc(0, 0, R_K_OUT, a0, a1, false);
+kShape.lineTo(R_K_IN * Math.cos(a1), R_K_IN * Math.sin(a1));
+kShape.absarc(0, 0, R_K_IN, a1, a0, true);
+kShape.closePath();
+const kGeo = new THREE.ExtrudeGeometry(kShape, { depth: H_K, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.015, bevelSegments: 2, curveSegments: 28 });
+kGeo.translate(0, 0, -H_K * 0.5);
+kGeo.rotateX(Math.PI / 2);
+
+const cathodeMat = new THREE.MeshStandardMaterial({ color: METALS.k.tint, metalness: 0.72, roughness: 0.28 });
+window.NB_ASSETS?.applyTex(THREE, cathodeMat, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: METALS.k.tint, metalness: 0.72, roughness: 0.28 });
+const cathodeMesh = new THREE.Mesh(kGeo, cathodeMat);
+cathodeMesh.position.set(CX_K, TUBE_Y, TUBE_Z);
+cathodeMesh.renderOrder = 2;
+scene.add(cathodeMesh);
+
+// 阴极引线杆 (从外背 -1.82 穿左封口至 -3.65 再落至面包板)
+const kRod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.85, 14), brassMat);
+kRod.rotation.z = Math.PI / 2;
+kRod.position.set(-2.725, TUBE_Y, TUBE_Z);
+scene.add(kRod);
+
+// 阴极光斑（实时反映波长色与光强）
+const spotMat = new THREE.MeshBasicMaterial({ color: '#8b5cf6', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+const spotMesh = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), spotMat);
+spotMesh.position.set(xKInner(0) + 0.025, TUBE_Y, TUBE_Z);
+spotMesh.rotation.y = Math.PI / 2;
+spotMesh.renderOrder = 3;
+scene.add(spotMesh);
+
+// 阳极收集板 A
+const anodeMat = new THREE.MeshStandardMaterial({ color: '#d8dee9', metalness: 0.75, roughness: 0.26, emissive: '#0284c7', emissiveIntensity: 0.0 });
+window.NB_ASSETS?.applyTex(THREE, anodeMat, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#e2e8f0', metalness: 0.75, roughness: 0.26 });
+const anodeMesh = new THREE.Mesh(new THREE.BoxGeometry(T_A, 1.16, 1.16), anodeMat);
+anodeMesh.position.set(X_A_FACE + T_A * 0.5, TUBE_Y, TUBE_Z);
+anodeMesh.renderOrder = 2;
+scene.add(anodeMesh);
+
+const aRod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.07, 14), brassMat);
+aRod.rotation.z = Math.PI / 2;
+aRod.position.set(2.615, TUBE_Y, TUBE_Z);
+scene.add(aRod);
+
+// 左右落地绝缘接线柱
+function addPost(xPos, zPos, capColor) {
+  const grp = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.20, 18), darkInsulMat);
+  base.position.set(xPos, 0.10, zPos);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.14, 16), new THREE.MeshStandardMaterial({ color: capColor, roughness: 0.4 }));
+  cap.position.set(xPos, 0.27, zPos);
+  grp.add(base, cap);
+  scene.add(grp);
+}
+addPost(-3.65, TUBE_Z, '#2563eb');
+addPost(3.65, TUBE_Z, '#e11d48');
+
+// 垂直引线柱连接至接线柱
+[-3.65, 3.65].forEach(px => {
+  const vPole = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, TUBE_Y - 0.22, 12), brassMat);
+  vPole.position.set(px, 0.22 + (TUBE_Y - 0.22) * 0.5, TUBE_Z);
+  scene.add(vPole);
+  const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 14), brassMat);
+  elbow.position.set(px, TUBE_Y, TUBE_Z);
+  scene.add(elbow);
+});
+
+/* ================= 4) 单色光源发射器与光束锥 ================= */
+const LAMP_BASE = new THREE.Vector3(0.0, 0.0, 1.68);
+const LAMP_HEAD = new THREE.Vector3(0.0, 3.65, 1.68);
+const TARGET_K = new THREE.Vector3(xKInner(0) + 0.02, TUBE_Y, TUBE_Z);
+
+const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.14, 24), darkInsulMat);
+lampBase.position.set(LAMP_BASE.x, 0.07, LAMP_BASE.z);
+lampBase.castShadow = true;
+scene.add(lampBase);
+
+const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, LAMP_HEAD.y - 0.14, 16), metalMat);
+lampPole.position.set(LAMP_BASE.x, 0.14 + (LAMP_HEAD.y - 0.14) * 0.5, LAMP_BASE.z);
+scene.add(lampPole);
+
+const lampDir = new THREE.Vector3().subVectors(TARGET_K, LAMP_HEAD).normalize();
+const lampGroup = new THREE.Group();
+lampGroup.position.copy(LAMP_HEAD);
+lampGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lampDir);
+
+const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.62, 22), darkInsulMat);
+housing.position.y = -0.10;
+lampGroup.add(housing);
+
+const lensMat = new THREE.MeshStandardMaterial({ color: '#8b5cf6', emissive: '#8b5cf6', emissiveIntensity: 1.4, roughness: 0.15 });
+const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.08, 22), lensMat);
+lens.position.y = 0.22;
+lampGroup.add(lens);
+scene.add(lampGroup);
+
+const LENS_TIP = LAMP_HEAD.clone().addScaledVector(lampDir, 0.26);
+const beamLen = LENS_TIP.distanceTo(TARGET_K);
+const beamMat = new THREE.MeshBasicMaterial({ color: '#8b5cf6', transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
+const beamGeo = new THREE.CylinderGeometry(0.18, 0.34, beamLen, 20, 1, true);
+const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+beamMesh.position.copy(LENS_TIP).lerp(TARGET_K, 0.5);
+beamMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), lampDir);
+beamMesh.renderOrder = 4;
+scene.add(beamMesh);
+
+/* ================= 5) 极间匀强电场指示箭头 ================= */
+const eFieldGroup = new THREE.Group();
+const eArrows = [];
+[
+  [-0.55, 0.36],
+  [0.05, 0.0],
+  [0.65, -0.36]
+].forEach(([ay, az]) => {
+  const arr = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0.4, TUBE_Y + ay, TUBE_Z + az), 1.0, 0xf59e0b, 0.22, 0.14);
+  eFieldGroup.add(arr);
+  eArrows.push(arr);
+});
+scene.add(eFieldGroup);
+
+/* ================= 6) 外部电源箱、微安表与导线 ================= */
+// 直流滑变电源箱 (左侧)
+const psuCanvas = document.createElement('canvas');
+psuCanvas.width = 512; psuCanvas.height = 220;
+const psuCtx = psuCanvas.getContext('2d');
+const psuTex = new THREE.CanvasTexture(psuCanvas);
+if ('colorSpace' in psuTex && THREE.SRGBColorSpace) psuTex.colorSpace = THREE.SRGBColorSpace;
+
+const psuGrp = new THREE.Group();
+psuGrp.position.set(-2.55, 0.0, 1.78);
+const psuBody = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.72, 1.10), new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.48, metalness: 0.22 }));
+psuBody.position.y = 0.36;
+psuBody.castShadow = true;
+psuGrp.add(psuBody);
+const psuScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.56), new THREE.MeshBasicMaterial({ map: psuTex }));
+psuScreen.position.set(0, 0.40, 0.556);
+psuGrp.add(psuScreen);
+// 实体滑变旋钮轨道与滑块
+const slotBar = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.06, 0.06), metalMat);
+slotBar.position.set(0, 0.75, 0.12);
+psuGrp.add(slotBar);
+const rheoKnob = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.22), new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.35 }));
+rheoKnob.position.set(0.3, 0.81, 0.12);
+psuGrp.add(rheoKnob);
+scene.add(psuGrp);
+
+// 微安表 μA (右侧)
+const meterCanvas = document.createElement('canvas');
+meterCanvas.width = 512; meterCanvas.height = 240;
+const meterCtx = meterCanvas.getContext('2d');
+const meterTex = new THREE.CanvasTexture(meterCanvas);
+if ('colorSpace' in meterTex && THREE.SRGBColorSpace) meterTex.colorSpace = THREE.SRGBColorSpace;
+
+const meterGrp = new THREE.Group();
+meterGrp.position.set(2.55, 0.0, 1.78);
+const meterBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.76, 1.10), new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.42, metalness: 0.12 }));
+meterBody.position.y = 0.38;
+meterBody.castShadow = true;
+meterGrp.add(meterBody);
+const meterFrame = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.62, 0.05), darkInsulMat);
+meterFrame.position.set(0, 0.40, 0.54);
+meterGrp.add(meterFrame);
+const meterScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 0.56), new THREE.MeshBasicMaterial({ map: meterTex }));
+meterScreen.position.set(0, 0.40, 0.57);
+meterGrp.add(meterScreen);
+scene.add(meterGrp);
+
+function drawPSU(u) {
+  const c = psuCtx;
+  c.fillStyle = '#0f172a';
+  c.fillRect(0, 0, 512, 220);
+  c.strokeStyle = '#475569';
+  c.lineWidth = 6;
+  c.strokeRect(8, 8, 496, 204);
+  c.fillStyle = '#cbd5e1';
+  c.font = 'bold 26px "LXGW WenKai", sans-serif';
+  c.textAlign = 'center';
+  c.fillText('直流滑变电源  U_AK', 256, 48);
+  const col = u > 0.02 ? '#34d399' : (u < -0.02 ? '#fb7185' : '#fde047');
+  c.fillStyle = col;
+  c.font = 'bold 64px ui-monospace, Menlo, monospace';
+  const sign = u >= 0 ? '+' : '';
+  c.fillText(`${sign}${u.toFixed(2)} V`, 256, 130);
+  c.fillStyle = '#94a3b8';
+  c.font = '24px "LXGW WenKai", sans-serif';
+  const modeTxt = u > 0.02 ? '正向加速：K(−) → A(+)' : (u < -0.02 ? '反向减速：K(+) → A(−)' : '零电压：无极间电场');
+  c.fillText(modeTxt, 256, 184);
+  psuTex.needsUpdate = true;
+  // 滑块位置映射 U ∈ [-4, +6]
+  rheoKnob.position.x = -0.60 + ((u + 4.0) / 10.0) * 1.20;
+}
+
+function drawMeter(curI) {
+  const c = meterCtx;
+  c.fillStyle = '#fffdf6';
+  c.fillRect(0, 0, 512, 240);
+  c.strokeStyle = '#1e293b';
+  c.lineWidth = 4;
+  c.strokeRect(6, 6, 500, 228);
+
+  const cx = 256, cy = 198, rad = 132;
+  c.strokeStyle = '#334155';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.arc(cx, cy, rad, Math.PI * 1.12, Math.PI * 1.88);
+  c.stroke();
+
+  c.font = 'bold 20px ui-monospace, Menlo, monospace';
+  c.fillStyle = '#1e293b';
+  c.textAlign = 'center';
+  for (let v = 0; v <= 25; v += 5) {
+    const a = Math.PI * (1.12 + (v / 25) * 0.76);
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a) * (rad - 12), cy + Math.sin(a) * (rad - 12));
+    c.lineTo(cx + Math.cos(a) * (rad + 4), cy + Math.sin(a) * (rad + 4));
+    c.stroke();
+    c.fillText(String(v), cx + Math.cos(a) * (rad - 34), cy + Math.sin(a) * (rad - 34) + 6);
+  }
+  c.fillStyle = '#475569';
+  c.font = 'bold 30px ui-monospace, Menlo, monospace';
+  c.fillText(`μA`, cx, 108);
+
+  const frac = Math.max(0, Math.min(1, curI / 25));
+  const na = Math.PI * (1.12 + frac * 0.76);
+  c.strokeStyle = '#e11d48';
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(cx, cy);
+  c.lineTo(cx + Math.cos(na) * (rad - 8), cy + Math.sin(na) * (rad - 8));
+  c.stroke();
+  c.fillStyle = '#0f172a';
+  c.beginPath();
+  c.arc(cx, cy, 10, 0, Math.PI * 2);
+  c.fill();
+
+  c.fillStyle = curI > 0.05 ? '#0284c7' : '#e11d48';
+  c.font = 'bold 28px ui-monospace, Menlo, monospace';
+  c.fillText(`${curI.toFixed(2)} μA`, cx, 224);
+  meterTex.needsUpdate = true;
+}
+
+// 外部连接导线（严格走面包板表面与外缘，绕开光源底座）
+const wireKCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-3.65, 0.24, TUBE_Z),
+  new THREE.Vector3(-3.95, 0.06, 0.55),
+  new THREE.Vector3(-3.75, 0.06, 1.55),
+  new THREE.Vector3(-3.55, 0.24, 1.65)
+]);
+const wireACurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(3.65, 0.24, TUBE_Z),
+  new THREE.Vector3(3.95, 0.06, 0.55),
+  new THREE.Vector3(3.75, 0.06, 1.55),
+  new THREE.Vector3(3.50, 0.24, 1.65)
+]);
+const wireMidCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(1.60, 0.24, 2.08),
+  new THREE.Vector3(1.10, 0.06, 2.48),
+  new THREE.Vector3(0.0,  0.06, 2.52),
+  new THREE.Vector3(-1.10,0.06, 2.48),
+  new THREE.Vector3(-1.55,0.24, 2.08)
+]);
+const wireMatBlue = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.45 });
+const wireMatRed  = new THREE.MeshStandardMaterial({ color: '#e11d48', roughness: 0.45 });
+scene.add(new THREE.Mesh(new THREE.TubeGeometry(wireKCurve, 24, 0.038, 10, false), wireMatBlue));
+scene.add(new THREE.Mesh(new THREE.TubeGeometry(wireACurve, 24, 0.038, 10, false), wireMatRed));
+scene.add(new THREE.Mesh(new THREE.TubeGeometry(wireMidCurve, 32, 0.038, 10, false), wireMatBlue));
+
+// 外电路流动电子小脉冲球（沿 A → μA → 电源 → K）
+const pulseGeo = new THREE.SphereGeometry(0.065, 10, 10);
+const pulseMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
+const wirePulses = [];
+[wireACurve, wireMidCurve, wireKCurve].forEach((curve, ci) => {
+  const n = ci === 1 ? 6 : 4;
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(pulseGeo, pulseMat);
+    scene.add(m);
+    wirePulses.push({ mesh: m, curve, u: i / n, dir: ci === 2 ? -1 : 1 });
+  }
+});
+
+/* ================= 7) 光子波包流 & 光电子蓝球流 ================= */
+const PHOTON_MAX = 36;
+const photons = [];
+const photonGroup = new THREE.Group();
+const pHeadGeo = new THREE.SphereGeometry(0.068, 12, 12);
+const pWavePtsCount = 18;
+for (let i = 0; i < PHOTON_MAX; i++) {
+  const g = new THREE.Group();
+  const hMat = new THREE.MeshBasicMaterial({ color: '#8b5cf6' });
+  const head = new THREE.Mesh(pHeadGeo, hMat);
+  const wGeo = new THREE.BufferGeometry();
+  wGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pWavePtsCount * 3), 3));
+  const wMat = new THREE.LineBasicMaterial({ color: '#8b5cf6', transparent: true, opacity: 0.85 });
+  const wave = new THREE.Line(wGeo, wMat);
+  g.add(head, wave);
+  g.renderOrder = 4;
+  photonGroup.add(g);
+  photons.push({
+    grp: g, head, wave, hMat, wMat,
+    t: i / PHOTON_MAX,
+    offY: (Math.sin(i * 12.7) * 0.14),
+    offZ: (Math.cos(i * 7.3) * 0.16),
+    phase: i * 1.1
+  });
+}
+scene.add(photonGroup);
+
+// 电子流池
+const ELEC_MAX = 28;
+const electrons = [];
+const elecGroup = new THREE.Group();
+const eGeo = new THREE.SphereGeometry(R_E, 16, 16);
+const eMatBase = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.45, roughness: 0.28 });
+const heroMat = new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0369a1', emissiveIntensity: 0.55, roughness: 0.22 });
+
+for (let i = 0; i < ELEC_MAX; i++) {
+  const isHero = (i === 0);
+  const m = new THREE.Mesh(eGeo, isHero ? heroMat : eMatBase);
+  m.visible = false;
+  m.renderOrder = 3;
+  elecGroup.add(m);
+  let face = null;
+  let vArr = null;
+  if (isHero && window.NB_SPRITES) {
+    face = window.NB_SPRITES.attachFace(THREE, m, 'charge-neg', 'cool', {
+      billboard: true,
+      size: 0.30,
+      offset: [0, 0, R_E + 0.02]
+    });
+    vArr = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 0.5, 0x0284c7, 0.16, 0.11);
+    vArr.visible = false;
+    elecGroup.add(vArr);
+  }
+  electrons.push({
+    mesh: m,
+    isHero,
+    face,
+    vArr,
+    active: false,
+    age: 0,
+    eFrac: 1.0,
+    y0: TUBE_Y,
+    z0: TUBE_Z,
+    vy: 0,
+    vz: 0,
+    xStart: -1.6,
+    xEnd: X_A_FACE - R_E - 0.008
+  });
+}
+scene.add(elecGroup);
+
+// 撞击/折返小光环特效
+const flashMat = new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+const flashRing = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.19, 24), flashMat);
+flashRing.rotation.y = Math.PI / 2;
+flashRing.renderOrder = 5;
+scene.add(flashRing);
+let flashAlpha = 0;
+
+function spawnElectron(slot, ph) {
+  slot.active = true;
+  slot.age = 0;
+  slot.eFrac = slot.isHero ? 1.0 : (0.20 + Math.random() * 0.80);
+  const zRel = slot.isHero ? 0.0 : (Math.random() - 0.5) * 0.58;
+  const yRel = slot.isHero ? 0.06 : (Math.random() - 0.5) * 0.56;
+  slot.y0 = TUBE_Y + yRel;
+  slot.z0 = TUBE_Z + zRel;
+  slot.vy = slot.isHero ? 0 : (Math.random() - 0.5) * 0.10;
+  slot.vz = slot.isHero ? 0 : (Math.random() - 0.5) * 0.10;
+  slot.xStart = xKInner(zRel) + R_E + 0.025;
+  slot.xEnd = X_A_FACE - R_E - 0.008;
+  slot.mesh.visible = ph.emit;
+}
+
+function resetElectrons() {
+  const ph = calcPhysics();
+  electrons.forEach((slot, i) => {
+    slot.active = false;
+    slot.mesh.visible = false;
+    if (slot.vArr) slot.vArr.visible = false;
+    if (ph.emit) {
+      spawnElectron(slot, ph);
+      // 分散初始相位，首帧立刻饱满呈现
+      slot.age = slot.isHero ? 0.08 : (i / ELEC_MAX) * 0.85;
+    }
+  });
+}
+
+/* ================= 8) CSS2D 器件标签 ================= */
+const labelGrp = new THREE.Group();
+function mkPLabel(text, cls, pos) {
+  const el = document.createElement('div');
+  el.className = 'plabel ' + (cls || '');
+  el.textContent = text;
+  const obj = new CSS2DObject(el);
+  obj.position.set(pos[0], pos[1], pos[2]);
+  labelGrp.add(obj);
+  return obj;
+}
+const lblK = mkPLabel('阴极 K (钾)', 'p-aux', [-1.85, TUBE_Y + 0.98, TUBE_Z]);
+mkPLabel('阳极 A', 'p-red', [1.55, TUBE_Y + 0.98, TUBE_Z]);
+mkPLabel('石英真空管', 'p-dim', [0.0, TUBE_Y + 1.48, TUBE_Z]);
+const lblLam = mkPLabel('单色光 λ=400nm', 'p-gold', [LAMP_HEAD.x, LAMP_HEAD.y + 0.55, LAMP_HEAD.z]);
+scene.add(labelGrp);
+
+/* ================= 实时便利贴 SVG（双模 I–U / Ek–ν） ================= */
+function renderLiveSVG(ph) {
+  const svg = $('live-svg');
+  if (!svg) return;
+  const W = 260, H = 150;
+  if (S.curveMode === 'iu') {
+    const px = u => 38 + ((u + 4.0) / 10.0) * 204;   // U: -4 ~ +6
+    const py = i => 122 - (i / 28.0) * 96;           // I: 0 ~ 28 μA
+    const y0 = py(0), x0 = px(0);
+    let d100 = '', dCur = '';
+    for (let u = -4.0; u <= 6.01; u += 0.1) {
+      const i100 = calcCurrent(u, ph.uc, ph.emit ? 25.0 : 0);
+      const iCur = calcCurrent(u, ph.uc, ph.iSat);
+      d100 += (d100 ? 'L' : 'M') + px(u).toFixed(1) + ',' + py(i100).toFixed(1);
+      dCur += (dCur ? 'L' : 'M') + px(u).toFixed(1) + ',' + py(iCur).toFixed(1);
+    }
+    const dotX = px(S.u), dotY = py(ph.curI);
+    const ucX = px(-ph.uc);
+    svg.innerHTML = `
+      <line x1="28" y1="${y0}" x2="246" y2="${y0}" stroke="#475569" stroke-width="1.4"/>
+      <line x1="${x0}" y1="130" x2="${x0}" y2="16" stroke="#475569" stroke-width="1.4"/>
+      <text x="242" y="${y0 + 13}" font-size="10.5" fill="#334155" text-anchor="end">U / V</text>
+      <text x="${x0 + 5}" y="22" font-size="10.5" fill="#334155">I / μA</text>
+      <text x="${px(-4)}" y="${y0 + 12}" font-size="9" fill="#64748b" text-anchor="middle">-4</text>
+      <text x="${px(0) + 4}" y="${y0 + 12}" font-size="9" fill="#64748b">0</text>
+      <text x="${px(6)}" y="${y0 + 12}" font-size="9" fill="#64748b" text-anchor="middle">+6</text>
+      ${ph.emit ? `
+        <line x1="34" y1="${py(ph.iSat).toFixed(1)}" x2="242" y2="${py(ph.iSat).toFixed(1)}" stroke="#f59e0b" stroke-width="1.1" stroke-dasharray="4 3"/>
+        <text x="240" y="${(py(ph.iSat) - 3).toFixed(1)}" font-size="9.5" fill="#b45309" text-anchor="end">Iₘ=${ph.iSat.toFixed(1)}μA</text>
+        <path d="${d100}" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/>
+        <path d="${dCur}" fill="none" stroke="#4f46e5" stroke-width="2.4"/>
+        <circle cx="${ucX.toFixed(1)}" cy="${y0}" r="3.8" fill="#e11d48"/>
+        <text x="${(ucX < 85 ? ucX + 5 : ucX - 4).toFixed(1)}" y="${y0 - 7}" font-size="9.2" fill="#be123c" text-anchor="${ucX < 85 ? 'start' : 'end'}">-Uc=${(-ph.uc).toFixed(2)}</text>
+      ` : `
+        <path d="${dCur}" fill="none" stroke="#e11d48" stroke-width="2.5"/>
+        <text x="148" y="68" font-size="11.5" font-weight="700" fill="#be123c" text-anchor="middle">ν &lt; ν₀：I 恒为 0</text>
+      `}
+      <circle cx="${dotX.toFixed(1)}" cy="${dotY.toFixed(1)}" r="5" fill="#f59e0b" stroke="#fff" stroke-width="1.6"/>
+      <text x="${Math.min(242, Math.max(40, dotX)).toFixed(1)}" y="${Math.max(24, dotY - 9).toFixed(1)}" font-size="9.2" font-weight="700" fill="#1e293b" text-anchor="middle">(${S.u.toFixed(2)}, ${ph.curI.toFixed(1)})</text>
+      <text x="12" y="14" font-size="9" fill="#64748b">虚线=100%光强(同Uᶜ)</text>
+    `;
+  } else {
+    // Ek–ν 平行直线对比 (ν: 0 ~ 16 ×10^14 Hz, Ek: 0 ~ 5 eV)
+    const px = nu => 34 + (nu / 16.5) * 212;
+    const py = ek => 122 - (ek / 5.0) * 96;
+    const lines = [
+      { key: 'cs', col: '#16a34a', lbl: 'Cs(1.90)' },
+      { key: 'k',  col: '#2563eb', lbl: 'K(2.25)' },
+      { key: 'w',  col: '#dc2626', lbl: 'W(4.54)' }
+    ];
+    if (S.mat === 'na' || S.mat === 'zn') {
+      lines.push({ key: S.mat, col: '#9333ea', lbl: `${METALS[S.mat].sym}(${METALS[S.mat].W0.toFixed(2)})` });
+    }
+    const linePaths = lines.map(L => {
+      const w0 = METALS[L.key].W0;
+      const nu0 = (w0 / HC) * 3000;
+      const nuEnd = 16.2;
+      const ekEnd = Math.min(5.0, (HC / 3000) * nuEnd - w0);
+      const x1 = px(nu0), y1 = py(0);
+      const nuTop = Math.min(nuEnd, ((5.0 + w0) / HC) * 3000);
+      const x2 = px(nuTop), y2 = py((HC / 3000) * nuTop - w0);
+      const isCur = L.key === S.mat;
+      const sw = isCur ? 2.8 : 1.5;
+      return `
+        <line x1="${x1.toFixed(1)}" y1="${y1}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${L.col}" stroke-width="${sw}" opacity="${isCur ? 1 : 0.72}"/>
+        <circle cx="${x1.toFixed(1)}" cy="${y1}" r="2.6" fill="${L.col}"/>
+        <text x="${Math.min(246, x2 + 2).toFixed(1)}" y="${Math.max(18, y2 + 9).toFixed(1)}" font-size="8.6" font-weight="${isCur ? '700' : '400'}" fill="${L.col}" text-anchor="end">${L.lbl}</text>
+      `;
+    }).join('');
+    const curX = px(Math.min(16.2, ph.nu14));
+    const curY = py(Math.min(5.0, ph.ekMax));
+    svg.innerHTML = `
+      <line x1="28" y1="122" x2="250" y2="122" stroke="#475569" stroke-width="1.4"/>
+      <line x1="34" y1="130" x2="34" y2="16" stroke="#475569" stroke-width="1.4"/>
+      <text x="248" y="136" font-size="9.6" fill="#334155" text-anchor="end">ν / 10¹⁴Hz</text>
+      <text x="38" y="21" font-size="9.8" fill="#334155">Ek / eV</text>
+      ${[5, 10, 15].map(v => `<text x="${px(v).toFixed(1)}" y="135" font-size="8.5" fill="#64748b" text-anchor="middle">${v}</text>`).join('')}
+      ${[1, 2, 3, 4].map(e => `<text x="29" y="${(py(e) + 3).toFixed(1)}" font-size="8.5" fill="#64748b" text-anchor="end">${e}</text>`).join('')}
+      ${linePaths}
+      <line x1="${curX.toFixed(1)}" y1="122" x2="${curX.toFixed(1)}" y2="20" stroke="#f59e0b" stroke-width="1.3" stroke-dasharray="3 3"/>
+      <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="4.8" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+      <text x="130" y="14" font-size="9.2" font-weight="700" fill="#4338ca" text-anchor="middle">各直线平行 · 斜率恒为 h</text>
+    `;
+  }
+}
+
+/* ================= 同步所有 UI 读数与材质 ================= */
+function syncAll(needResetElec = false) {
+  const ph = calcPhysics();
+  const hex = lamToHex(S.lam);
+
+  $('o-lam').textContent = `${S.lam} nm`;
+  $('o-int').textContent = `${S.inten}%`;
+  $('o-u').textContent = `${S.u >= 0 ? '+' : ''}${S.u.toFixed(2)} V`;
+  $('o-mat').textContent = `W₀=${ph.m.W0.toFixed(2)}`;
+  $('s-lam').style.setProperty('--c', hex);
+
+  $('r-hv').textContent = `${ph.hv.toFixed(2)} eV`;
+  $('r-ek').textContent = `${ph.ekMax.toFixed(2)} eV`;
+  $('r-uc').textContent = `${ph.uc.toFixed(2)} V`;
+  $('r-i').textContent = `${ph.curI.toFixed(2)} μA`;
+  const rState = $('r-state');
+  if (!ph.emit) {
+    rState.className = 'no';
+    rState.textContent = `✘ 低于截止频率 (${bandName(S.lam)} ${ph.hv.toFixed(2)} < ${ph.m.W0.toFixed(2)} eV)，零光电子`;
+  } else if (S.u <= -ph.uc + 1e-3) {
+    rState.className = 'no';
+    rState.textContent = `⛔ 达到/超过遏止电压 (${S.u.toFixed(2)} ≤ −${ph.uc.toFixed(2)} V)，电子折返 I=0`;
+  } else if (S.u >= 2.6) {
+    rState.className = 'ok';
+    rState.textContent = `✔ 超过截止频率，正向加压接近饱和光电流 (${ph.iSat.toFixed(1)} μA)`;
+  } else {
+    rState.className = 'ok';
+    rState.textContent = `✔ 发生光电效应：${S.u < 0 ? '部分快电子克服反向场到达 A' : '正向加速收集光电子'}`;
+  }
+
+  $('n-hv').textContent = `${ph.hv.toFixed(2)} eV`;
+  $('n-w0').textContent = `${ph.m.W0.toFixed(2)} eV`;
+  $('n-ek').textContent = `${ph.ekMax.toFixed(2)} eV`;
+  $('n-uc').textContent = `${ph.uc.toFixed(2)} V`;
+  $('n-i').textContent = `${ph.curI.toFixed(2)} μA`;
+  $('n-mat').textContent = ph.m.name;
+  $('n-nu').textContent = `${ph.nu14.toFixed(2)}×10¹⁴ Hz`;
+  $('n-nu0').textContent = `${ph.nu0_14.toFixed(2)}×10¹⁴ Hz`;
+  $('n-lam0').textContent = `${ph.lam0.toFixed(1)} nm`;
+  $('n-isat').textContent = `${ph.iSat.toFixed(1)} μA`;
+  $('n-status').textContent = !ph.emit
+    ? '🚫 未发生光电效应（光强无效）'
+    : (S.u <= -ph.uc + 1e-3 ? '⛔ 电子全部折返（I = 0）' : (S.u >= 2.6 ? '✅ 接近饱和光电流 Iₘ' : '⚡ 光电子飞向阳极 A'));
+
+  $('live-sub').innerHTML = `👉 当前代入：<b>hν = 1240 / ${S.lam} = ${ph.hv.toFixed(2)} eV</b>，${ph.m.name} <b>W₀ = ${ph.m.W0.toFixed(2)} eV</b> ⇒ ${
+    ph.emit
+      ? `<b>E<sub>km</sub> = ${ph.hv.toFixed(2)} − ${ph.m.W0.toFixed(2)} = ${ph.ekMax.toFixed(2)} eV</b>，遏止电压 <b>U<sub>c</sub> = ${ph.uc.toFixed(2)} V</b>。`
+      : `<span class="red">hν &lt; W₀，打不出光电子，I = 0 μA！</span>`
+  }`;
+
+  // 同步 3D 光学与金属材质
+  cathodeMat.color.set(ph.m.tint);
+  lensMat.color.set(hex);
+  lensMat.emissive.set(hex);
+  beamMat.color.set(hex);
+  beamMat.opacity = S.showPhotons ? (0.06 + (S.inten / 100) * 0.16) : 0;
+  spotMat.color.set(hex);
+  spotMat.opacity = 0.25 + (S.inten / 100) * 0.50;
+  photons.forEach(p => { p.hMat.color.set(hex); p.wMat.color.set(hex); });
+
+  lblK.element.textContent = `阴极 K (${ph.m.sym})`;
+  lblLam.element.textContent = `${bandName(S.lam)} λ=${S.lam}nm`;
+  labelGrp.visible = S.showLabels;
+  photonGroup.visible = S.showPhotons;
+  eFieldGroup.visible = S.showEfield && Math.abs(S.u) >= 0.02;
+  const eDir = S.u > 0 ? -1 : 1; // U>0: A(+) -> K(-), E 向左; U<0: K(+) -> A(-), E 向右
+  const eLen = 0.55 + (Math.abs(S.u) / 6.0) * 0.72;
+  eArrows.forEach(a => {
+    a.setDirection(new THREE.Vector3(eDir, 0, 0));
+    a.position.x = -eDir * eLen * 0.5;
+    a.setLength(eLen, 0.22, 0.13);
+  });
+
+  drawPSU(S.u);
+  drawMeter(ph.curI);
+  renderLiveSVG(ph);
+
+  $('btn-curve-iu').classList.toggle('on', S.curveMode === 'iu');
+  $('btn-curve-ek').classList.toggle('on', S.curveMode === 'ek');
+
+  if (needResetElec) resetElectrons();
+}
+
+function applyPreset(key) {
+  const p = PRESETS[key];
+  if (!p) return;
+  S.preset = key;
+  S.mat = p.mat;
+  S.lam = p.lam;
+  S.inten = p.inten;
+  S.u = p.u;
+  S.curveMode = p.curve;
+  $('s-mat').value = p.mat;
+  $('s-lam').value = p.lam;
+  $('s-int').value = p.inten;
+  $('s-u').value = p.u;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+  S.playing = true;
+  $('b-play').textContent = '⏸ 暂停';
+  syncAll(true);
+  showToast(p.msg, 3200);
+}
+
+/* ================= 控件绑定 ================= */
+document.querySelectorAll('.pbtn, .demo').forEach(btn => {
+  btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+});
+$('s-lam').addEventListener('input', e => {
+  S.lam = Number(e.target.value);
+  syncAll(!calcPhysics().emit);
+});
+$('s-int').addEventListener('input', e => {
+  S.inten = Number(e.target.value);
+  syncAll(false);
+});
+$('s-u').addEventListener('input', e => {
+  S.u = Number(e.target.value);
+  syncAll(false);
+});
+$('s-mat').addEventListener('change', e => {
+  S.mat = e.target.value;
+  syncAll(true);
+});
+$('chk-photons').addEventListener('change', e => { S.showPhotons = e.target.checked; syncAll(false); });
+$('chk-efield').addEventListener('change', e => { S.showEfield = e.target.checked; syncAll(false); });
+$('chk-labels').addEventListener('change', e => { S.showLabels = e.target.checked; syncAll(false); });
+$('btn-curve-iu').addEventListener('click', () => { S.curveMode = 'iu'; syncAll(false); });
+$('btn-curve-ek').addEventListener('click', () => { S.curveMode = 'ek'; syncAll(false); });
+
+$('b-play').addEventListener('click', () => {
+  S.playing = !S.playing;
+  $('b-play').textContent = S.playing ? '⏸ 暂停' : '▶ 播放';
+});
+$('b-reset').addEventListener('click', () => {
+  applyPreset(S.preset);
+});
+
+const VIEWS = {
+  persp: { pos: [1.2, 4.9, 10.6], tgt: [0, 1.55, 0.1] },
+  front: { pos: [0.0, 2.2, 9.8],  tgt: [0, 1.75, -0.3] },
+  top:   { pos: [0.0, 11.4, 2.8], tgt: [0, 0.5, 0.2] }
+};
+document.querySelectorAll('.hud.tr button[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const v = VIEWS[btn.dataset.view];
+    if (!v) return;
+    document.querySelectorAll('.hud.tr button[data-view]').forEach(x => x.classList.toggle('on', x === btn));
+    camera.position.set(v.pos[0], v.pos[1], v.pos[2]);
+    controls.target.set(v.tgt[0], v.tgt[1], v.tgt[2]);
+    controls.update();
+  });
+});
+
+/* ================= 笔记本 rough.js 手绘教学图（含 SVG 降级） ================= */
+async function drawFigures() {
+  let rough = null;
+  try {
+    const mod = await import('https://esm.sh/roughjs@4.6.6');
+    rough = mod.default || mod;
+  } catch (e) { rough = null; }
+
+  const mkEl = (svg, tag, attrs) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    svg.appendChild(el);
+    return el;
+  };
+
+  // 图1：真空光电管原理图
+  const f1 = $('fig-1');
+  if (f1) {
+    f1.innerHTML = '';
+    if (rough) {
+      const rc = rough.svg(f1);
+      f1.appendChild(rc.rectangle(78, 28, 284, 96, { stroke: '#1f3a6e', strokeWidth: 2, fill: 'rgba(224,242,254,0.38)', fillStyle: 'solid', roughness: 1.2 }));
+      f1.appendChild(rc.arc(132, 76, 52, 74, Math.PI * 0.65, Math.PI * 1.35, false, { stroke: '#4f46e5', strokeWidth: 4, roughness: 0.9 }));
+      f1.appendChild(rc.line(316, 44, 316, 108, { stroke: '#e11d48', strokeWidth: 4, roughness: 0.9 }));
+      f1.appendChild(rc.line(36, 76, 106, 76, { stroke: '#2563eb', strokeWidth: 2 }));
+      f1.appendChild(rc.line(316, 76, 404, 76, { stroke: '#e11d48', strokeWidth: 2 }));
+      f1.appendChild(rc.line(36, 76, 36, 142, { stroke: '#2563eb', strokeWidth: 2 }));
+      f1.appendChild(rc.line(404, 76, 404, 142, { stroke: '#e11d48', strokeWidth: 2 }));
+      f1.appendChild(rc.line(36, 142, 404, 142, { stroke: '#475569', strokeWidth: 2 }));
+      f1.appendChild(rc.circle(265, 142, 26, { stroke: '#0f172a', fill: '#fff', fillStyle: 'solid', strokeWidth: 1.8 }));
+      f1.appendChild(rc.line(210, 10, 126, 62, { stroke: '#7c3aed', strokeWidth: 2.2 }));
+      f1.appendChild(rc.line(232, 16, 132, 76, { stroke: '#7c3aed', strokeWidth: 2.2 }));
+      f1.appendChild(rc.line(138, 66, 292, 66, { stroke: '#0284c7', strokeWidth: 2, strokeLineDash: [6, 4] }));
+      f1.appendChild(rc.line(140, 86, 292, 86, { stroke: '#0284c7', strokeWidth: 2, strokeLineDash: [6, 4] }));
+    } else {
+      mkEl(f1, 'rect', { x: 78, y: 28, width: 284, height: 96, rx: 38, stroke: '#1f3a6e', 'stroke-width': 2, fill: 'rgba(224,242,254,0.38)' });
+      mkEl(f1, 'line', { x1: 316, y1: 44, x2: 316, y2: 108, stroke: '#e11d48', 'stroke-width': 4 });
+    }
+    [
+      [112, 118, '阴极 K', '#4338ca'],
+      [318, 120, '阳极 A', '#be123c'],
+      [252, 22, '单色光子 hν', '#6d28d9'],
+      [220, 60, '光电子 e⁻', '#0369a1'],
+      [265, 146, 'μA', '#0f172a'],
+      [162, 156, '可调直流电源 U', '#334155']
+    ].forEach(([x, y, t, c]) => {
+      const tx = mkEl(f1, 'text', { x, y, fill: c, 'font-size': 11.5, 'font-weight': 700, 'text-anchor': 'middle' });
+      tx.textContent = t;
+    });
+  }
+
+  // 图2：I-U 伏安曲线
+  const f2 = $('fig-2');
+  if (f2) {
+    f2.innerHTML = '';
+    if (rough) {
+      const rc = rough.svg(f2);
+      f2.appendChild(rc.line(36, 130, 412, 130, { stroke: '#1e293b', strokeWidth: 2, roughness: 0.9 }));
+      f2.appendChild(rc.line(184, 144, 184, 18, { stroke: '#1e293b', strokeWidth: 2, roughness: 0.9 }));
+      f2.appendChild(rc.path('M 116 130 Q 152 126 184 82 Q 224 44 396 40', { stroke: '#4f46e5', strokeWidth: 2.8, fill: 'none' }));
+      f2.appendChild(rc.path('M 116 130 Q 154 128 184 102 Q 224 80 396 78', { stroke: '#0284c7', strokeWidth: 2.3, fill: 'none', strokeLineDash: [6, 4] }));
+      f2.appendChild(rc.circle(116, 130, 8, { fill: '#e11d48', stroke: '#e11d48', fillStyle: 'solid' }));
+    } else {
+      mkEl(f2, 'line', { x1: 36, y1: 130, x2: 412, y2: 130, stroke: '#1e293b', 'stroke-width': 2 });
+      mkEl(f2, 'line', { x1: 184, y1: 144, x2: 184, y2: 18, stroke: '#1e293b', 'stroke-width': 2 });
+    }
+    [
+      [408, 146, 'U / V', '#1e293b'],
+      [194, 24, 'I', '#1e293b'],
+      [112, 147, '−Uc（相同）', '#be123c'],
+      [350, 34, '强光 Iₘ₁', '#4338ca'],
+      [350, 72, '弱光 Iₘ₂', '#0369a1']
+    ].forEach(([x, y, t, c]) => {
+      const tx = mkEl(f2, 'text', { x, y, fill: c, 'font-size': 11.5, 'font-weight': 700, 'text-anchor': 'middle' });
+      tx.textContent = t;
+    });
+  }
+
+  // 图3：Ek-ν 平行斜线
+  const f3 = $('fig-3');
+  if (f3) {
+    f3.innerHTML = '';
+    if (rough) {
+      const rc = rough.svg(f3);
+      f3.appendChild(rc.line(44, 108, 408, 108, { stroke: '#1e293b', strokeWidth: 2, roughness: 0.9 }));
+      f3.appendChild(rc.line(62, 152, 62, 14, { stroke: '#1e293b', strokeWidth: 2, roughness: 0.9 }));
+      f3.appendChild(rc.line(112, 108, 242, 30, { stroke: '#16a34a', strokeWidth: 2.6 }));
+      f3.appendChild(rc.line(148, 108, 278, 30, { stroke: '#2563eb', strokeWidth: 2.6 }));
+      f3.appendChild(rc.line(232, 108, 362, 30, { stroke: '#e11d48', strokeWidth: 2.6 }));
+      f3.appendChild(rc.line(62, 138, 112, 108, { stroke: '#16a34a', strokeWidth: 1.6, strokeLineDash: [5, 4] }));
+      f3.appendChild(rc.circle(62, 138, 6, { fill: '#16a34a', stroke: '#16a34a', fillStyle: 'solid' }));
+    } else {
+      mkEl(f3, 'line', { x1: 44, y1: 108, x2: 408, y2: 108, stroke: '#1e293b', 'stroke-width': 2 });
+      mkEl(f3, 'line', { x1: 62, y1: 152, x2: 62, y2: 14, stroke: '#1e293b', 'stroke-width': 2 });
+      mkEl(f3, 'line', { x1: 112, y1: 108, x2: 242, y2: 30, stroke: '#16a34a', 'stroke-width': 2.4 });
+      mkEl(f3, 'line', { x1: 148, y1: 108, x2: 278, y2: 30, stroke: '#2563eb', 'stroke-width': 2.4 });
+      mkEl(f3, 'line', { x1: 232, y1: 108, x2: 362, y2: 30, stroke: '#e11d48', 'stroke-width': 2.4 });
+      mkEl(f3, 'line', { x1: 62, y1: 138, x2: 112, y2: 108, stroke: '#16a34a', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' });
+    }
+    [
+      [402, 124, 'ν', '#1e293b'],
+      [82, 21, 'E_km', '#1e293b'],
+      [238, 22, '铯 Cs', '#15803d'],
+      [284, 22, '钾 K', '#1d4ed8'],
+      [362, 22, '钨 W', '#be123c'],
+      [42, 142, '−W₀', '#15803d'],
+      [246, 142, '斜率 k 恒为普朗克常量 h（三线平行）', '#4338ca']
+    ].forEach(([x, y, t, c]) => {
+      const tx = mkEl(f3, 'text', { x, y, fill: c, 'font-size': 11.2, 'font-weight': 700, 'text-anchor': 'middle' });
+      tx.textContent = t;
+    });
+  }
+}
+
+/* ================= 渲染循环与精确运动学更新 ================= */
+const basisU = new THREE.Vector3(0, 1, 0).cross(lampDir).normalize();
+if (basisU.lengthSq() < 1e-4) basisU.set(1, 0, 0);
+const basisV = lampDir.clone().cross(basisU).normalize();
+
+function updatePhotons(dt, ph) {
+  // 光强越高，可见光子越多、波包频率随 1/λ 变密
+  const activeCount = Math.max(4, Math.round((S.inten / 100) * PHOTON_MAX));
+  const waveFreq = 2.0 + ((700 - S.lam) / 500) * 6.5;
+  const speed = 0.78;
+  photons.forEach((p, idx) => {
+    if (!S.showPhotons || idx >= activeCount) {
+      p.grp.visible = false;
+      return;
+    }
+    p.grp.visible = true;
+    p.t += dt * speed;
+    if (p.t >= 1.0) {
+      p.t -= 1.0;
+      if (!ph.emit) {
+        flashRing.position.set(xKInner(0) + 0.03, TUBE_Y + p.offY * 0.5, TUBE_Z + p.offZ * 0.5);
+        flashMat.color.set(lamToHex(S.lam));
+        flashAlpha = 0.36;
+      }
+    }
+    const basePos = new THREE.Vector3().lerpVectors(LENS_TIP, TARGET_K, p.t);
+    basePos.addScaledVector(basisU, p.offY * (1 - p.t * 0.35));
+    basePos.addScaledVector(basisV, p.offZ * (1 - p.t * 0.35));
+    p.head.position.copy(basePos);
+
+    const posAttr = p.wave.geometry.getAttribute('position');
+    const tailLen = 0.52;
+    for (let k = 0; k < pWavePtsCount; k++) {
+      const f = k / (pWavePtsCount - 1);
+      const backDist = f * tailLen;
+      const env = Math.sin(f * Math.PI);
+      const amp = 0.075 * env;
+      const sVal = Math.sin(f * waveFreq * Math.PI * 2 - S.simT * 14 + p.phase);
+      const wx = basePos.x - lampDir.x * backDist + basisU.x * amp * sVal;
+      const wy = basePos.y - lampDir.y * backDist + basisU.y * amp * sVal;
+      const wz = basePos.z - lampDir.z * backDist + basisU.z * amp * sVal;
+      posAttr.setXYZ(k, wx, wy, wz);
+    }
+    posAttr.needsUpdate = true;
+  });
+}
+
+function updateElectrons(dt, ph) {
+  let anodeHit = false;
+  if (!ph.emit) {
+    electrons.forEach(s => {
+      s.mesh.visible = false;
+      if (s.vArr) s.vArr.visible = false;
+    });
+    anodeMat.emissiveIntensity *= 0.85;
+    return;
+  }
+
+  const activeMax = Math.max(4, Math.round((S.inten / 100) * ELEC_MAX));
+  const K_E = 1.65; // xi/s per sqrt(eV)
+  const aXi = (K_E * K_E * 0.5) * S.u; // 精确解析加速度：v² = v0² + 2*aXi*xi
+
+  electrons.forEach((slot, idx) => {
+    if (idx >= activeMax) {
+      slot.mesh.visible = false;
+      if (slot.vArr) slot.vArr.visible = false;
+      return;
+    }
+    if (!slot.active) spawnElectron(slot, ph);
+    slot.age += dt;
+
+    const ex0 = Math.max(0.01, slot.eFrac * ph.ekMax);
+    const v0 = K_E * Math.sqrt(ex0);
+    const xi = v0 * slot.age + 0.5 * aXi * slot.age * slot.age;
+    const vXi = v0 + aXi * slot.age;
+
+    // 精确判定是否抵达阳极 A 或折返回阴极 K
+    const canReach = (S.u >= 0) || (ex0 > -S.u + 1e-4);
+    if (xi >= 1.0 && canReach) {
+      anodeHit = true;
+      flashRing.position.set(X_A_FACE - 0.02, Math.max(TUBE_Y - 0.42, Math.min(TUBE_Y + 0.42, slot.y0)), slot.z0);
+      flashMat.color.set('#38bdf8');
+      flashAlpha = 0.65;
+      spawnElectron(slot, ph);
+      return;
+    }
+    if (xi < 0 && slot.age > 0.08) {
+      spawnElectron(slot, ph);
+      return;
+    }
+
+    // 严格钳位 [0, 1]，确保在 U = -Uc 临界处绝不穿阳极板或阴极板！
+    const xiClamped = Math.max(0.0, Math.min(1.0, xi));
+    const xPos = slot.xStart + xiClamped * (slot.xEnd - slot.xStart);
+    const yPos = Math.max(TUBE_Y - 0.46, Math.min(TUBE_Y + 0.46, slot.y0 + slot.vy * slot.age));
+    const zPos = Math.max(TUBE_Z - 0.46, Math.min(TUBE_Z + 0.46, slot.z0 + slot.vz * slot.age));
+
+    slot.mesh.visible = true;
+    slot.mesh.position.set(xPos, yPos, zPos);
+
+    if (slot.isHero && slot.face) {
+      if (S.u < -0.05 && xiClamped > 0.85 && Math.abs(vXi) < 0.35) {
+        slot.face.setMood('panic');
+      } else if (vXi < -0.05) {
+        slot.face.setMood('dizzy');
+      } else if (S.u < -0.05) {
+        slot.face.setMood('sweat');
+      } else if (S.u > 1.0) {
+        slot.face.setMood('rush');
+      } else {
+        slot.face.setMood('cool');
+      }
+      if (slot.vArr) {
+        if (Math.abs(vXi) < 0.05) {
+          slot.vArr.visible = false; // 隐藏零速度矢量
+        } else {
+          slot.vArr.visible = true;
+          slot.vArr.position.set(xPos, yPos + R_E + 0.04, zPos);
+          slot.vArr.setDirection(new THREE.Vector3(vXi >= 0 ? 1 : -1, 0, 0));
+          slot.vArr.setLength(Math.min(0.85, 0.22 + Math.abs(vXi) * 0.16), 0.16, 0.10);
+        }
+      }
+    }
+  });
+
+  if (anodeHit) {
+    anodeMat.emissiveIntensity = Math.min(0.65, anodeMat.emissiveIntensity + 0.18);
+  } else {
+    anodeMat.emissiveIntensity *= 0.90;
+  }
+}
+
+function updateWirePulses(dt, ph) {
+  const show = ph.curI > 0.05;
+  const spd = 0.25 + (ph.curI / 25) * 1.15;
+  wirePulses.forEach(wp => {
+    wp.mesh.visible = show;
+    if (!show) return;
+    wp.u = (wp.u + dt * spd * wp.dir + 1) % 1;
+    wp.mesh.position.copy(wp.curve.getPointAt(wp.u));
+  });
+}
+
+/* ================= ResizeObserver（防 0 尺寸报错） ================= */
+function onResize() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  if (w > 0 && h > 0) {
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    labelRenderer.setSize(w, h);
+  }
+}
+new ResizeObserver(onResize).observe(stage);
+onResize();
+
+let lastTs = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+
+  const ph = calcPhysics();
+  if (S.playing) {
+    S.simT += dt;
+    updatePhotons(dt, ph);
+    updateElectrons(dt, ph);
+    updateWirePulses(dt, ph);
+    if (flashAlpha > 0.01) {
+      flashAlpha = Math.max(0, flashAlpha - dt * 1.6);
+      flashMat.opacity = flashAlpha;
+      flashRing.visible = true;
+    } else {
+      flashRing.visible = false;
+    }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+
+/* ================= 启动初始化 ================= */
+syncAll(true);
+drawFigures();
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

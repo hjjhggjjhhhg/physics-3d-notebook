@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>核衰变与磁场偏转双圆 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#2563eb; --c3:#16a34a; --c4:#ea580c; --aux:#7c3aed;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#e4e0fb;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.95);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.vlabel sub,.vlabel sup{font-size:9.5px}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-blue{background:rgba(37,99,235,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(124,58,237,.92);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.93);color:#1e293b;border:1px solid #cbd5e1}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 190px)}
+.hud-card{background:rgba(15,24,48,.78);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.85;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.4px;line-height:1.52;min-width:265px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.84;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.97);color:#1e293b;border:2.5px solid #7c3aed;border-radius:14px;padding:9px 16px;
+  font-size:14.2px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.26);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(15,23,44,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:9px 13px 10px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;align-items:center}
+.pbtn{font:700 12px var(--hand);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.11);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.25)}
+.pbtn.active{background:linear-gradient(135deg,#8b5cf6,#6d28d9);border-color:#ddd6fe;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:5px 15px}
+.sl{display:grid;grid-template-columns:84px 1fr 62px;align-items:center;gap:5px;font-size:12.4px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.6px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.24);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.p-acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;align-items:center}
+.act-btn{font:700 12.6px var(--hand);border:none;border-radius:9px;padding:5px 12px;cursor:pointer;color:#fff;background:rgba(255,255,255,.17);transition:.15s}
+.act-btn:hover{background:rgba(255,255,255,.30)}
+.act-btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a);box-shadow:0 3px 10px rgba(255,106,26,.35)}
+.p-note{margin-left:auto;font-size:11.4px;color:#cbd5e1;opacity:.92}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:24px 24px 86px 56px;font-size:15.6px;line-height:1.66}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:25px;letter-spacing:1px;color:#1a2233}
+.head h1 span{display:block;font-size:13.2px;color:#556;font-weight:400;margin-top:2px}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:18px}
+.main section{margin-bottom:22px}
+h2{font-size:19.5px;color:#1a2233;display:inline-block;margin:3px 0 7px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.hlg{background:linear-gradient(transparent 55%,rgba(110,231,160,.55) 55%)}
+.hlp{background:linear-gradient(transparent 55%,rgba(216,180,254,.65) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.m{font-style:italic}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.22;white-space:nowrap}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
+.nuc{display:inline-flex;flex-direction:column;vertical-align:middle;font-size:10.5px;line-height:1;text-align:right;margin-right:1px}
+.formula{margin:7px 0 7px 4px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.74);font-size:16px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.74);font-size:14px}
+svg.fig{display:block;width:100%;max-width:448px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#64748b;margin:-2px 0 5px}
+.demo{font:700 13.4px var(--hand);color:var(--ink);background:rgba(255,255,255,.88);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:6px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.2px;background:rgba(255,255,255,.76)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 6px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.55)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 13px 11px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.6px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:92px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.5px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.6px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.2px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px;background:rgba(255,255,255,.55);border-radius:6px}
+.sticky2{margin-top:15px;background:#e6ddff;transform:rotate(-1.1deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: 'α 衰变·外切双圆', sections: ['s1'] },
+  { title: 'β 衰变·内切双圆', sections: ['s2'], foldTables: true },
+  { title: '半衰期统计规律', sections: ['s3'] },
+  { title: '质能方程与例题', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- ===================== 左：3D 舞台 ===================== -->
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">核衰变与磁场偏转双圆<small>选择性必修第三册 · 原子核</small></div>
+        <div class="legend">
+          <span><i style="background:#e11d48"></i>反冲核 (+Z<sub>子</sub>e)</span>
+          <span><i style="background:#f59e0b"></i>α (+2e)</span>
+          <span><i style="background:#2563eb"></i>β (−e)</span>
+          <span><i style="background:#16a34a"></i>洛伦兹力 F<sub>洛</sub></span>
+        </div>
+        <div class="readout">
+          模式 <b id="r-mode">α 衰变 · 外切双圆</b><br>
+          方程 <b id="r-eq">²³⁸₉₂U → ²³⁴₉₀Th + ⁴₂He</b><br>
+          半径 <b id="r-r12">R_α=19.7 cm / R_反=0.44 cm</b> ｜ 动能比 <b id="r-ek">58.5:1</b><br>
+          <span class="muted" id="r-extra">动量守恒 p₁=p₂=176.9 MeV/c · 磁场 B 垂直纸面向里 (×)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud tr">
+      <button class="chip on" data-view="persp">🎥 斜视</button>
+      <button class="chip" data-view="front">👁️ 正视</button>
+      <button class="chip" data-view="top">🗺️ 俯视</button>
+      <label class="chip"><input type="checkbox" id="chk-force" checked> 洛伦兹力箭头</label>
+      <label class="chip"><input type="checkbox" id="chk-field" checked> 磁场 × 标定</label>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① α 衰变·外切双圆</button>
+        <button class="pbtn" data-preset="p2">② β 衰变·内切双圆</button>
+        <button class="pbtn" data-preset="p3">③ 半衰期 64 核统计</button>
+        <button class="pbtn" data-preset="p4">④ 质量亏损与结合能</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">母核电荷 <b>Z</b></span>
+          <input type="range" id="s-z" min="6" max="92" step="1" value="92" style="--c:#f43f5e"><output id="o-z">Z = 92</output></label>
+        <label class="sl"><span class="nm">磁场强度 <b>B</b></span>
+          <input type="range" id="s-b" min="0.5" max="3.0" step="0.1" value="1.5" style="--c:#38bdf8"><output id="o-b">1.5 T</output></label>
+        <label class="sl"><span class="nm">半衰期 <b>τ</b></span>
+          <input type="range" id="s-tau" min="1.0" max="5.0" step="0.2" value="2.0" style="--c:#22c55e"><output id="o-tau">2.0 s</output></label>
+        <label class="sl"><span class="nm">视觉缩放 <b>γ</b></span>
+          <input type="range" id="s-comp" min="0.20" max="1.00" step="0.02" value="0.38" style="--c:#a855f7"><output id="o-comp">γ = 0.38</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放衰变</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+        <span class="p-note">提示：γ=1.00 为真实比例 45:1；调小 γ 可清晰看清外切/内切双圆</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+
+  <!-- ===================== 右：方格笔记本 ===================== -->
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>核衰变与磁场偏转双圆<span>选择性必修第三册 · 原子核 · 核反应、衰变双圆与质能方程</span></h1>
+        <div class="date">No. 53<br>选修第三册</div>
+      </div>
+      <div class="toc"></div>
+
+      <div class="layout">
+        <div class="main">
+          <!-- ===== 第 1 页：α 衰变 · 外切双圆 ===== -->
+          <section id="s1">
+            <h2><span class="no">1</span>静止核 α 衰变与外切双圆</h2>
+            <p>静止母核发生衰变时，内力远大于外力，满足<span class="hl">质量数守恒、电荷数守恒与动量守恒</span>：</p>
+            <div class="formula key">
+              <div class="row"><span class="nuc"><span>A</span><span>Z</span></span>X → <span class="nuc"><span>A−4</span><span>Z−2</span></span>Y + <span class="nuc"><span>4</span><span>2</span></span>He　　|<b>p</b><sub>α</sub>| = |<b>p</b><sub>反</sub>| = <span class="m">p</span></div>
+              <div class="row"><span class="m">R</span> = <span class="frac"><span>mv</span><span>|q|B</span></span> = <span class="frac"><span>p</span><span>|q|B</span></span> ∝ <span class="frac"><span>1</span><span>|q|</span></span>　　<span class="m">E</span><sub>k</sub> = <span class="frac"><span>p²</span><span>2m</span></span> ∝ <span class="frac"><span>1</span><span>m</span></span></div>
+            </div>
+            <ul class="pen">
+              <li>两子核动量<span class="hl">等大反向</span>且都带<b>正电</b>，在垂直纸面向里（×）的匀强磁场中洛伦兹力<b>方向相反</b> ⇒ 轨迹为<span class="circ">外切双圆</span>（切点即衰变点 O）。</li>
+              <li>以 ²³⁸₉₂U → ²³⁴₉₀Th + ⁴₂He 为例：大圆是 <b>α 粒子</b>，小圆是 <b>反冲核</b>；半径比 <span class="m">R</span><sub>α</sub>/<span class="m">R</span><sub>反</sub> = 90/2 = <b>45</b>，动能比 <span class="m">E</span><sub>kα</sub>/<span class="m">E</span><sub>k反</sub> = 234/4 = <b>58.5</b>。</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 165"></svg>
+            <p class="cap">图1　α 衰变外切双圆：同为正电、初动量反向 ⇒ 洛伦兹力反向、两圆外切于衰变点 O</p>
+            <div class="tip" id="live-sub">👉 实时参数代入：…</div>
+            <button class="demo" data-preset="p1">▶ 演示 α 衰变外切双圆（²³⁸U）</button>
+          </section>
+
+          <!-- ===== 第 2 页：β 衰变 · 内切双圆 & 双圆对比 ===== -->
+          <section id="s2">
+            <h2><span class="no">2</span>静止核 β 衰变与内切双圆</h2>
+            <p>β⁻ 衰变实质是核内一个中子转化为质子并放出高速电子（及反中微子 ν̄<sub>e</sub>）：<span class="nuc"><span>1</span><span>0</span></span>n → <span class="nuc"><span>1</span><span>1</span></span>p + <span class="nuc"><span>0</span><span>−1</span></span>e + ν̄<sub>e</sub>。</p>
+            <div class="formula">
+              <div class="row"><span class="nuc"><span>14</span><span>6</span></span>C → <span class="nuc"><span>14</span><span>7</span></span>N + <span class="nuc"><span>0</span><span>−1</span></span>e　（近似认为 <span class="m">p</span><sub>β</sub> ≈ <span class="m">p</span><sub>反</sub>）</div>
+            </div>
+            <ul class="pen">
+              <li>反冲核带正电、β 电子带负电，<span class="hl">初速度反向但电性相反</span> ⇒ 由左手定则，洛伦兹力<b>方向相同</b> ⇒ 轨迹为<span class="circ">内切双圆</span>！</li>
+              <li>电荷量小者（β 电子，|q|=e）对应<b>大圆</b>，反冲核（¹⁴N，|q|=7e）对应<b>小圆</b>，半径比 <span class="m">R</span><sub>β</sub>/<span class="m">R</span><sub>反</sub> = <b>7 : 1</b>。</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 160"></svg>
+            <p class="cap">图2　α 外切双圆（左）与 β 内切双圆（右）圆心与洛伦兹力方向对比</p>
+            <table class="cmp">
+              <tr><th>比较项</th><th>α 衰变 (²³⁸U→²³⁴Th+⁴He)</th><th>β 衰变 (¹⁴C→¹⁴N+⁰₋₁e)</th></tr>
+              <tr><td>子核电性 / 受力</td><td>均正电 / F<sub>洛</sub> 反向</td><td>一正一负 / F<sub>洛</sub> 同向</td></tr>
+              <tr><td>轨迹几何</td><td><b>外切双圆</b>（圆心距 R₁+R₂）</td><td><b>内切双圆</b>（圆心距 R₁−R₂）</td></tr>
+              <tr><td>大圆粒子</td><td>α 粒子（q = +2e）</td><td>β 电子（q = −e）</td></tr>
+              <tr><td>半径比 R<sub>大</sub>/R<sub>小</sub></td><td>(Z−2)/2 = 90/2 = <b>45</b></td><td>(Z+1)/1 = 7/1 = <b>7</b></td></tr>
+              <tr><td>周期关系</td><td>T<sub>α</sub>/T<sub>反</sub> = (m<sub>α</sub>/q<sub>α</sub>)/(m<sub>反</sub>/q<sub>反</sub>)</td><td>β 电子质量极小，绕圈极快</td></tr>
+            </table>
+            <button class="demo" data-preset="p2">▶ 演示 β 衰变内切双圆（¹⁴C）</button>
+          </section>
+
+          <!-- ===== 第 3 页：放射性半衰期统计规律 ===== -->
+          <section id="s3">
+            <h2><span class="no">3</span>放射性半衰期统计规律</h2>
+            <p>放射性元素的原子核有<b>半数</b>发生衰变所需的时间叫做<span class="hlg">半衰期 τ</span>，它由原子核内部结构决定，与温度、压强、化学状态<b>无关</b>。</p>
+            <div class="formula key">
+              <div class="row"><span class="m">N</span>(<span class="m">t</span>) = <span class="m">N</span>₀ · (<span class="frac"><span>1</span><span>2</span></span>)<sup>t/τ</sup>　　<span class="m">m</span>(<span class="m">t</span>) = <span class="m">m</span>₀ · (<span class="frac"><span>1</span><span>2</span></span>)<sup>t/τ</sup></div>
+            </div>
+            <ul class="pen">
+              <li><b>统计本质</b>：半衰期是<span class="hl">大量原子核的统计规律</span>；对单个或极少数原子核，我们无法预测它何时衰变（左侧 64 颗阵列会呈现随机涨落！）。</li>
+              <li>每经过 1 个 τ 剩余核数减半：τ → 32，2τ → 16，3τ → 8，4τ → 4；已衰变核数 ΔN = N₀ − N(t) 逐段减少。</li>
+              <li><b>易考辨析</b>：衰变后产物质量仍在样品中，故<b>剩余质量</b>按 (½)<sup>t/τ</sup> 减小，但<b>总质量</b>只因质量亏损减少极微量。</li>
+            </ul>
+            <svg class="fig" id="fig-3" viewBox="0 0 440 162"></svg>
+            <p class="cap">图3　半衰期指数衰减曲线 N(t) = N₀·(½)<sup>t/τ</sup>（柱状点为单次 64 核随机采样涨落）</p>
+            <button class="demo" data-preset="p3">▶ 演示 64 核实时半衰期统计</button>
+          </section>
+
+          <!-- ===== 第 4 页：质量亏损、比结合能与典型例题 ===== -->
+          <section id="s4">
+            <h2><span class="no">4</span>质量亏损、结合能与易错避坑</h2>
+            <div class="formula key">
+              <div class="row">Δ<span class="m">E</span> = Δ<span class="m">m</span> · <span class="m">c</span>²　　1 u ≈ <b>931.5 MeV</b>　　比结合能 = <span class="frac"><span>E<sub>b</sub></span><span>A</span></span></div>
+            </div>
+            <p><span class="hlp">比结合能越大，原子核越稳定</span>（铁 ⁵⁶Fe 附近达峰顶 ≈ 8.79 MeV）。<b>轻核聚变</b>（如 ²H+³H → ⁴He+n，释放 <b>17.6 MeV</b>）与<b>重核裂变</b>（如 ²³⁵U+n → ¹⁴¹Ba+⁹²Kr+3n，释放约 <b>200 MeV</b>）都使核子跃升到更稳定的比结合能台阶。</p>
+            <svg class="fig" id="fig-4" viewBox="0 0 440 154"></svg>
+            <p class="cap">图4　比结合能曲线与轻核聚变 / 重核裂变能量跃升示意</p>
+            <button class="demo" data-preset="p4">▶ 演示质能方程与比结合能跃升</button>
+            <div class="ex">
+              <p class="q">例1　静止 ²³⁸₉₂U 在 B = 1.5 T 匀强磁场中发生 α 衰变生成 ²³⁴₉₀Th，释放核能 Q = 4.27 MeV。求：(1) 轨迹形状及半径比 R<sub>α</sub>/R<sub>反</sub>；(2) α 粒子动能 E<sub>kα</sub> 及动能比。</p>
+              <p class="ans">解：(1) 两子核带正电、动量反向 ⇒ <span class="hl">外切双圆</span>；<span class="m">R</span><sub>α</sub>/<span class="m">R</span><sub>反</sub> = Z<sub>反</sub>/Z<sub>α</sub> = 90/2 = <span class="hl">45</span>。<br>(2) 由 p<sub>α</sub> = p<sub>反</sub> 得 E<sub>kα</sub>/E<sub>k反</sub> = m<sub>反</sub>/m<sub>α</sub> = 234/4 = <span class="hl">58.5</span>，故 E<sub>kα</sub> = (234/238)×4.27 ≈ <span class="hl">4.20 MeV</span>（≈ 98.3% 核能）。</p>
+            </div>
+            <ul class="check">
+              <li>误以为 α 与反冲核轨迹是大圆套小圆　<em>→ 同正电反向洛伦兹力相反，必为外切双圆；异号反向（β 衰变）才是内切双圆！</em></li>
+              <li>误把小圆当成 α 或 β 粒子　<em>→ 由 R = p/(|q|B)，电量越小的轻粒子半径越大，大圆永远是 α/β！</em></li>
+              <li>把质量数与电荷数代入 R 比弄反　<em>→ 半径比只看电荷数反比 R₁/R₂ = Z₂/Z₁；动能比才看质量数反比 E<sub>k1</sub>/E<sub>k2</sub> = A₂/A₁！</em></li>
+              <li>认为升温加压能缩短半衰期，或对 2 颗核强套 N=N₀(½)<sup>t/τ</sup>　<em>→ 半衰期与外界条件无关，只适用于大量原子核统计！</em></li>
+            </ul>
+            <p class="redpen" style="margin-top:6px">✔ 口诀：同号外切异号内，大圆轻粒小反冲；半径反比电荷数，动能反比看质量；半衰统计莫测单，比结越高核越稳。</p>
+          </section>
+        </div>
+
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时核物理读数</h3>
+            <div class="kv">
+              <span>动量 p (守恒)</span><b id="n-p">176.9 MeV/c</b>
+              <span>半径 R<sub>大</sub> / R<sub>小</sub></span><b id="n-r">19.7 / 0.44 cm</b>
+              <span>动能比 E<sub>k大</sub>/E<sub>k小</sub></span><b id="n-ek">58.5 : 1</b>
+              <span>周期比 T<sub>小</sub>/T<sub>大</sub></span><b id="n-t">1.30 : 1</b>
+            </div>
+            <div class="status" id="n-status">🟢 外切双圆：圆心距 = R_α + R_反</div>
+            <svg id="live-svg" viewBox="0 0 250 132"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3 id="n2-title">⚡ 双圆几何与比值速查</h3>
+            <div class="kv">
+              <span id="n2-l1">半径比 R<sub>大</sub>/R<sub>小</sub></span><b id="n2-a">45.0 : 1</b>
+              <span id="n2-l2">衰变核能 Q</span><b id="n2-b">4.27 MeV</b>
+              <span id="n2-l3">质量亏损 Δm</span><b id="n2-c">0.00458 u</b>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+
+/* ---------- 1. 核素数据与精确物理计算 ---------- */
+const EL = ['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca',
+  'Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr',
+  'Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd',
+  'Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg',
+  'Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu'];
+
+const ISO_A = { 6:14, 7:14, 8:16, 15:32, 19:40, 26:56, 27:60, 38:90, 53:131, 55:137, 82:210, 83:210, 84:210, 86:222, 88:226, 90:230, 91:234, 92:238 };
+const Q_ALPHA = { 84:5.41, 86:5.59, 88:4.87, 90:4.77, 92:4.27 };
+const Q_BETA  = { 6:0.156, 15:1.71, 27:0.318, 38:0.546, 53:0.606, 55:0.514, 82:0.064, 90:0.273, 92:0.22 };
+
+const SUP_MAP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'};
+const SUB_MAP = {'0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉','-':'₋'};
+const sup = n => String(n).split('').map(c => SUP_MAP[c] || c).join('');
+const sub = n => String(n).split('').map(c => SUB_MAP[c] || c).join('');
+
+function getA(z) {
+  if (ISO_A[z]) return ISO_A[z];
+  if (z <= 20) return 2 * z;
+  return Math.max(z + 2, Math.round(z * (2.0 + 0.0064 * Math.pow(z - 20, 1.15) * 2)));
+}
+const symOf = z => EL[z] || ('E' + z);
+const fmt = (n, d = 2) => Number.isFinite(n) ? n.toFixed(d) : '0';
+const fmtLen = m => {
+  if (m >= 0.01) return `${fmt(m * 100, m >= 0.1 ? 1 : 2)} cm`;
+  return `${fmt(m * 1000, m >= 0.001 ? 2 : 3)} mm`;
+};
+
+const ME_MEV = 0.510999;     // 电子静止能量 MeV
+const U_MEV  = 931.494;      // 1 u 对应能量 MeV
+const C_CONV = 299.792458;   // p[MeV/c] / (e * B[T]) -> m 转换常数
+
+const BIND_DATA = [
+  { sym:'²H',   z:1,  a:2,   ea:1.11, col:0x60a5fa },
+  { sym:'³H',   z:1,  a:3,   ea:2.83, col:0x38bdf8 },
+  { sym:'⁴He',  z:2,  a:4,   ea:7.07, col:0x22c55e },
+  { sym:'¹²C',  z:6,  a:12,  ea:7.68, col:0x10b981 },
+  { sym:'¹⁶O',  z:8,  a:16,  ea:7.98, col:0x14b8a6 },
+  { sym:'⁵⁶Fe', z:26, a:56,  ea:8.79, col:0xf59e0b },
+  { sym:'¹⁴¹Ba',z:56, a:141, ea:8.35, col:0xfb923c },
+  { sym:'²³⁵U', z:92, a:235, ea:7.59, col:0xe11d48 }
+];
+
+const state = {
+  preset: 'p1',
+  Z: 92,
+  B: 1.5,
+  tau: 2.0,
+  gamma: 0.38,
+  showForce: true,
+  showField: true,
+  playing: false,
+  ended: false,
+  t: 0,
+  decayTimes: [],
+  halfHist: [],
+  lastCrossedHalf: 0,
+  toastShownEnd: false
+};
+
+function computeDecay(mode = state.preset) {
+  const isBeta = mode === 'p2';
+  const Zp = isBeta ? Math.min(92, Math.max(6, state.Z)) : Math.min(92, Math.max(6, state.Z));
+  const Ap = getA(Zp);
+  const B = state.B;
+
+  if (!isBeta) {
+    const Zd = Math.max(1, Zp - 2);
+    const Ad = Math.max(Zd, Ap - 4);
+    const Q = Q_ALPHA[Zp] ?? Math.max(2.1, +(4.27 - (92 - Zp) * 0.024).toFixed(2));
+    const dm = Q / U_MEV;
+    const ekEmit = Q * Ad / Ap;
+    const ekRec  = Q * 4 / Ap;
+    const pMeVc  = Math.sqrt(2 * 4 * U_MEV * ekEmit);
+    const rEmit  = pMeVc / (2 * C_CONV * B);
+    const rRec   = rEmit * (2 / Zd);
+    const rRatio = Zd / 2;
+    const ekRatio = Ad / 4;
+    const tRatio = (Ad / Zd) / (4 / 2); // T_rec / T_emit
+    const omegaRatio = 1 / tRatio;      // ω_rec / ω_emit
+    const R_big_vis = Math.min(2.00, Math.max(0.95, 1.48 * Math.pow(1.5 / B, 0.42)));
+    const R_small_vis = Math.max(0.032, R_big_vis * Math.pow(1 / rRatio, state.gamma));
+    return {
+      isBeta: false, Zp, Ap, Zd, Ad, Q, dm, ekEmit, ekRec, pMeVc,
+      rEmit, rRec, rRatio, ekRatio, tRatio, omegaRatio,
+      emitSym: 'He', emitLabel: 'α 粒子', emitQ: '+2e',
+      recLabel: `${sup(Ad)}${sub(Zd)}${symOf(Zd)}`,
+      eqStr: `${sup(Ap)}${sub(Zp)}${symOf(Zp)} → ${sup(Ad)}${sub(Zd)}${symOf(Zd)} + ⁴₂He`,
+      R_big_vis, R_small_vis
+    };
+  } else {
+    const Zd = Zp + 1;
+    const Ad = Ap;
+    const Q = Q_BETA[Zp] ?? Math.max(0.15, +(0.156 + 0.004 * (Zp - 6)).toFixed(3));
+    const dm = Q / U_MEV;
+    const ekEmit = Q; // 反冲核质量极大，电子几乎带走全部动能
+    const pMeVc  = Math.sqrt(ekEmit * ekEmit + 2 * ekEmit * ME_MEV);
+    const ekRec  = (pMeVc * pMeVc) / (2 * Ad * U_MEV);
+    const rEmit  = pMeVc / (1 * C_CONV * B);
+    const rRec   = rEmit / Zd;
+    const rRatio = Zd;
+    const ekRatio = ekEmit / Math.max(1e-9, ekRec);
+    const tRatio = (Ad / Zd) / (0.00054858); // T_rec / T_emit (物理真实值)
+    const omegaRatio = 1 / tRatio;
+    const R_big_vis = Math.min(2.00, Math.max(0.95, 1.48 * Math.pow(1.5 / B, 0.42)));
+    const R_small_vis = Math.max(0.032, R_big_vis * Math.pow(1 / rRatio, state.gamma));
+    return {
+      isBeta: true, Zp, Ap, Zd, Ad, Q, dm, ekEmit, ekRec, pMeVc,
+      rEmit, rRec, rRatio, ekRatio, tRatio, omegaRatio,
+      emitSym: 'e', emitLabel: 'β 电子', emitQ: '−e',
+      recLabel: `${sup(Ad)}${sub(Zd)}${symOf(Zd)}`,
+      eqStr: `${sup(Ap)}${sub(Zp)}${symOf(Zp)} → ${sup(Ad)}${sub(Zd)}${symOf(Zd)} + ⁰₋₁e`,
+      R_big_vis, R_small_vis
+    };
+  }
+}
+
+function genDecayTimes() {
+  const ln2 = Math.LN2;
+  state.decayTimes = Array.from({ length: 64 }, () => {
+    const u = Math.max(1e-6, Math.random());
+    return -state.tau * Math.log(u) / ln2;
+  });
+  state.halfHist = [{ t: 0, n: 64 }];
+  state.lastCrossedHalf = 0;
+}
+genDecayTimes();
+
+/* ---------- 2. Three.js 舞台、实验室背景与地板 ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.insertBefore(labelRenderer.domElement, renderer.domElement.nextSibling);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+camera.position.set(0.35, 1.85, 10.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.45, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 1.15));
+const dirLight = new THREE.DirectionalLight(0xfffdf6, 1.15);
+dirLight.position.set(6, 11, 9);
+dirLight.castShadow = true;
+scene.add(dirLight);
+const rimLight = new THREE.DirectionalLight(0xc4b5fd, 0.45);
+rimLight.position.set(-7, 5, -4);
+scene.add(rimLight);
+
+// 通用实验室背景（addFloor:false，由本模型自铺 TEX-LAB-FLOOR 实验板）
+if (window.addLabBackdrop) {
+  window.addLabBackdrop(THREE, scene, {
+    theme: 'lavender',
+    boardStyle: 'circle',
+    addFloor: false,
+    wallZ: -3.4,
+    floorY: -2.6,
+    width: 28,
+    height: 13.0,
+    label: 'NUCLEAR LAB · 核衰变双圆与磁场演示'
+  });
+}
+
+// 自定义实验室铺砖实验板 (TEX-LAB-FLOOR)，顶面严格位于 y = -2.60
+const floorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.04 });
+if (window.NB_ASSETS) window.NB_ASSETS.applyTex(THREE, floorMat, 'TEX-LAB-FLOOR', { repeat: [6, 3], tint: '#ffffff' });
+const floorPlate = new THREE.Mesh(new THREE.BoxGeometry(24, 0.16, 12), floorMat);
+floorPlate.position.set(0, -2.68, 1.8);
+floorPlate.receiveShadow = true;
+scene.add(floorPlate);
+const floorGrid = new THREE.GridHelper(18, 18, 0xb4c2d8, 0xd8e2ef);
+floorGrid.position.set(0, -2.592, 1.4);
+scene.add(floorGrid);
+
+// 演示舱框架（中心 y = +0.55，底梁下缘 -2.25，立柱严丝合缝落于地板顶面 -2.60）
+const CHAMBER_Y = 0.55;
+const CHAM_W = 9.0, CHAM_H = 5.1;
+const frameMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.46, metalness: 0.25 });
+if (window.NB_ASSETS) window.NB_ASSETS.applyTex(THREE, frameMat, 'TEX-METAL-BRUSH', { repeat: [3, 1], tint: '#e8eff7' });
+const darkTrim = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.48, metalness: 0.4 });
+
+const chamberGroup = new THREE.Group();
+chamberGroup.position.set(0, CHAMBER_Y, 0);
+scene.add(chamberGroup);
+
+// 四边框（置于 z = -1.15 后方，与粒子轨道 z = 0 保持充裕间距零穿模）
+const barTop = new THREE.Mesh(new THREE.BoxGeometry(CHAM_W + 0.36, 0.18, 0.24), frameMat);
+barTop.position.set(0, CHAM_H * 0.5 + 0.09, -1.15);
+const barBot = new THREE.Mesh(new THREE.BoxGeometry(CHAM_W + 0.36, 0.18, 0.24), frameMat);
+barBot.position.set(0, -CHAM_H * 0.5 - 0.09, -1.15);
+const barL = new THREE.Mesh(new THREE.BoxGeometry(0.18, CHAM_H, 0.24), frameMat);
+barL.position.set(-CHAM_W * 0.5 - 0.09, 0, -1.15);
+const barR = new THREE.Mesh(new THREE.BoxGeometry(0.18, CHAM_H, 0.24), frameMat);
+barR.position.set(CHAM_W * 0.5 + 0.09, 0, -1.15);
+chamberGroup.add(barTop, barBot, barL, barR);
+
+// 双支撑立柱与底座脚（从框架底缘 y_local = -2.73 即 y_world = -2.18 到地板 y_world = -2.60）
+[-3.2, 3.2].forEach(lx => {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.42, 16), darkTrim);
+  leg.position.set(lx, -CHAM_H * 0.5 - 0.39, -1.15);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.12, 1.15), darkTrim);
+  foot.position.set(lx, -CHAM_H * 0.5 - 0.54, -1.05);
+  chamberGroup.add(leg, foot);
+});
+
+// 匀强磁场「×」半透明背板
+function makeMagFieldTex() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 580;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 1024, 580);
+  g.addColorStop(0, '#eef2ff');
+  g.addColorStop(0.5, '#f5f3ff');
+  g.addColorStop(1, '#e0f2fe');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 580);
+  ctx.strokeStyle = 'rgba(109,40,217,0.12)';
+  ctx.lineWidth = 1.5;
+  for (let x = 64; x < 1024; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 580); ctx.stroke(); }
+  for (let y = 58; y < 580; y += 58) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(79,70,229,0.52)';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  for (let gx = 80; gx <= 944; gx += 96) {
+    for (let gy = 65; gy <= 515; gy += 90) {
+      ctx.beginPath();
+      ctx.moveTo(gx - 10, gy - 10); ctx.lineTo(gx + 10, gy + 10);
+      ctx.moveTo(gx + 10, gy - 10); ctx.lineTo(gx - 10, gy + 10);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = 'rgba(67,56,202,0.82)';
+  ctx.font = '700 26px "LXGW WenKai", serif';
+  ctx.fillText('B ⊗ (垂直纸面向里)', 28, 44);
+  const tex = new THREE.CanvasTexture(c);
+  if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const bBackPanel = new THREE.Mesh(
+  new THREE.PlaneGeometry(CHAM_W, CHAM_H),
+  new THREE.MeshBasicMaterial({ map: makeMagFieldTex(), transparent: true, opacity: 0.90, side: THREE.DoubleSide })
+);
+bBackPanel.position.set(0, 0, -1.12);
+chamberGroup.add(bBackPanel);
+
+// 粗壮漂亮的 3D 矢量箭头生成器
+function makeThickArrow(color, rShaft = 0.032, rHead = 0.088, hHead = 0.24) {
+  const grp = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.28, roughness: 0.35 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(rShaft, rShaft, 1, 12), mat);
+  shaft.position.y = 0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(rHead, hHead, 16), mat);
+  head.position.y = 1;
+  grp.add(shaft, head);
+  grp.userData.setVec = (ox, oy, oz, dx, dy, dz, len) => {
+    const L = Math.max(0.001, len);
+    grp.visible = len > 0.05;
+    if (!grp.visible) return;
+    grp.position.set(ox, oy, oz);
+    const dir = new THREE.Vector3(dx, dy, dz).normalize();
+    grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    const sLen = Math.max(0.06, L - hHead * 0.72);
+    shaft.scale.set(1, sLen, 1);
+    shaft.position.y = sLen * 0.5;
+    head.position.y = sLen + hHead * 0.38;
+  };
+  return grp;
+}
+
+/* ---------- 3. 组一：α / β 衰变双圆舞台 ---------- */
+const decayGroup = new THREE.Group();
+chamberGroup.add(decayGroup);
+
+// 衰变点 O 标记 + fx-badge 闪光
+const originDot = new THREE.Mesh(
+  new THREE.SphereGeometry(0.085, 16, 12),
+  new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.65 })
+);
+originDot.position.set(0, 0, 0.02);
+decayGroup.add(originDot);
+
+const originLblEl = document.createElement('div');
+originLblEl.className = 'plabel p-gold';
+originLblEl.textContent = 'O 衰变点';
+const originLbl = new CSS2DObject(originLblEl);
+originLbl.position.set(0, -0.34, 0.14);
+decayGroup.add(originLbl);
+
+const fxBadge = window.NB_SPRITES
+  ? window.NB_SPRITES.makeBadge(CSS2DObject, 'fx-badge', 'BOOM! 衰变', { mood: 'hit' })
+  : new CSS2DObject(Object.assign(document.createElement('div'), { className: 'plabel p-gold', textContent: 'BOOM! 衰变' }));
+fxBadge.position.set(0, 0.42, 0.25);
+fxBadge.visible = false;
+decayGroup.add(fxBadge);
+
+// 动态重建双圆轨道（预置虚线完整圆 + 发光实时弧线）
+const orbitHolder = new THREE.Group();
+decayGroup.add(orbitHolder);
+
+const pEmitMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.32, roughness: 0.25 });
+const pRecMat  = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x9f1239, emissiveIntensity: 0.32, roughness: 0.25 });
+
+const pEmitMesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 26, 20), pEmitMat);
+const pRecMesh  = new THREE.Mesh(new THREE.SphereGeometry(0.20, 26, 20), pRecMat);
+decayGroup.add(pEmitMesh, pRecMesh);
+
+const emitFacePos = window.NB_SPRITES ? window.NB_SPRITES.attachFace(THREE, pEmitMesh, 'charge-pos', 'smile', { billboard: true, size: 0.32, offset: [0, 0, 0.18], faceOnly: true }) : null;
+const emitFaceNeg = window.NB_SPRITES ? window.NB_SPRITES.attachFace(THREE, pEmitMesh, 'charge-neg', 'cool',  { billboard: true, size: 0.32, offset: [0, 0, 0.18], faceOnly: true }) : null;
+const recFace     = window.NB_SPRITES ? window.NB_SPRITES.attachFace(THREE, pRecMesh,  'charge-pos', 'zap',   { billboard: true, size: 0.38, offset: [0, 0, 0.22], faceOnly: true }) : null;
+
+const emitLblEl = document.createElement('div'); emitLblEl.className = 'plabel p-gold';
+const emitLbl = new CSS2DObject(emitLblEl); pEmitMesh.add(emitLbl); emitLbl.position.set(0, 0.32, 0.1);
+const recLblEl  = document.createElement('div'); recLblEl.className  = 'plabel p-red';
+const recLbl  = new CSS2DObject(recLblEl);  pRecMesh.add(recLbl);   recLbl.position.set(0, -0.34, 0.1);
+
+// 圆心标记 O1 / O2 与标签
+const c1Dot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 10), new THREE.MeshBasicMaterial({ color: 0xd97706 }));
+const c2Dot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 10), new THREE.MeshBasicMaterial({ color: 0xe11d48 }));
+const c1LblEl = document.createElement('div'); c1LblEl.className = 'plabel p-dim';
+const c1Lbl = new CSS2DObject(c1LblEl); c1Dot.add(c1Lbl); c1Lbl.position.set(0, 0.24, 0.08);
+const c2LblEl = document.createElement('div'); c2LblEl.className = 'plabel p-dim';
+const c2Lbl = new CSS2DObject(c2LblEl); c2Dot.add(c2Lbl); c2Lbl.position.set(0, -0.24, 0.08);
+decayGroup.add(c1Dot, c2Dot);
+
+// 洛伦兹力箭头（绿色）
+const fArrowEmit = makeThickArrow(0x16a34a, 0.028, 0.075, 0.20);
+const fArrowRec  = makeThickArrow(0x16a34a, 0.028, 0.075, 0.20);
+const f1LblEl = document.createElement('div'); f1LblEl.className = 'vlabel'; f1LblEl.style.color = '#15803d'; f1LblEl.textContent = 'F洛';
+const f1Lbl = new CSS2DObject(f1LblEl); f1Lbl.position.set(0, 0.65, 0); fArrowEmit.add(f1Lbl);
+const f2LblEl = document.createElement('div'); f2LblEl.className = 'vlabel'; f2LblEl.style.color = '#15803d'; f2LblEl.textContent = 'F洛';
+const f2Lbl = new CSS2DObject(f2LblEl); f2Lbl.position.set(0, 0.65, 0); fArrowRec.add(f2Lbl);
+decayGroup.add(fArrowEmit, fArrowRec);
+
+// 动态轨迹线（使用 BufferGeometry 高密度更新）
+let trailEmitLine = null, trailRecLine = null;
+const TRAIL_SEGS = 128;
+
+function disposeGroupChildren(g) {
+  while (g.children.length) {
+    const ch = g.children.pop();
+    if (ch.geometry) ch.geometry.dispose();
+    if (ch.material) {
+      if (Array.isArray(ch.material)) ch.material.forEach(m => m.dispose());
+      else ch.material.dispose();
+    }
+  }
+}
+
+function circlePoint(isBeta, isEmit, R, th) {
+  if (!isBeta) {
+    // α 外切双圆：emit CCW center (-R, 0)；rec CCW center (+R, 0)
+    return isEmit
+      ? { x: -R + R * Math.cos(th), y:  R * Math.sin(th), cx: -R, cy: 0 }
+      : { x:  R - R * Math.cos(th), y: -R * Math.sin(th), cx:  R, cy: 0 };
+  } else {
+    // β 内切双圆：emit CW center (+R, 0)；rec CCW center (+R, 0)
+    return isEmit
+      ? { x:  R - R * Math.cos(th), y:  R * Math.sin(th), cx:  R, cy: 0 }
+      : { x:  R - R * Math.cos(th), y: -R * Math.sin(th), cx:  R, cy: 0 };
+  }
+}
+
+function rebuildDecayOrbits() {
+  disposeGroupChildren(orbitHolder);
+  const d = computeDecay(state.preset === 'p2' ? 'p2' : 'p1');
+  const R1 = d.R_big_vis, R2 = d.R_small_vis;
+  const colEmit = d.isBeta ? 0x2563eb : 0xf59e0b;
+
+  // 整体水平居中平移（局部原点 (0,0) 严格保持两圆相切零错位）
+  decayGroup.position.x = d.isBeta ? -R1 : (R1 - R2);
+
+  // 淡虚线完整圆参照 + 圆心连接线
+  const makeDashCircle = (cx, R, col) => {
+    const pts = [];
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * Math.PI * 2;
+      pts.push(new THREE.Vector3(cx + R * Math.cos(a), R * Math.sin(a), -0.02));
+    }
+    const ln = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineDashedMaterial({ color: col, dashSize: 0.14, gapSize: 0.08, transparent: true, opacity: 0.55 })
+    );
+    ln.computeLineDistances();
+    return ln;
+  };
+  const cx1 = d.isBeta ? R1 : -R1;
+  const cx2 = R2;
+  orbitHolder.add(makeDashCircle(cx1, R1, colEmit));
+  orbitHolder.add(makeDashCircle(cx2, R2, 0xe11d48));
+
+  // 圆心连线虚线
+  const link = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx1, 0, -0.01), new THREE.Vector3(cx2, 0, -0.01)]),
+    new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 0.09, gapSize: 0.06, transparent: true, opacity: 0.65 })
+  );
+  link.computeLineDistances();
+  orbitHolder.add(link);
+
+  // 实时发光弧线占位
+  const mkTrail = (col) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((TRAIL_SEGS + 1) * 3), 3));
+    geo.setDrawRange(0, 0);
+    return new THREE.Line(geo, new THREE.LineBasicMaterial({ color: col, linewidth: 2 }));
+  };
+  trailEmitLine = mkTrail(colEmit);
+  trailRecLine  = mkTrail(0xe11d48);
+  orbitHolder.add(trailEmitLine, trailRecLine);
+
+  // 外观配色与表情切换
+  pEmitMat.color.setHex(colEmit);
+  pEmitMat.emissive.setHex(d.isBeta ? 0x1d4ed8 : 0xd97706);
+  const sRec = Math.min(1.08, Math.max(0.42, (R2 * 0.45 + 0.05) / 0.20));
+  pRecMesh.scale.setScalar(sRec);
+  const sEmit = d.isBeta ? 0.86 : 0.96;
+  pEmitMesh.scale.setScalar(sEmit);
+  if (emitFacePos) emitFacePos.mesh.visible = !d.isBeta;
+  if (emitFaceNeg) emitFaceNeg.mesh.visible = d.isBeta;
+  if (recFace) recFace.mesh.visible = true;
+
+  emitLblEl.className = 'plabel ' + (d.isBeta ? 'p-blue' : 'p-gold');
+  emitLblEl.textContent = d.isBeta ? 'β (−e)' : 'α (+2e)';
+  recLblEl.textContent = `${symOf(d.Zd)} (+${d.Zd}e)`;
+  c1Dot.position.set(cx1, 0, 0.01);
+  c2Dot.position.set(cx2, 0, 0.01);
+  c1LblEl.textContent = d.isBeta ? `Oβ` : `Oα`;
+  c2LblEl.textContent = `O反`;
+  c2Lbl.position.set(0, d.isBeta ? -0.26 : -0.26, 0.08);
+}
+
+function updateDecayFrame() {
+  const d = computeDecay(state.preset === 'p2' ? 'p2' : 'p1');
+  const tEnd = d.isBeta ? 4.2 : 4.6;
+  const u = Math.min(1, Math.max(0, state.t / tEnd));
+
+  // α 使用精确物理角速度比；β 因真实角速比高达数千，视觉上同步描绘完整内切双圆
+  const thRec  = u * Math.PI * 2;
+  const thEmit = d.isBeta ? u * Math.PI * 2 : Math.min(Math.PI * 2 * d.tRatio, thRec * d.tRatio);
+
+  const pe = circlePoint(d.isBeta, true,  d.R_big_vis,   thEmit);
+  const pr = circlePoint(d.isBeta, false, d.R_small_vis, thRec);
+  pEmitMesh.position.set(pe.x, pe.y, 0.03);
+  pRecMesh.position.set(pr.x, pr.y, 0.03);
+
+  // 更新发光轨迹弧线
+  if (trailEmitLine && trailRecLine) {
+    const drawN = Math.max(2, Math.floor(u * TRAIL_SEGS) + 1);
+    const ae = trailEmitLine.geometry.attributes.position.array;
+    const ar = trailRecLine.geometry.attributes.position.array;
+    for (let i = 0; i < drawN; i++) {
+      const f = i / Math.max(1, drawN - 1);
+      const q1 = circlePoint(d.isBeta, true,  d.R_big_vis,   thEmit * f);
+      const q2 = circlePoint(d.isBeta, false, d.R_small_vis, thRec * f);
+      ae[i * 3] = q1.x; ae[i * 3 + 1] = q1.y; ae[i * 3 + 2] = 0.015;
+      ar[i * 3] = q2.x; ar[i * 3 + 1] = q2.y; ar[i * 3 + 2] = 0.015;
+    }
+    trailEmitLine.geometry.attributes.position.needsUpdate = true;
+    trailEmitLine.geometry.setDrawRange(0, drawN);
+    trailRecLine.geometry.attributes.position.needsUpdate = true;
+    trailRecLine.geometry.setDrawRange(0, drawN);
+  }
+
+  // 衰变瞬间闪光徽章
+  fxBadge.visible = state.t > 0.01 && state.t < 0.85;
+  if (fxBadge.visible) {
+    const pop = Math.sin(Math.min(1, state.t / 0.85) * Math.PI);
+    fxBadge.position.set(0, 0.42 + (1 - pop) * 0.14, 0.28);
+  }
+
+  // 洛伦兹力箭头始终指向各自圆心（展示 t=0 切点同向/反向，一目了然！）
+  const showF = state.showForce;
+  fArrowEmit.visible = showF;
+  fArrowRec.visible = showF;
+  if (showF) {
+    const lEmit = Math.min(0.88, Math.max(0.45, d.R_big_vis * 0.46));
+    const lRec  = Math.min(0.76, Math.max(0.32, d.R_small_vis * 0.65 + 0.22));
+    fArrowEmit.userData.setVec(pe.x, pe.y, 0.06, pe.cx - pe.x, pe.cy - pe.y, 0, lEmit);
+    fArrowRec.userData.setVec(pr.x, pr.y, 0.06, pr.cx - pr.x, pr.cy - pr.y, 0, lRec);
+  }
+}
+
+/* ---------- 4. 组二：半衰期 8×8 立体母核阵列 ---------- */
+const halfGroup = new THREE.Group();
+chamberGroup.add(halfGroup);
+
+const trayMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.26 });
+if (window.NB_ASSETS) window.NB_ASSETS.applyTex(THREE, trayMat, 'TEX-METAL-BRUSH', { repeat: [2, 2], tint: '#e8eff7' });
+const trayMesh = new THREE.Mesh(new THREE.BoxGeometry(4.6, 4.45, 0.16), trayMat);
+trayMesh.position.set(0, 0, -0.24);
+halfGroup.add(trayMesh);
+
+const nucMeshes = [];
+const nucSparks = [];
+const nucParentCol = new THREE.Color(0xe11d48);
+const nucChildCol  = new THREE.Color(0x0ea5e9);
+const nucFlashCol  = new THREE.Color(0xfbbf24);
+const socketGeo = new THREE.CylinderGeometry(0.19, 0.21, 0.05, 16);
+socketGeo.rotateX(Math.PI / 2);
+const socketMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.6 });
+const nucGeo = new THREE.SphereGeometry(0.175, 20, 14);
+const sparkGeo = new THREE.SphereGeometry(0.055, 10, 8);
+
+for (let r = 0; r < 8; r++) {
+  for (let c = 0; c < 8; c++) {
+    const x = (c - 3.5) * 0.52;
+    const y = (3.5 - r) * 0.50;
+    const sock = new THREE.Mesh(socketGeo, socketMat);
+    sock.position.set(x, y, -0.135);
+    halfGroup.add(sock);
+
+    const mat = new THREE.MeshStandardMaterial({ color: nucParentCol.clone(), emissive: 0x881337, emissiveIntensity: 0.22, roughness: 0.28, metalness: 0.15 });
+    const m = new THREE.Mesh(nucGeo, mat);
+    m.position.set(x, y, 0.065); // 后缘 -0.11 严格贴合凹座前端 -0.11
+    m.userData = { baseZ: 0.065, baseX: x, baseY: y };
+    halfGroup.add(m);
+    nucMeshes.push(m);
+
+    const spMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0 });
+    const sp = new THREE.Mesh(sparkGeo, spMat);
+    sp.visible = false;
+    halfGroup.add(sp);
+    nucSparks.push(sp);
+  }
+}
+
+const hlBadgeEl = document.createElement('div');
+hlBadgeEl.className = 'plabel p-aux';
+const hlBadge = new CSS2DObject(hlBadgeEl);
+hlBadge.position.set(0, 2.48, 0.15);
+halfGroup.add(hlBadge);
+
+function updateHalfLifeFrame() {
+  const tEnd = state.tau * 4;
+  let remain = 0;
+  for (let i = 0; i < 64; i++) {
+    const td = state.decayTimes[i];
+    const m = nucMeshes[i];
+    const sp = nucSparks[i];
+    if (state.t < td) {
+      remain++;
+      m.material.color.copy(nucParentCol);
+      m.material.emissive.setHex(0x881337);
+      m.scale.setScalar(1);
+      m.position.z = m.userData.baseZ;
+      sp.visible = false;
+    } else {
+      const age = state.t - td;
+      const flip = Math.min(1, age / 0.35);
+      const pulse = Math.sin(flip * Math.PI);
+      m.material.color.copy(flip < 0.45 ? nucFlashCol : nucChildCol);
+      m.material.emissive.setHex(flip < 0.45 ? 0xd97706 : 0x0369a1);
+      m.scale.set(1 + 0.14 * pulse, Math.max(0.28, Math.abs(Math.cos(flip * Math.PI))), 1 + 0.14 * pulse);
+      m.position.z = m.userData.baseZ + 0.14 * pulse;
+      if (age < 0.75) {
+        const k = age / 0.75;
+        sp.visible = true;
+        sp.position.set(m.userData.baseX + k * 0.25, m.userData.baseY + k * 0.35, m.userData.baseZ + 0.18 + k * 0.42);
+        sp.material.opacity = 1 - k;
+      } else {
+        sp.visible = false;
+      }
+    }
+  }
+  const nTh = 64 * Math.pow(0.5, state.t / state.tau);
+  hlBadgeEl.textContent = `t = ${fmt(state.t, 2)} s ｜ 剩余 N = ${remain}/64 ｜ 理论 = ${fmt(nTh, 1)}`;
+  // 记录历史点供便利贴 SVG 绘制阶梯曲线
+  const last = state.halfHist[state.halfHist.length - 1];
+  if (!last || Math.abs(state.t - last.t) >= 0.04 || remain !== last.n) {
+    if (state.t >= (last ? last.t : 0)) {
+      state.halfHist.push({ t: Math.min(tEnd, state.t), n: remain });
+      if (state.halfHist.length > 260) state.halfHist.shift();
+    }
+  }
+  return { remain, nTh };
+}
+
+/* ---------- 5. 组三：质量亏损与比结合能跃升舞台 ---------- */
+const bindGroup = new THREE.Group();
+chamberGroup.add(bindGroup);
+
+const bindBase = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.20, 1.35), trayMat);
+bindBase.position.set(0, -1.78, 0.05); // 顶面 y = -1.68
+bindGroup.add(bindBase);
+
+const bindBars = [];
+const bindCurvePts = [];
+const BASE_TOP = -1.68;
+const barX = i => -3.15 + i * 0.90;
+
+BIND_DATA.forEach((b, i) => {
+  const h = (b.ea / 9.4) * 2.95;
+  const x = barX(i);
+  const mat = new THREE.MeshStandardMaterial({ color: b.col, emissive: b.col, emissiveIntensity: 0.18, roughness: 0.32, metalness: 0.18 });
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, h, 24), mat);
+  bar.position.set(x, BASE_TOP + h * 0.5, 0.05); // 底面严丝合缝贴合 BASE_TOP
+  bindGroup.add(bar);
+
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: b.col, emissiveIntensity: 0.42 }));
+  cap.position.set(x, BASE_TOP + h, 0.05);
+  bindGroup.add(cap);
+  bindCurvePts.push(new THREE.Vector3(x, BASE_TOP + h, 0.05));
+
+  const lEl = document.createElement('div');
+  lEl.className = 'plabel p-dim';
+  lEl.innerHTML = `${b.sym}<br>${b.ea}`;
+  const lbl = new CSS2DObject(lEl);
+  lbl.position.set(x, BASE_TOP + h + 0.36, 0.05);
+  bindGroup.add(lbl);
+  bindBars.push({ bar, cap, data: b });
+});
+
+const bindLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints(bindCurvePts),
+  new THREE.LineBasicMaterial({ color: 0x334155 })
+);
+bindGroup.add(bindLine);
+
+// 轻核聚变与重核裂变跃升弧线与能量量子球
+const fusCurve = new THREE.QuadraticBezierCurve3(
+  new THREE.Vector3(barX(0) + 0.3, BASE_TOP + 0.9, 0.22),
+  new THREE.Vector3((barX(0) + barX(2)) * 0.5, BASE_TOP + 3.25, 0.45),
+  new THREE.Vector3(barX(2), BASE_TOP + (7.07 / 9.4) * 2.95 + 0.15, 0.22)
+);
+const fisCurve = new THREE.QuadraticBezierCurve3(
+  new THREE.Vector3(barX(7), BASE_TOP + (7.59 / 9.4) * 2.95 + 0.15, 0.22),
+  new THREE.Vector3((barX(7) + barX(6)) * 0.5, BASE_TOP + 3.45, 0.45),
+  new THREE.Vector3(barX(6), BASE_TOP + (8.35 / 9.4) * 2.95 + 0.15, 0.22)
+);
+bindGroup.add(new THREE.Mesh(new THREE.TubeGeometry(fusCurve, 32, 0.032, 10, false), new THREE.MeshBasicMaterial({ color: 0x16a34a })));
+bindGroup.add(new THREE.Mesh(new THREE.TubeGeometry(fisCurve, 32, 0.032, 10, false), new THREE.MeshBasicMaterial({ color: 0xea580c })));
+
+const fusLbl = new CSS2DObject(Object.assign(document.createElement('div'), { className: 'plabel p-green', textContent: '聚变 ΔE=17.6 MeV' }));
+fusLbl.position.copy(fusCurve.getPoint(0.5)).add(new THREE.Vector3(0, 0.34, 0));
+const fisLbl = new CSS2DObject(Object.assign(document.createElement('div'), { className: 'plabel p-gold', textContent: '裂变 ΔE≈200 MeV' }));
+fisLbl.position.copy(fisCurve.getPoint(0.5)).add(new THREE.Vector3(0, 0.34, 0));
+bindGroup.add(fusLbl, fisLbl);
+
+const qFus = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), new THREE.MeshStandardMaterial({ color: 0x4ade80, emissive: 0x16a34a, emissiveIntensity: 0.7 }));
+const qFis = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), new THREE.MeshStandardMaterial({ color: 0xfdba74, emissive: 0xea580c, emissiveIntensity: 0.7 }));
+bindGroup.add(qFus, qFis);
+
+function updateBindingFrame() {
+  const u = Math.min(1, state.t / 4.0);
+  const k = u === 0 ? 0.02 : u;
+  qFus.position.copy(fusCurve.getPoint(k));
+  qFis.position.copy(fisCurve.getPoint(k));
+  const bestIdx = BIND_DATA.reduce((bi, cur, idx) =>
+    Math.abs(cur.z - state.Z) < Math.abs(BIND_DATA[bi].z - state.Z) ? idx : bi, 0);
+  bindBars.forEach((o, i) => {
+    o.bar.material.emissiveIntensity = i === bestIdx ? 0.65 : 0.14;
+    o.cap.scale.setScalar(i === bestIdx ? 1.38 + 0.12 * Math.sin(state.t * 4) : 1);
+  });
+}
+
+/* ---------- 6. rough.js 手绘教学图（带纯 SVG 降级） ---------- */
+let roughLib = null;
+function elSVG(tag, attrs = {}, parent) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function drawTxt(svg, x, y, txt, color = '#1f3a6e', size = 12, anchor = 'start', weight = '700') {
+  const t = elSVG('text', { x, y, fill: color, 'font-size': size, 'font-weight': weight, 'text-anchor': anchor, 'font-family': 'LXGW WenKai, KaiTi, serif' }, svg);
+  t.textContent = txt;
+}
+
+function drawStaticFigs() {
+  // Fig 1: α 外切双圆原理图
+  const f1 = $('fig-1');
+  if (f1) {
+    f1.innerHTML = '';
+    const rc = roughLib ? roughLib.svg(f1) : null;
+    const addShape = (node, fb) => rc ? f1.appendChild(node) : fb();
+    // 磁场 ×
+    for (let x = 30; x <= 410; x += 63) for (let y = 26; y <= 140; y += 52) {
+      drawTxt(f1, x, y, '×', '#94a3b8', 13, 'middle', '600');
+    }
+    // α 大圆 center (165,86) r=58；反冲核小圆 center (255,86) r=32 -> 外切于 (223,86)
+    addShape(rc && rc.circle(165, 86, 116, { stroke: '#d97706', strokeWidth: 2.6, fill: 'rgba(253,224,71,0.16)', roughness: 0.9 }),
+      () => elSVG('circle', { cx:165, cy:86, r:58, stroke:'#d97706', 'stroke-width':2.6, fill:'rgba(253,224,71,0.16)' }, f1));
+    addShape(rc && rc.circle(255, 86, 64, { stroke: '#e11d48', strokeWidth: 2.6, fill: 'rgba(251,113,133,0.16)', roughness: 0.9 }),
+      () => elSVG('circle', { cx:255, cy:86, r:32, stroke:'#e11d48', 'stroke-width':2.6, fill:'rgba(251,113,133,0.16)' }, f1));
+    elSVG('circle', { cx:223, cy:86, r:4.5, fill:'#1f3a6e' }, f1);
+    elSVG('line', { x1:223, y1:86, x2:223, y2:44, stroke:'#d97706', 'stroke-width':2.4 }, f1);
+    elSVG('line', { x1:223, y1:86, x2:223, y2:126, stroke:'#e11d48', 'stroke-width':2.4 }, f1);
+    elSVG('line', { x1:223, y1:86, x2:182, y2:86, stroke:'#16a34a', 'stroke-width':2.8 }, f1);
+    elSVG('line', { x1:223, y1:86, x2:248, y2:86, stroke:'#16a34a', 'stroke-width':2.8 }, f1);
+    drawTxt(f1, 165, 22, 'α 大圆 (+2e, R大)', '#b45309', 12.5, 'middle');
+    drawTxt(f1, 272, 46, '反冲小圆', '#be123c', 12, 'start');
+    drawTxt(f1, 223, 148, '切点 O（圆心距 = Rα + R反）', '#1f3a6e', 11.5, 'middle');
+    drawTxt(f1, 184, 79, 'Fα', '#15803d', 11, 'middle');
+    drawTxt(f1, 245, 79, 'F反', '#15803d', 11, 'middle');
+    drawTxt(f1, 236, 48, 'vα', '#b45309', 11, 'start');
+    drawTxt(f1, 236, 124, 'v反', '#be123c', 11, 'start');
+  }
+
+  // Fig 2: α 外切 vs β 内切几何对比
+  const f2 = $('fig-2');
+  if (f2) {
+    f2.innerHTML = '';
+    const rc = roughLib ? roughLib.svg(f2) : null;
+    const addShape = (node, fb) => rc ? f2.appendChild(node) : fb();
+    // 左：α 外切
+    addShape(rc && rc.circle(92, 82, 86, { stroke:'#d97706', strokeWidth:2.2, roughness:0.8 }),
+      () => elSVG('circle', { cx:92, cy:82, r:43, fill:'none', stroke:'#d97706', 'stroke-width':2.2 }, f2));
+    addShape(rc && rc.circle(157, 82, 44, { stroke:'#e11d48', strokeWidth:2.2, roughness:0.8 }),
+      () => elSVG('circle', { cx:157, cy:82, r:22, fill:'none', stroke:'#e11d48', 'stroke-width':2.2 }, f2));
+    elSVG('circle', { cx:135, cy:82, r:3.8, fill:'#1f3a6e' }, f2);
+    drawTxt(f2, 118, 22, 'α 外切：F洛 反向', '#b45309', 12.5, 'middle');
+    drawTxt(f2, 118, 146, '圆心距 d = R₁ + R₂', '#475569', 11, 'middle');
+    elSVG('line', { x1:218, y1:14, x2:218, y2:148, stroke:'#cbd5e1', 'stroke-dasharray':'5 4', 'stroke-width':1.5 }, f2);
+    // 右：β 内切
+    addShape(rc && rc.circle(322, 82, 94, { stroke:'#2563eb', strokeWidth:2.2, roughness:0.8 }),
+      () => elSVG('circle', { cx:322, cy:82, r:47, fill:'none', stroke:'#2563eb', 'stroke-width':2.2 }, f2));
+    addShape(rc && rc.circle(297, 82, 44, { stroke:'#e11d48', strokeWidth:2.2, roughness:0.8 }),
+      () => elSVG('circle', { cx:297, cy:82, r:22, fill:'none', stroke:'#e11d48', 'stroke-width':2.2 }, f2));
+    elSVG('circle', { cx:275, cy:82, r:3.8, fill:'#1f3a6e' }, f2);
+    elSVG('line', { x1:275, y1:82, x2:312, y2:82, stroke:'#16a34a', 'stroke-width':2.8 }, f2);
+    drawTxt(f2, 326, 22, 'β 内切：F洛 同向', '#1d4ed8', 12.5, 'middle');
+    drawTxt(f2, 326, 146, '圆心距 d = R₁ − R₂', '#475569', 11, 'middle');
+    drawTxt(f2, 304, 73, 'Fβ、F反', '#15803d', 10.5, 'middle');
+  }
+
+  // Fig 3: 半衰期指数衰减曲线
+  const f3 = $('fig-3');
+  if (f3) {
+    f3.innerHTML = '';
+    const rc = roughLib ? roughLib.svg(f3) : null;
+    const x0 = 46, y0 = 136, w = 360, h = 108;
+    elSVG('line', { x1:x0, y1:y0, x2:x0+w+10, y2:y0, stroke:'#334155', 'stroke-width':1.8 }, f3);
+    elSVG('line', { x1:x0, y1:y0, x2:x0, y2:18, stroke:'#334155', 'stroke-width':1.8 }, f3);
+    let dStr = '';
+    for (let i = 0; i <= 60; i++) {
+      const f = i / 60;
+      const x = x0 + f * w;
+      const y = y0 - Math.pow(0.5, f * 4) * h;
+      dStr += (i === 0 ? `M${x},${y}` : ` L${x},${y}`);
+    }
+    elSVG('path', { d:dStr, fill:'none', stroke:'#7c3aed', 'stroke-width':2.8 }, f3);
+    [0,1,2,3,4].forEach(k => {
+      const x = x0 + (k / 4) * w;
+      const n = 64 * Math.pow(0.5, k);
+      const y = y0 - (n / 64) * h;
+      if (k > 0) elSVG('line', { x1:x, y1:y0, x2:x, y2:y, stroke:'#cbd5e1', 'stroke-dasharray':'4 3' }, f3);
+      if (rc) f3.appendChild(rc.circle(x, y, 9, { fill:'#e11d48', fillStyle:'solid', stroke:'#9f1239' }));
+      else elSVG('circle', { cx:x, cy:y, r:4.5, fill:'#e11d48' }, f3);
+      drawTxt(f3, x, y0 + 16, k === 0 ? '0' : `${k}τ`, '#334155', 11.5, 'middle');
+      drawTxt(f3, x + 4, y - 6, `${n}`, '#be123c', 10.5, 'start');
+    });
+    drawTxt(f3, x0 - 8, 28, 'N₀=64', '#334155', 11, 'end');
+    drawTxt(f3, x0 + w + 2, y0 + 16, 't', '#334155', 12, 'start');
+  }
+
+  // Fig 4: 比结合能曲线与聚变/裂变跃升
+  const f4 = $('fig-4');
+  if (f4) {
+    f4.innerHTML = '';
+    const x0 = 42, y0 = 128, w = 368, h = 96;
+    elSVG('line', { x1:x0, y1:y0, x2:x0+w, y2:y0, stroke:'#334155', 'stroke-width':1.8 }, f4);
+    elSVG('line', { x1:x0, y1:y0, x2:x0, y2:18, stroke:'#334155', 'stroke-width':1.8 }, f4);
+    const pts = [[0.03,1.11],[0.09,2.83],[0.15,7.07],[0.24,7.68],[0.32,7.98],[0.48,8.79],[0.72,8.35],[0.95,7.59]];
+    let dStr = '';
+    pts.forEach(([fx, ea], i) => {
+      const x = x0 + fx * w, y = y0 - (ea / 9.6) * h;
+      dStr += (i === 0 ? `M${x},${y}` : ` L${x},${y}`);
+    });
+    elSVG('path', { d:dStr, fill:'none', stroke:'#2563eb', 'stroke-width':2.6 }, f4);
+    const labels = [['²H',0],['⁴He',2],['⁵⁶Fe(峰)',5],['²³⁵U',7]];
+    labels.forEach(([txt, idx]) => {
+      const [fx, ea] = pts[idx];
+      const x = x0 + fx * w, y = y0 - (ea / 9.6) * h;
+      elSVG('circle', { cx:x, cy:y, r:4.5, fill: idx === 5 ? '#f59e0b' : '#1e40af' }, f4);
+      drawTxt(f4, x, y - 9, txt, '#1e293b', 10.5, 'middle');
+    });
+    // 聚变 / 裂变箭头
+    elSVG('path', { d:`M${x0+18},${y0-20} Q${x0+34},${y0-82} ${x0+56},${y0-72}`, fill:'none', stroke:'#16a34a', 'stroke-width':2.2, 'stroke-dasharray':'4 2' }, f4);
+    drawTxt(f4, x0 + 18, y0 - 84, '轻核聚变↑', '#15803d', 10.5, 'start');
+    elSVG('path', { d:`M${x0+345},${y0-74} Q${x0+305},${y0-98} ${x0+268},${y0-83}`, fill:'none', stroke:'#ea580c', 'stroke-width':2.2, 'stroke-dasharray':'4 2' }, f4);
+    drawTxt(f4, x0 + 292, y0 - 98, '重核裂变↑', '#c2410c', 10.5, 'middle');
+    drawTxt(f4, x0 + w, y0 + 16, 'A (核子数)', '#334155', 11, 'end');
+    drawTxt(f4, x0 - 4, 24, 'E/A', '#334155', 10.5, 'end');
+  }
+}
+
+/* ---------- 7. 实时 HUD、便利贴与 SVG ---------- */
+function drawLiveSvg(d, hlInfo) {
+  const svg = $('live-svg');
+  if (!svg) return;
+  svg.innerHTML = '';
+  if (state.preset === 'p3') {
+    const x0 = 28, y0 = 112, w = 204, h = 88;
+    elSVG('line', { x1:x0, y1:y0, x2:x0+w, y2:y0, stroke:'#475569', 'stroke-width':1.5 }, svg);
+    elSVG('line', { x1:x0, y1:y0, x2:x0, y2:16, stroke:'#475569', 'stroke-width':1.5 }, svg);
+    let thPath = '';
+    for (let i = 0; i <= 40; i++) {
+      const f = i / 40;
+      const x = x0 + f * w, y = y0 - Math.pow(0.5, f * 4) * h;
+      thPath += (i === 0 ? `M${x},${y}` : ` L${x},${y}`);
+    }
+    elSVG('path', { d:thPath, fill:'none', stroke:'#7c3aed', 'stroke-width':2, 'stroke-dasharray':'4 3' }, svg);
+    if (state.halfHist.length > 0) {
+      let exPath = '';
+      let prevY = y0 - h;
+      state.halfHist.forEach((pt, idx) => {
+        const x = x0 + Math.min(1, pt.t / (state.tau * 4)) * w;
+        const y = y0 - (pt.n / 64) * h;
+        exPath += (idx === 0 ? `M${x},${y}` : ` L${x},${prevY} L${x},${y}`);
+        prevY = y;
+      });
+      elSVG('path', { d:exPath, fill:'none', stroke:'#e11d48', 'stroke-width':2.4 }, svg);
+      const curX = x0 + Math.min(1, state.t / (state.tau * 4)) * w;
+      const curY = y0 - (hlInfo.remain / 64) * h;
+      elSVG('circle', { cx:curX, cy:curY, r:4, fill:'#e11d48', stroke:'#fff', 'stroke-width':1.4 }, svg);
+    }
+    drawTxt(svg, x0 + w, 24, '紫虚=理论  红实=实验', '#475569', 9.5, 'end');
+    drawTxt(svg, x0 + w * 0.25, y0 + 13, 'τ', '#475569', 9.5, 'middle');
+    drawTxt(svg, x0 + w * 0.5,  y0 + 13, '2τ', '#475569', 9.5, 'middle');
+    drawTxt(svg, x0 + w * 0.75, y0 + 13, '3τ', '#475569', 9.5, 'middle');
+    drawTxt(svg, x0 + w,        y0 + 13, '4τ', '#475569', 9.5, 'middle');
+  } else if (state.preset === 'p4') {
+    const x0 = 26, y0 = 112, w = 204, h = 86;
+    elSVG('line', { x1:x0, y1:y0, x2:x0+w, y2:y0, stroke:'#475569', 'stroke-width':1.5 }, svg);
+    elSVG('line', { x1:x0, y1:y0, x2:x0, y2:16, stroke:'#475569', 'stroke-width':1.5 }, svg);
+    BIND_DATA.forEach((b, i) => {
+      const x = x0 + 14 + i * 25;
+      const bh = (b.ea / 9.5) * h;
+      elSVG('rect', { x:x-7, y:y0-bh, width:14, height:bh, rx:2, fill:'#'+b.col.toString(16).padStart(6,'0') }, svg);
+      if (i === 0 || i === 2 || i === 5 || i === 7) drawTxt(svg, x, y0 + 13, b.sym, '#334155', 8.5, 'middle');
+    });
+    drawTxt(svg, 128, 16, '比结合能 E/A (MeV/核子)', '#475569', 10, 'middle');
+  } else {
+    // α 外切 vs β 内切双圆实时缩放示意
+    const cxO = d.isBeta ? 66 : 140;
+    const rBig = 48;
+    const rSm = Math.max(8, Math.min(34, rBig * Math.pow(1 / d.rRatio, state.gamma)));
+    const c1x = d.isBeta ? cxO + rBig : cxO - rBig;
+    const c2x = cxO + rSm;
+    const col = d.isBeta ? '#2563eb' : '#d97706';
+    elSVG('circle', { cx:c1x, cy:68, r:rBig, fill:'none', stroke:col, 'stroke-width':2.4 }, svg);
+    elSVG('circle', { cx:c2x, cy:68, r:rSm, fill:'none', stroke:'#e11d48', 'stroke-width':2.2 }, svg);
+    elSVG('circle', { cx:cxO, cy:68, r:3.6, fill:'#1f3a6e' }, svg);
+    if (d.isBeta) {
+      elSVG('line', { x1:cxO, y1:68, x2:cxO+32, y2:68, stroke:'#16a34a', 'stroke-width':2.4 }, svg);
+      drawTxt(svg, 125, 16, `β 内切双圆（真实比 ${fmt(d.rRatio,1)}:1）`, '#1d4ed8', 10.5, 'middle');
+      drawTxt(svg, 125, 125, `圆心距 = Rβ − R反`, '#475569', 9.8, 'middle');
+    } else {
+      elSVG('line', { x1:cxO, y1:68, x2:cxO-26, y2:68, stroke:'#16a34a', 'stroke-width':2.4 }, svg);
+      elSVG('line', { x1:cxO, y1:68, x2:cxO+22, y2:68, stroke:'#16a34a', 'stroke-width':2.4 }, svg);
+      drawTxt(svg, 125, 16, `α 外切双圆（真实比 ${fmt(d.rRatio,1)}:1）`, '#b45309', 10.5, 'middle');
+      drawTxt(svg, 125, 125, `圆心距 = Rα + R反`, '#475569', 9.8, 'middle');
+    }
+  }
+}
+
+function updateUI() {
+  const isHL = state.preset === 'p3';
+  const isBind = state.preset === 'p4';
+  decayGroup.visible = !isHL && !isBind;
+  halfGroup.visible = isHL;
+  bindGroup.visible = isBind;
+  bBackPanel.visible = state.showField;
+
+  const d = computeDecay(state.preset === 'p2' ? 'p2' : 'p1');
+  let hlInfo = { remain: 64, nTh: 64 };
+  if (!isHL && !isBind) updateDecayFrame();
+  if (isHL) hlInfo = updateHalfLifeFrame();
+  if (isBind) updateBindingFrame();
+
+  // 更新左上角 HUD + 便利贴 + live-sub
+  if (isHL) {
+    $('r-mode').textContent = '半衰期统计 · 64 颗母核阵列';
+    $('r-eq').textContent = `N(t) = 64 · (½)^(t/${fmt(state.tau,1)})`;
+    $('r-r12').textContent = `剩余 ${hlInfo.remain} / 64`;
+    $('r-ek').textContent = `理论 ${fmt(hlInfo.nTh,1)}`;
+    $('r-extra').textContent = `当前 t = ${fmt(state.t,2)} s / ${fmt(state.tau*4,1)} s · 单核随机，群体服从统计规律`;
+    $('n-p').textContent = `τ = ${fmt(state.tau,1)} s`;
+    $('n-r').textContent = `${hlInfo.remain} / 64 核`;
+    $('n-ek').textContent = `${fmt(hlInfo.nTh,1)} 核`;
+    $('n-t').textContent = `${fmt(state.t / state.tau,2)} τ`;
+    $('n-status').textContent = `🎲 实时偏差 ΔN = ${hlInfo.remain - Math.round(hlInfo.nTh)}（少量核统计涨落）`;
+    $('n2-title').textContent = '⏳ 半衰期节点速查';
+    $('n2-l1').textContent = 't = τ 理论剩余'; $('n2-a').textContent = '32 核 (50%)';
+    $('n2-l2').textContent = 't = 2τ 理论剩余'; $('n2-b').textContent = '16 核 (25%)';
+    $('n2-l3').textContent = 't = 3τ 理论剩余'; $('n2-c').textContent = '8 核 (12.5%)';
+  } else if (isBind) {
+    const sel = BIND_DATA.reduce((bi, cur, idx) =>
+      Math.abs(cur.z - state.Z) < Math.abs(BIND_DATA[bi].z - state.Z) ? idx : bi, 0);
+    const cur = BIND_DATA[sel];
+    $('r-mode').textContent = '质量亏损与核结合能';
+    $('r-eq').textContent = 'ΔE = Δm·c²（1 u ≈ 931.5 MeV）';
+    $('r-r12').textContent = `聚焦 ${cur.sym}`;
+    $('r-ek').textContent = `E/A = ${cur.ea} MeV`;
+    $('r-extra').textContent = '轻核聚变：Δm=0.0189u→17.6 MeV ｜ 重核裂变：Δm≈0.215u→200 MeV';
+    $('n-p').textContent = `${cur.sym} (Z=${cur.z})`;
+    $('n-r').textContent = `${cur.ea} MeV/核子`;
+    $('n-ek').textContent = `${fmt(cur.ea * cur.a, 1)} MeV`;
+    $('n-t').textContent = `${fmt(cur.ea * cur.a / U_MEV, 4)} u`;
+    $('n-status').textContent = '📈 ⁵⁶Fe 比结合能达峰顶 8.79 MeV，两端向中间跃升放能';
+    $('n2-title').textContent = '💥 聚变 / 裂变放能对照';
+    $('n2-l1').textContent = 'D+T 聚变'; $('n2-a').textContent = '17.6 MeV';
+    $('n2-l2').textContent = '²³⁵U 裂变'; $('n2-b').textContent = '≈ 200 MeV';
+    $('n2-l3').textContent = '质能换算'; $('n2-c').textContent = '931.5 MeV/u';
+  } else {
+    $('r-mode').textContent = d.isBeta ? 'β 衰变 · 内切双圆' : 'α 衰变 · 外切双圆';
+    $('r-eq').textContent = d.eqStr;
+    $('r-r12').textContent = `R_${d.isBeta?'β':'α'}=${fmtLen(d.rEmit)} / R_反=${fmtLen(d.rRec)}`;
+    $('r-ek').textContent = d.isBeta ? `${Math.round(d.ekRatio)}:1` : `${fmt(d.ekRatio,1)}:1`;
+    $('r-extra').textContent = `p=${fmt(d.pMeVc,2)} MeV/c · B=${fmt(state.B,1)} T · 视觉压缩 γ=${fmt(state.gamma,2)}（真实比 ${fmt(d.rRatio,1)}:1）`;
+    $('n-p').textContent = `${fmt(d.pMeVc,2)} MeV/c`;
+    $('n-r').textContent = `${fmtLen(d.rEmit)} / ${fmtLen(d.rRec)}`;
+    $('n-ek').textContent = d.isBeta ? `${Math.round(d.ekRatio)} : 1` : `${fmt(d.ekRatio,1)} : 1`;
+    $('n-t').textContent = d.isBeta ? `${Math.round(d.tRatio)} : 1` : `${fmt(d.tRatio,2)} : 1`;
+    $('n-status').textContent = d.isBeta
+      ? '🔵 内切双圆：异号反向 ⇒ F洛同向，圆心距 = R_β − R_反'
+      : '🟢 外切双圆：同正反向 ⇒ F洛反向，圆心距 = R_α + R_反';
+    $('n2-title').textContent = '⚡ 双圆几何与比值速查';
+    $('n2-l1').textContent = '半径比 R大/R小'; $('n2-a').textContent = `${fmt(d.rRatio,1)} : 1`;
+    $('n2-l2').textContent = '衰变核能 Q'; $('n2-b').textContent = `${fmt(d.Q,2)} MeV`;
+    $('n2-l3').textContent = '质量亏损 Δm'; $('n2-c').textContent = `${fmt(d.dm,5)} u`;
+  }
+
+  const b = computeDecay(state.preset === 'p2' ? 'p2' : 'p1');
+  if (isBind) {
+    $('live-sub').innerHTML = `👉 质能换算：<b>1 u = 931.5 MeV</b> ｜ D+T 聚变 Δm = <b>0.0189 u</b> ⇒ ΔE = <b>17.6 MeV</b>；²³⁵U 裂变 Δm ≈ <b>0.215 u</b> ⇒ ΔE ≈ <b>200 MeV</b>。`;
+  } else if (isHL) {
+    $('live-sub').innerHTML = `👉 当前统计：τ = <b>${fmt(state.tau,1)} s</b>，t = <b>${fmt(state.t,2)} s</b> ⇒ 理论 N = 64·(½)<sup>${fmt(state.t/state.tau,2)}</sup> = <b>${fmt(hlInfo.nTh,1)}</b>，实验剩余 <b>${hlInfo.remain}</b> 核。`;
+  } else {
+    $('live-sub').innerHTML = `👉 当前代入：<b>${b.eqStr}</b>，B = <b>${fmt(state.B,1)} T</b> ⇒ R<sub>${b.isBeta?'β':'α'}</sub>/R<sub>反</sub> = <b>${fmt(b.rRatio,1)} : 1</b>，R<sub>${b.isBeta?'β':'α'}</sub> = <b>${fmtLen(b.rEmit)}</b>，Δm = <b>${fmt(b.dm,5)} u</b>。`;
+  }
+  drawLiveSvg(d, hlInfo);
+}
+
+/* ---------- 8. 预设、滑块与播放控制 ---------- */
+function showToast(msg) {
+  const t = $('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._tm);
+  showToast._tm = setTimeout(() => t.classList.remove('show'), 2300);
+}
+
+function syncSliders() {
+  $('s-z').value = state.Z; $('o-z').textContent = `Z = ${state.Z}`;
+  $('s-b').value = state.B; $('o-b').textContent = `${fmt(state.B,1)} T`;
+  $('s-tau').value = state.tau; $('o-tau').textContent = `${fmt(state.tau,1)} s`;
+  $('s-comp').value = state.gamma; $('o-comp').textContent = `γ = ${fmt(state.gamma,2)}`;
+}
+
+function syncPlayBtn() {
+  const b = $('b-play');
+  if (state.playing) b.textContent = '⏸ 暂停';
+  else if (state.ended) b.textContent = '▶ 重播';
+  else b.textContent = state.preset === 'p3' ? '▶ 开始衰变' : (state.preset === 'p4' ? '▶ 播放跃升' : '▶ 播放衰变');
+}
+
+function applyPreset(name, flash = false) {
+  state.preset = name;
+  state.t = 0;
+  state.playing = false;
+  state.ended = false;
+  state.toastShownEnd = false;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+
+  if (name === 'p1') {
+    state.Z = 92; state.B = 1.5; state.gamma = 0.38;
+    rebuildDecayOrbits();
+    showToast('🟢 静止核 ²³⁸U α 衰变：两带正电粒子反向偏转 ⇒ <b>外切双圆</b>（45:1）');
+  } else if (name === 'p2') {
+    state.Z = 6; state.B = 1.5; state.gamma = 0.45;
+    rebuildDecayOrbits();
+    showToast('🔵 静止核 ¹⁴C β⁻ 衰变：异号反向偏转 ⇒ <b>内切双圆</b>（7:1）');
+  } else if (name === 'p3') {
+    state.tau = 2.0;
+    genDecayTimes();
+    showToast('🎲 64 颗母核随机半衰期阵列：点击底部播放观察实时涨落');
+  } else if (name === 'p4') {
+    state.Z = 26;
+    showToast('💥 比结合能曲线：轻核聚变(17.6 MeV)与重核裂变(200 MeV)均向 ⁵⁶Fe 跃升');
+  }
+  syncSliders();
+  syncPlayBtn();
+  updateUI();
+  if (flash) {
+    stage.classList.add('flash');
+    setTimeout(() => stage.classList.remove('flash'), 420);
+  }
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+$('s-z').addEventListener('input', e => {
+  state.Z = +e.target.value;
+  if (state.preset === 'p1' || state.preset === 'p2') rebuildDecayOrbits();
+  syncSliders(); updateUI();
+});
+$('s-b').addEventListener('input', e => {
+  state.B = +e.target.value;
+  if (state.preset === 'p1' || state.preset === 'p2') rebuildDecayOrbits();
+  syncSliders(); updateUI();
+});
+$('s-tau').addEventListener('input', e => {
+  state.tau = +e.target.value;
+  if (state.preset === 'p3') { state.t = 0; state.ended = false; genDecayTimes(); }
+  syncSliders(); syncPlayBtn(); updateUI();
+});
+$('s-comp').addEventListener('input', e => {
+  state.gamma = +e.target.value;
+  if (state.preset === 'p1' || state.preset === 'p2') rebuildDecayOrbits();
+  syncSliders(); updateUI();
+});
+$('chk-force').addEventListener('change', e => { state.showForce = e.target.checked; updateUI(); });
+$('chk-field').addEventListener('change', e => { state.showField = e.target.checked; updateUI(); });
+
+$('b-play').addEventListener('click', () => {
+  if (state.playing) {
+    state.playing = false;
+  } else {
+    if (state.ended || state.t === 0) {
+      state.t = 0;
+      state.ended = false;
+      state.toastShownEnd = false;
+      if (state.preset === 'p3') genDecayTimes();
+    }
+    state.playing = true;
+  }
+  syncPlayBtn();
+});
+$('b-reset').addEventListener('click', () => applyPreset(state.preset));
+
+document.querySelectorAll('[data-view]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    controls.enableDamping = false;
+    if (btn.dataset.view === 'persp') camera.position.set(0.35, 1.85, 10.6);
+    else if (btn.dataset.view === 'front') camera.position.set(0, 0.55, 10.8);
+    else camera.position.set(0, 9.8, 4.2);
+    controls.target.set(0, 0.45, 0);
+    controls.update();
+    controls.enableDamping = true;
+  });
+});
+
+/* ---------- 9. 尺寸适配、装订线圈与主动画循环 ---------- */
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return;
+  renderer.setSize(r.width, r.height);
+  labelRenderer.setSize(r.width, r.height);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding');
+  b.innerHTML = '';
+  const n = Math.ceil(innerHeight / 33) + 1;
+  for (let i = 0; i < n; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStaticFigs();
+applyPreset('p1');
+
+let lastT = performance.now();
+(function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.04, (now - lastT) / 1000);
+  lastT = now;
+
+  if (state.playing) {
+    state.t += dt;
+    let tEnd = 4.6;
+    if (state.preset === 'p2') tEnd = 4.2;
+    else if (state.preset === 'p3') tEnd = state.tau * 4;
+    else if (state.preset === 'p4') tEnd = 4.0;
+
+    if (state.preset === 'p3') {
+      const kHalf = Math.floor(state.t / state.tau);
+      if (kHalf >= 1 && kHalf <= 3 && kHalf > state.lastCrossedHalf) {
+        state.lastCrossedHalf = kHalf;
+        showToast(`⏱️ 经过 ${kHalf}τ：理论剩余 ${64 * Math.pow(0.5, kHalf)} 颗`);
+      }
+    }
+
+    if (state.t >= tEnd) {
+      state.t = tEnd;
+      state.playing = false;
+      state.ended = true;
+      syncPlayBtn();
+      if (!state.toastShownEnd) {
+        state.toastShownEnd = true;
+        if (state.preset === 'p3') showToast('✅ 4τ 统计结束！可点「重播」再抽一次对比涨落');
+        else if (state.preset === 'p4') showToast('✅ 跃升演示完成：聚变与裂变均释放巨大核能！');
+        else showToast('✅ 双圆完整闭环！拖拽滑块 Z / B / γ 可即时对比');
+      }
+    }
+    updateUI();
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+})(performance.now());
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStaticFigs(); updateUI(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

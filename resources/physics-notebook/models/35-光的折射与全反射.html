@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>光的折射与全反射 · 3D 互动物理笔记本</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#f59e0b; --c2:#0891b2; --c3:#16a34a; --c4:#e11d48; --aux:#6366f1;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 光学舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#e0e7ff;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #fde047}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,54,.84);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.28;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(99,102,241,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.94);color:#1e293b;border:1.5px solid rgba(31,58,110,.25)}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 170px)}
+.hud-card{background:rgba(15,23,50,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.24)}
+.hud-title{font-size:19.5px;font-weight:700;letter-spacing:1px;line-height:1.22}
+.hud-title small{font-size:11.2px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.6px;display:flex;flex-wrap:wrap;gap:3px 9px;opacity:.95}
+.legend i{display:inline-block;width:12px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.4px;line-height:1.52;min-width:255px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#fde047}
+.readout .muted{opacity:.86;font-size:11.2px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#fde047}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:28%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.96);color:#1e293b;border:2.5px solid #d6336c;border-radius:14px;padding:8px 15px;
+  font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12px;font-weight:400;color:#475569;margin-top:2px}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(15,23,48,.86);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.32)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.6px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#6366f1,#4f46e5);border-color:#c7d2fe;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 12px}
+.sl{display:grid;grid-template-columns:62px 1fr 54px;align-items:center;gap:5px;font-size:12px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#fde047;font-size:11.5px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.p-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.act-btn{font:700 12.4px var(--hand);border:none;border-radius:9px;padding:4.5px 11px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);transition:.15s}
+.act-btn:hover{background:rgba(255,255,255,.28)}
+.act-btn.primary{background:linear-gradient(135deg,#ff9a3c,#ff6a1a)}
+.tog{display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;padding:3.5px 9px;border-radius:8px;
+  background:rgba(255,255,255,.12);user-select:none;color:#eef4ff}
+.tog input{accent-color:#f59e0b;cursor:pointer}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:15.8px;line-height:1.68}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:26px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.8px;color:#5b6780;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.38;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:22px}
+h2{font-size:19.8px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13px}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.5deg);font-weight:700;margin:6px 0}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.formula{margin:7px 0 7px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.72);font-size:15.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:14.2px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:445px;height:auto;margin:5px 0 3px;background:rgba(255,255,255,.42);border-radius:8px}
+.cap{font-size:12px;color:#6b7280;margin:-1px 0 5px}
+.demo{font:700 13.2px var(--hand);color:var(--ink);background:rgba(255,255,255,.88);cursor:pointer;margin:4px 5px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f;margin-top:3px}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:23px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.4px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(224,231,255,.75)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.8px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.2px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.4px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.2px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '斯涅尔与平行玻璃砖', sections: ['s1'] },
+  { title: '全反射与临界角',     sections: ['s2'], foldTables: true },
+  { title: '三棱镜七色色散',     sections: ['s3'] },
+  { title: '光纤导光与压轴例题', sections: ['s4'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">光的折射与全反射<small>选择性必修一 · 几何光学</small></div>
+        <div class="legend">
+          <span><i style="background:#ef4444"></i>入射光</span>
+          <span><i style="background:#06b6d4"></i>折射光</span>
+          <span><i style="background:#facc15"></i>反射光</span>
+          <span><i style="background:#a855f7"></i>法线 / 侧移 Δx</span>
+        </div>
+        <div class="readout">
+          <span id="r-mode">平行玻璃砖</span>　i = <b id="r-i">45.0°</b>　r = <b id="r-r">28.1°</b><br>
+          n = <b id="r-n">1.50</b>　临界角 C = <b id="r-c">41.8°</b>　<span id="r-klabel">侧移 Δx</span> = <b id="r-extra">0.66 cm</b><br>
+          状态：<b id="r-st">平行出射（只侧移不偏折）</b><br>
+          <span class="muted" id="r-info">n = sin i / sin r；平行两面两次折射方向不变。</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip on" id="b-front">🎥 正视</button>
+      <button class="chip" id="b-oblique">🎥 斜视</button>
+      <button class="chip" id="b-top">🎥 俯视</button>
+      <label class="chip"><input type="checkbox" id="c-labels" checked> 标签</label>
+      <label class="chip"><input type="checkbox" id="c-normals" checked> 法线</label>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 平行砖·侧移不偏折</button>
+        <button class="pbtn" data-preset="p2">② 半圆砖·全反射临界角</button>
+        <button class="pbtn" data-preset="p3">③ 三棱镜·七色彩虹色散</button>
+        <button class="pbtn" data-preset="p4">④ 光导纤维·多次全反射</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">入射角 <b>i</b></span>
+          <input type="range" id="s-i" min="0" max="85" step="0.5" value="45" style="--c:#ef4444"><output id="o-i">45.0°</output></label>
+        <label class="sl"><span class="nm">折射率 <b>n</b></span>
+          <input type="range" id="s-n" min="1.20" max="2.00" step="0.01" value="1.50" style="--c:#06b6d4"><output id="o-n">1.50</output></label>
+        <label class="sl"><span class="nm" id="nm-d">厚度 <b>d</b></span>
+          <input type="range" id="s-d" min="1.0" max="3.5" step="0.1" value="2.0" style="--c:#a855f7"><output id="o-d">2.0 cm</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 自动扫角</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+        <label class="tog"><input type="checkbox" id="c-sweep"> 自动扫角开关</label>
+      </div>
+    </div>
+  </section>
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>光的折射与全反射<span>选择性必修第一册 · 光学</span></h1>
+        <div class="date">No. 35<br>选修一</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>斯涅尔定律与平行玻璃砖侧移</h2>
+            <div class="formula key">n = sin i / sin r = c / v = λ₀ / λ　｜　<span class="circ">Δx = d · sin(i − r) / cos r</span></div>
+            <ul class="pen">
+              <li><b>不偏折、只侧移</b>：上下表面平行 ⇒ 第二面入射角等于 r ⇒ 出射角回到 i，出射光与入射光平行。</li>
+              <li><b>侧移大小</b>：垂直间距 Δx 随入射角 i、折射率 n、厚度 d 增大而增大；i = 0° 时 Δx = 0。</li>
+              <li><b>注意区分</b>：表面内水平偏移为 d·tan r，垂直侧移才是 d·sin(i−r)/cos r。</li>
+            </ul>
+            <svg class="fig" id="fig-1" viewBox="0 0 430 162"></svg>
+            <p class="cap">图1　平行玻璃砖两次折射：出射光与虚线延长线平行，垂距 Δx = d·sin(i−r)/cos r</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+            <button class="demo" data-preset="p1">▶ 演示：平行砖侧移不偏折</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>半圆玻璃砖与全反射临界角</h2>
+            <div class="formula key">条件：① 光密 → 光疏（n₁ &gt; n₂）　② i ≥ C，其中 sin C = n₂ / n₁</div>
+            <ul class="pen">
+              <li>光线从曲面<b>沿半径</b>射向圆心 O，在曲面处垂直入射<b>不偏折</b>，直抵底面中心发生玻璃→空气折射。</li>
+              <li>扫过临界角 C 瞬间：<b>折射角达 90° 后折射光骤然消失</b>，全部能量转入反射光（亮度飙升至 100%）！</li>
+            </ul>
+            <svg class="fig" id="fig-2" viewBox="0 0 430 156"></svg>
+            <p class="cap">图2　半圆砖沿半径入射到圆心 O：i &lt; C 折射+弱反射，i ≥ C 全反射无折射</p>
+            <table class="cmp">
+              <tr><th>介质 / 场景</th><th>入射方向</th><th>临界角 C 或关键特征</th></tr>
+              <tr><td>玻璃 (n=1.50) → 空气</td><td>光密 → 光疏</td><td>C = arcsin(1/1.5) ≈ <b>41.8°</b></td></tr>
+              <tr><td>水 (n=1.33) → 空气</td><td>光密 → 光疏</td><td>C = arcsin(3/4) ≈ <b>48.6°</b></td></tr>
+              <tr><td>空气 → 玻璃</td><td>光疏 → 光密</td><td><b>不可能</b>发生全反射</td></tr>
+              <tr><td>光纤 (n₁=1.55, n₂=1.40)</td><td>芯内 → 包层</td><td>C = arcsin(1.40/1.55) ≈ <b>64.6°</b></td></tr>
+            </table>
+            <button class="demo" data-preset="p2">▶ 演示：半圆砖全反射临界角</button>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>三棱镜七色彩虹色散</h2>
+            <div class="formula">偏向角：δ = i + r₂ − A　（等边棱镜顶角 A = 60°，且 r₁ + i₂ = A）</div>
+            <ul class="pen">
+              <li><b>红光</b>波长最长、频率最小 ⇒ 折射率最小（n<sub>红</sub> ≈ 1.51）⇒ <b>偏折最小</b>，位于七彩扇面最上方。</li>
+              <li><b>紫光</b>波长最短、频率最大 ⇒ 折射率最大（n<sub>紫</sub> ≈ 1.58）⇒ <b>偏折最大</b>，最先达到临界角全反射！</li>
+              <li>光始终向棱镜<b>底边</b>弯折；连续调节入射角 i 可见最小偏向角及第二面全反射现象。</li>
+            </ul>
+            <svg class="fig" id="fig-3" viewBox="0 0 430 156"></svg>
+            <p class="cap">图3　白光经 60° 三棱镜双面折射后展开七彩光谱：红偏小、紫偏大</p>
+            <button class="demo" data-preset="p3">▶ 演示：三棱镜七色彩虹色散</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>光导纤维多次全反射与压轴例题</h2>
+            <div class="formula">n₁ &gt; n₂　｜　孔径角 sin i<sub>max</sub> = √(n₁² − n₂²)　（n₁=1.55, n₂=1.40 ⇒ i<sub>max</sub>=41.7°）</div>
+            <button class="demo" data-preset="p4">▶ 演示：光导纤维多次全反射</button>
+            <div class="ex">
+              <div class="q">例：一束光从空气以 i=45° 射入 n=1.5 的玻璃砖（d=2.0 cm），另一束光在 n₁=1.55、n₂=1.40 的光纤内传播。求：① 砖内折射角 r 满足什么？② 若玻璃砖改为半圆砖，临界角 C 是多少？③ 光纤内壁允许的最小入射角？</div>
+              <p class="ans"><b>解：</b>① sin r = sin45°/1.5 = √2/3 ≈ 0.471 ⇒ r ≈ <b>28.1°</b>，侧移 Δx = 2·sin(16.9°)/cos28.1° ≈ <b>0.66 cm</b>。<br>
+              ② 半圆砖玻璃→空气：sin C = 1/1.5 = 2/3 ⇒ C ≈ <b>41.8°</b>。<br>
+              ③ 光纤全反射需 θ ≥ C，sin C = 1.40/1.55 ≈ 0.903 ⇒ 最小内壁入射角 <b>64.6°</b>（对应端面最大入射角 <b>41.7°</b>）。</p>
+            </div>
+            <ul class="check">
+              <li>认为光密介质就是密度大：<em>光密/光疏只看<b>折射率 n</b>，例如油的密度比水小但折射率更大！</em></li>
+              <li>误以为发生全反射时还有微弱折射光：<em>i ≥ C 时折射光能量严格为 <b>0</b>，光强全部反射。</em></li>
+              <li>把平行砖内横向偏移 d·tan r 当作侧移：<em>两平行光束的<b>垂直距离</b>才是 Δx = d·sin(i−r)/cos r。</em></li>
+              <li>误以为光纤包层折射率更高：<em>必须 <b>n<sub>芯</sub> &gt; n<sub>包层</sub></b> 才能满足光密到光疏！</em></li>
+            </ul>
+            <p class="redpen">口诀：密进疏才全反，sin C 小比大；红偏小紫偏大，平行砖只侧移不偏折！</p>
+          </section>
+        </div>
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 斯涅尔直线与临界角标尺</h3>
+            <div class="kv">
+              <span>当前模式</span><b id="st-mode">平行砖</b>
+              <span>sin i / sin r</span><b id="st-slope">1.50</b>
+              <span>临界角 C</span><b id="st-c">41.8°</b>
+              <span>关键指标</span><b id="st-val">Δx=0.66cm</b>
+            </div>
+            <div class="status" id="st-msg">i = 45.0° · 正常折射出射</div>
+            <svg id="live-svg" viewBox="0 0 218 148"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 高频速记</h3>
+            <p><b>n = c/v = sin i / sin r</b><br>棱镜：顶角 A = r₁ + i₂<br>光纤：i ≤ arcsin√(n₁²−n₂²)</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const DEG = Math.PI / 180, RAD = 180 / Math.PI;
+const OPT_Y = 2.45, UNIT_CM = 0.65, BD = 1.5, N2_FIBER = 1.40;
+const RAINBOW = [
+  { name: '红', off: -0.035, col: 0xef4444 },
+  { name: '橙', off: -0.025, col: 0xf97316 },
+  { name: '黄', off: -0.015, col: 0xeab308 },
+  { name: '绿', off: -0.005, col: 0x22c55e },
+  { name: '青', off:  0.008, col: 0x06b6d4 },
+  { name: '蓝', off:  0.020, col: 0x3b82f6 },
+  { name: '紫', off:  0.035, col: 0x8b5cf6 }
+];
+const PRESETS = {
+  p1: { mode: 'brick', i: 45, n: 1.50, d: 2.0 },
+  p2: { mode: 'semi',  i: 36, n: 1.50, d: 2.0 },
+  p3: { mode: 'prism', i: 45, n: 1.545, d: 2.0 },
+  p4: { mode: 'fiber', i: 36, n: 1.55, d: 2.0 }
+};
+const P = { mode: 'brick', i: 45, n: 1.50, d: 2.0 };
+let sweeping = false, toastFlag = '', lastSweepDir = 1, lastCrossState = null;
+
+// ---------------- Three.js 场景与实验台 ----------------
+const stage = $('stage');
+const scene = new THREE.Scene();
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'indigo', centerX: 0, wallZ: -4.2, floorY: -1.6,
+  width: 32, height: 13.5, boardW: 13.6, boardH: 7.4, boardY: 2.5,
+  boardStyle: 'angle', label: 'OPTICS LAB · 斯涅尔折射与全反射演示台', addFloor: false
+});
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 160);
+camera.position.set(0, 2.75, 11.4);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 2.25, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.05));
+const dirL = new THREE.DirectionalLight(0xffffff, 0.95);
+dirL.position.set(8, 14, 12);
+scene.add(dirL);
+const rimL = new THREE.DirectionalLight(0xc7d2fe, 0.45);
+rimL.position.set(-8, 6, -6);
+scene.add(rimL);
+
+// 地面与光学实验台（全部精准贴合，绝不悬空）
+const labFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(42, 26),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 })
+);
+labFloor.rotation.x = -Math.PI / 2;
+labFloor.position.y = -1.6;
+scene.add(labFloor);
+window.NB_ASSETS?.applyTex(THREE, labFloor, 'TEX-LAB-FLOOR', { repeat: [12, 8], tint: '#edf2fb', roughness: 0.82 });
+
+const tableTop = new THREE.Mesh(
+  new THREE.BoxGeometry(13.0, 0.36, 4.4),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 })
+);
+tableTop.position.set(0, -0.18, 0);
+scene.add(tableTop);
+window.NB_ASSETS?.applyTex(THREE, tableTop, 'TEX-WOOD-BOARD', { repeat: [4, 2], tint: '#ecd8bd', roughness: 0.68 });
+
+const railMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.6, roughness: 0.32 });
+window.NB_ASSETS?.applyTex(THREE, railMat, 'TEX-METAL-BRUSH', { repeat: [3, 1], tint: '#d4dce6', metalness: 0.55, roughness: 0.34 });
+
+for (const sx of [-5.4, 5.4]) {
+  for (const sz of [-1.55, 1.55]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.24, 16), railMat);
+    leg.position.set(sx, -0.98, sz);
+    scene.add(leg);
+  }
+}
+const benchRail = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.08, 0.62), railMat);
+benchRail.position.set(0, 0.04, -1.25);
+scene.add(benchRail);
+
+// 背置悬臂支架（置于 z=-1.25 背后，绝不挡光路）
+const mountGroup = new THREE.Group();
+const standPost = new THREE.Mesh(new THREE.BoxGeometry(0.28, OPT_Y - 0.08, 0.24), railMat);
+standPost.position.set(0, 0.08 + (OPT_Y - 0.08) / 2, -1.25);
+const standArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.62), railMat);
+standArm.position.set(0, OPT_Y, -0.98);
+const standBase = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.56), railMat);
+standBase.position.set(0, 0.13, -1.25);
+mountGroup.add(standPost, standArm, standBase);
+scene.add(mountGroup);
+
+// 玻璃与包层材质（TEX-GLASS-DIEL 半透明冰青）
+function makeGlassMat(tint = '#a5f3fc', opacity = 0.34) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, roughness: 0.12, metalness: 0.08,
+    transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide
+  });
+  window.NB_ASSETS?.applyTex(THREE, mat, 'TEX-GLASS-DIEL', { repeat: [1, 1], tint, roughness: 0.12, opacity });
+  return mat;
+}
+const glassMat = makeGlassMat('#9ef0ff', 0.35);
+const cladMat = makeGlassMat('#c7d2fe', 0.24);
+const edgeMat = new THREE.LineBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.85 });
+const cladEdgeMat = new THREE.LineBasicMaterial({ color: 0x4f46e5, transparent: true, opacity: 0.65 });
+
+// 金属激光发射头（本地 -X 为尾部，尖端位于 (0,0,0)）
+const laserGroup = new THREE.Group();
+const lBody = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.35, 22), railMat);
+lBody.rotation.z = Math.PI / 2; lBody.position.x = -0.975;
+const lNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.30, 20), railMat);
+lNozzle.rotation.z = Math.PI / 2; lNozzle.position.x = -0.15;
+const lCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.12, 22), new THREE.MeshStandardMaterial({ color: 0xd6336c, roughness: 0.35 }));
+lCollar.rotation.z = Math.PI / 2; lCollar.position.x = -0.45;
+const lTip = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), new THREE.MeshBasicMaterial({ color: 0xff3b3b }));
+laserGroup.add(lBody, lNozzle, lCollar, lTip);
+scene.add(laserGroup);
+
+// 动态容器：玻璃体、光束与 3D 标签
+const optGroup = new THREE.Group();
+const rayGroup = new THREE.Group();
+const lblGroup = new THREE.Group();
+scene.add(optGroup, rayGroup, lblGroup);
+
+function clearGroup(grp) {
+  while (grp.children.length) {
+    const ch = grp.children.pop();
+    if (ch.element && ch.element.parentNode) ch.element.parentNode.removeChild(ch.element);
+    if (ch.geometry) ch.geometry.dispose();
+    if (ch.material && ch.material !== glassMat && ch.material !== cladMat && ch.material !== edgeMat && ch.material !== cladEdgeMat && ch.material !== railMat) {
+      ch.material.dispose?.();
+    }
+  }
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+function addBeam(x1, y1, x2, y2, color, radius = 0.042, opacity = 0.95, halo = false) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 0.025) return;
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: false });
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 12), mat);
+  cyl.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0.02);
+  cyl.quaternion.setFromUnitVectors(UP, new THREE.Vector3(dx / len, dy / len, 0));
+  rayGroup.add(cyl);
+  if (halo) {
+    const hMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: opacity * 0.28, depthWrite: false });
+    const hCyl = new THREE.Mesh(new THREE.CylinderGeometry(radius * 2.5, radius * 2.5, len, 12), hMat);
+    hCyl.position.copy(cyl.position);
+    hCyl.quaternion.copy(cyl.quaternion);
+    rayGroup.add(hCyl);
+  }
+}
+function addDash(x1, y1, x2, y2, color, opacity = 0.85, dash = 0.14, gap = 0.1) {
+  const geo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(x1, y1, 0.03), new THREE.Vector3(x2, y2, 0.03)
+  ]);
+  const line = new THREE.Line(geo, new THREE.LineDashedMaterial({ color, dashSize: dash, gapSize: gap, transparent: true, opacity }));
+  line.computeLineDistances();
+  rayGroup.add(line);
+}
+function addDot(x, y, color, r = 0.075) {
+  const sp = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 12), new THREE.MeshBasicMaterial({ color }));
+  sp.position.set(x, y, 0.03);
+  rayGroup.add(sp);
+}
+function addLbl(text, x, y, cls = 'p-dim') {
+  if (!$('c-labels').checked) return;
+  const el = document.createElement('div');
+  el.className = `plabel ${cls}`;
+  el.textContent = text;
+  const obj = new CSS2DObject(el);
+  obj.position.set(x, y, 0.18);
+  lblGroup.add(obj);
+}
+function placeLaser(tipX, tipY, dirX, dirY) {
+  laserGroup.position.set(tipX, tipY, 0.02);
+  laserGroup.rotation.set(0, 0, Math.atan2(dirY, dirX));
+}
+function clipToBounds(x0, y0, dx, dy, maxLen = 9.0) {
+  let t = maxLen;
+  if (dy < -1e-5) t = Math.min(t, (0.04 - y0) / dy);
+  if (dy >  1e-5) t = Math.min(t, (5.9 - y0) / dy);
+  if (dx >  1e-5) t = Math.min(t, (6.2 - x0) / dx);
+  if (dx < -1e-5) t = Math.min(t, (-6.2 - x0) / dx);
+  t = Math.max(0.1, t);
+  return [x0 + dx * t, y0 + dy * t];
+}
+function fresnelUnpol(n1, n2, ci, cr) {
+  const rs = ((n1 * ci - n2 * cr) / (n1 * ci + n2 * cr)) ** 2;
+  const rp = ((n1 * cr - n2 * ci) / (n1 * cr + n2 * ci)) ** 2;
+  return 0.5 * (rs + rp);
+}
+function raySegHit(ox, oy, dx, dy, ax, ay, bx, by) {
+  const sx = bx - ax, sy = by - ay;
+  const den = dx * sy - dy * sx;
+  if (Math.abs(den) < 1e-8) return null;
+  const t = ((ax - ox) * sy - (ay - oy) * sx) / den;
+  const u = ((ax - ox) * dy - (ay - oy) * dx) / den;
+  if (t > 1e-4 && u >= -1e-4 && u <= 1 + 1e-4) return { t, x: ox + t * dx, y: oy + t * dy };
+  return null;
+}
+
+function showToast(msg, sub) {
+  const el = $('toast');
+  el.innerHTML = `${msg}<small>${sub}</small>`;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+// ---------------- 四种精确光学模型求解与重建 ----------------
+function updateScene() {
+  clearGroup(optGroup); clearGroup(rayGroup); clearGroup(lblGroup);
+  const showNorm = $('c-normals').checked;
+  const iRad = P.i * DEG, n = P.n, d = P.d;
+  standArm.scale.z = P.mode === 'fiber' ? 1.42 : 1.0;
+  standArm.position.z = P.mode === 'fiber' ? -0.89 : -1.0;
+  let info = { modeName: '', rDeg: 0, cDeg: Math.asin(Math.min(1, 1 / n)) * RAD, kLabel: '侧移 Δx', extra: '', state: '', note: '', sinI: Math.sin(iRad), sinR: 0, isTIR: false, rulerDeg: P.i, rulerC: 0, valShort: '' };
+
+  if (P.mode === 'brick') {
+    const h = d * UNIT_CM, w = 8.4;
+    const brick = new THREE.Mesh(new THREE.BoxGeometry(w, h, BD), glassMat);
+    brick.position.set(0, OPT_Y, 0);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(brick.geometry), edgeMat);
+    edges.position.copy(brick.position);
+    optGroup.add(brick, edges);
+
+    const sinR = Math.sin(iRad) / n, rRad = Math.asin(sinR);
+    const dxShift = d * Math.sin(iRad - rRad) / Math.cos(rRad);
+    const dxSurf = d * Math.tan(rRad);
+    const yTop = OPT_Y + h / 2, yBot = OPT_Y - h / 2;
+    const x1 = -0.5 * h * Math.tan(rRad), x2 = 0.5 * h * Math.tan(rRad);
+    const dInX = Math.sin(iRad), dInY = -Math.cos(iRad);
+    const dMidX = Math.sin(rRad), dMidY = -Math.cos(rRad);
+    const tipX = x1 - dInX * 2.25, tipY = yTop - dInY * 2.25;
+    placeLaser(tipX, tipY, dInX, dInY);
+
+    addBeam(tipX, tipY, x1, yTop, 0xef4444, 0.044, 0.96, true);
+    addBeam(x1, yTop, x2, yBot, 0x06b6d4, 0.042, 0.94, true);
+    const [exX, exY] = clipToBounds(x2, yBot, dInX, dInY, 3.6);
+    addBeam(x2, yBot, exX, exY, 0x06b6d4, 0.044, 0.96, true);
+
+    // 弱反射（空气→玻璃菲涅耳）
+    const Rtop = fresnelUnpol(1, n, Math.cos(iRad), Math.cos(rRad));
+    const [rfX, rfY] = clipToBounds(x1, yTop, dInX, -dInY, 2.2);
+    addBeam(x1, yTop, rfX, rfY, 0xfacc15, 0.028, Math.min(0.85, 0.18 + Math.sqrt(Rtop) * 0.95));
+
+    // 原直线虚线延长与垂距 Δx 标尺
+    const [xtX, xtY] = clipToBounds(x1, yTop, dInX, dInY, 4.4);
+    addDash(x1, yTop, xtX, xtY, 0x6366f1, 0.85);
+    const px = x2 + dInX * 0.85, py = yBot + dInY * 0.85;
+    const tProj = ((px - x1) * dInX + (py - yTop) * dInY);
+    const qx = x1 + tProj * dInX, qy = yTop + tProj * dInY;
+    if (dxShift > 0.03) {
+      addBeam(px, py, qx, qy, 0xa855f7, 0.028, 0.95);
+      addDot(px, py, 0xa855f7, 0.055); addDot(qx, qy, 0xa855f7, 0.055);
+      addLbl(`侧移 Δx=${dxShift.toFixed(2)}cm`, (px + qx) / 2 + 0.5, (py + qy) / 2 - 0.18, 'p-aux');
+    }
+    if (showNorm) {
+      addDash(x1, yTop + 1.05, x1, yTop - 1.05, 0x64748b, 0.72, 0.1, 0.08);
+      addDash(x2, yBot + 1.05, x2, yBot - 1.05, 0x64748b, 0.72, 0.1, 0.08);
+      addLbl(`i=${P.i.toFixed(1)}°`, x1 - 0.62, yTop + 0.72, 'p-red');
+      addLbl(`r=${(rRad * RAD).toFixed(1)}°`, x1 + 0.45, OPT_Y + 0.1, 'p-dim');
+    }
+    addDot(x1, yTop, 0xffffff, 0.055); addDot(x2, yBot, 0xffffff, 0.055);
+    addLbl(`平行玻璃砖 n=${n.toFixed(2)} · d=${d.toFixed(1)}cm`, -2.6, yTop + 0.36, 'p-dim');
+    Object.assign(info, {
+      modeName: '平行玻璃砖', rDeg: rRad * RAD, kLabel: '侧移 Δx',
+      extra: `${dxShift.toFixed(2)} cm`, valShort: `Δx=${dxShift.toFixed(2)}cm`,
+      state: P.i < 0.5 ? '垂直入射（Δx = 0）' : '平行出射（只侧移不偏折）',
+      note: `水平偏移 d·tan r = ${dxSurf.toFixed(2)} cm；垂距 Δx = ${dxShift.toFixed(2)} cm`,
+      sinR, rulerC: Math.asin(1 / n) * RAD
+    });
+    $('live-sub').innerHTML = `👉 当前代入：n=${n.toFixed(2)}，i=${P.i.toFixed(1)}°，d=${d.toFixed(1)}cm ⇒ r=<b>${(rRad * RAD).toFixed(1)}°</b>，侧移 Δx=<b>${dxShift.toFixed(2)} cm</b>`;
+
+  } else if (P.mode === 'semi') {
+    const R = 1.4 + 0.2 * d;
+    const shape = new THREE.Shape();
+    shape.absarc(0, 0, R, 0, Math.PI, false);
+    shape.lineTo(-R, 0);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: BD, bevelEnabled: false, curveSegments: 48 });
+    geo.translate(0, 0, -BD / 2);
+    const semi = new THREE.Mesh(geo, glassMat);
+    semi.position.set(0, OPT_Y, 0);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 24), edgeMat);
+    edges.position.copy(semi.position);
+    optGroup.add(semi, edges);
+
+    const cRad = Math.asin(1 / n), cDeg = cRad * RAD;
+    const isTIR = P.i >= cDeg - 0.02;
+    const dInX = Math.sin(iRad), dInY = -Math.cos(iRad);
+    const dist = R + 1.15;
+    const tipX = -dInX * dist, tipY = OPT_Y - dInY * dist;
+    placeLaser(tipX, tipY, dInX, dInY);
+
+    addBeam(tipX, tipY, 0, OPT_Y, 0xef4444, 0.044, 0.96, true);
+    let reflOp = 1.0, rDeg = 90, sinR = 1.0;
+    if (!isTIR) {
+      sinR = Math.min(1, n * Math.sin(iRad));
+      const rRad = Math.asin(sinR); rDeg = rRad * RAD;
+      const Refl = fresnelUnpol(n, 1, Math.cos(iRad), Math.cos(rRad));
+      reflOp = Math.min(0.95, 0.16 + Math.sqrt(Refl) * 0.95);
+      const transOp = Math.max(0.28, Math.sqrt(1 - Refl));
+      const [rx, ry] = clipToBounds(0, OPT_Y, Math.sin(rRad), -Math.cos(rRad), 3.6);
+      addBeam(0, OPT_Y, rx, ry, 0x06b6d4, 0.036 + 0.018 * transOp, transOp, true);
+      addLbl(`折射 r=${rDeg.toFixed(1)}°`, rx * 0.62 + 0.45, (OPT_Y + ry) * 0.5, 'p-dim');
+    }
+    const [rfx, rfy] = clipToBounds(0, OPT_Y, dInX, -dInY, R + 1.75);
+    addBeam(0, OPT_Y, rfx, rfy, 0xfacc15, isTIR ? 0.056 : 0.028 + 0.02 * reflOp, reflOp, isTIR);
+    if (showNorm) addDash(0, OPT_Y + R + 0.55, 0, OPT_Y - 1.35, 0x64748b, 0.78, 0.1, 0.08);
+    addDot(0, OPT_Y, isTIR ? 0xfacc15 : 0xffffff, isTIR ? 0.095 : 0.06);
+    addLbl(`i=${P.i.toFixed(1)}°`, -dInX * (R * 0.62) - 0.35, OPT_Y - dInY * (R * 0.62) + 0.15, 'p-red');
+    addLbl(isTIR ? '⚡ 全反射 (折射消失!)' : `反射光强 ${(reflOp * 100).toFixed(0)}%`, rfx * 0.55 + 0.5, OPT_Y + (rfy - OPT_Y) * 0.55 + 0.2, isTIR ? 'p-gold' : 'p-dim');
+    Object.assign(info, {
+      modeName: '半圆玻璃砖', rDeg, kLabel: '折射/反射',
+      extra: isTIR ? '全反射 100%' : `r = ${rDeg.toFixed(1)}°`, valShort: isTIR ? 'TIR 100%' : `r=${rDeg.toFixed(1)}°`,
+      state: isTIR ? '⚡ 发生全反射！（折射光已消失）' : `正常折射（距临界角 ${(cDeg - P.i).toFixed(1)}°）`,
+      note: `曲面沿半径垂直入射不偏折；临界角 C = arcsin(1/${n.toFixed(2)}) = ${cDeg.toFixed(1)}°`,
+      sinR: isTIR ? 1 : sinR, isTIR, rulerC: cDeg
+    });
+
+  } else if (P.mode === 'prism') {
+    const S = 3.1 + 0.42 * d, H = S * Math.sqrt(3) / 2;
+    const vTop = [0, OPT_Y + 2 * H / 3], vBL = [-S / 2, OPT_Y - H / 3], vBR = [S / 2, OPT_Y - H / 3];
+    const shape = new THREE.Shape();
+    shape.moveTo(vBL[0], vBL[1] - OPT_Y); shape.lineTo(vBR[0], vBR[1] - OPT_Y); shape.lineTo(vTop[0], vTop[1] - OPT_Y); shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: BD, bevelEnabled: false });
+    geo.translate(0, 0, -BD / 2);
+    const prism = new THREE.Mesh(geo, glassMat);
+    prism.position.set(0, OPT_Y, 0);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat);
+    edges.position.copy(prism.position);
+    optGroup.add(prism, edges);
+
+    // 入射点取左腰中点，左腰外法线 N_L = (-cos30°, sin30°)
+    const mLx = -S / 4, mLy = OPT_Y + H / 6;
+    const aIn = (-30 + P.i) * DEG;
+    const dInX = Math.cos(aIn), dInY = Math.sin(aIn);
+    const tipX = mLx - dInX * 2.15, tipY = mLy - dInY * 2.15;
+    placeLaser(tipX, tipY, dInX, dInY);
+    addBeam(tipX, tipY, mLx, mLy, 0xf8fafc, 0.052, 0.98, true);
+    if (showNorm) {
+      const nLx = -Math.sqrt(3) / 2, nLy = 0.5;
+      addDash(mLx - nLx * 0.95, mLy - nLy * 0.95, mLx + nLx * 0.95, mLy + nLy * 0.95, 0x64748b, 0.72, 0.1, 0.08);
+    }
+    const faces = [
+      { a: vTop, b: vBR, nx:  Math.sqrt(3) / 2, ny: 0.5, id: 'R' },
+      { a: vBL,  b: vBR, nx:  0, ny: -1, id: 'B' },
+      { a: vTop, b: vBL, nx: -Math.sqrt(3) / 2, ny: 0.5, id: 'L' }
+    ];
+    let devRed = 0, devViolet = 0, tirCount = 0;
+    RAINBOW.forEach((sp, idx) => {
+      const nk = Math.max(1.05, n + sp.off);
+      const r1 = Math.asin(Math.sin(iRad) / nk);
+      const a1 = (-30 + r1 * RAD) * DEG;
+      let ox = mLx, oy = mLy, dx = Math.cos(a1), dy = Math.sin(a1), curFace = 'L';
+      for (let b = 0; b < 3; b++) {
+        let best = null, bestF = null;
+        for (const f of faces) {
+          if (f.id === curFace) continue;
+          const hit = raySegHit(ox, oy, dx, dy, f.a[0], f.a[1], f.b[0], f.b[1]);
+          if (hit && (!best || hit.t < best.t)) { best = hit; bestF = f; }
+        }
+        if (!best) break;
+        addBeam(ox, oy, best.x, best.y, sp.col, 0.025, 0.92);
+        const dot = dx * bestF.nx + dy * bestF.ny;
+        const cosI2 = Math.min(1, Math.abs(dot));
+        const sinI2 = Math.sqrt(Math.max(0, 1 - cosI2 * cosI2));
+        const sinOut = nk * sinI2;
+        if (sinOut < 0.999) {
+          // 折射出射（矢量斯涅尔）
+          const tx = dx - dot * bestF.nx, ty = dy - dot * bestF.ny;
+          const tLen = Math.hypot(tx, ty) || 1;
+          const cosOut = Math.sqrt(1 - sinOut * sinOut);
+          const ex = bestF.nx * cosOut + (tx / tLen) * sinOut;
+          const ey = bestF.ny * cosOut + (ty / tLen) * sinOut;
+          const [px, py] = clipToBounds(best.x, best.y, ex, ey, 4.4);
+          addBeam(best.x, best.y, px, py, sp.col, 0.032, 0.96, idx === 0 || idx === 6);
+          const dev = (Math.atan2(dInY, dInX) - Math.atan2(ey, ex)) * RAD;
+          if (idx === 0) { devRed = dev; addLbl(`红 n=${nk.toFixed(2)}`, px * 0.72 + best.x * 0.28 + 0.2, py * 0.72 + best.y * 0.28 + 0.22, 'p-red'); }
+          if (idx === 6) { devViolet = dev; addLbl(`紫 n=${nk.toFixed(2)}`, px * 0.72 + best.x * 0.28 + 0.2, py * 0.72 + best.y * 0.28 - 0.26, 'p-aux'); }
+          if (idx === 3 && showNorm && bestF.id === 'R') {
+            addDash(best.x - bestF.nx * 0.8, best.y - bestF.ny * 0.8, best.x + bestF.nx * 0.95, best.y + bestF.ny * 0.95, 0x64748b, 0.7, 0.1, 0.08);
+          }
+          break;
+        } else {
+          // 棱镜内全反射！
+          if (b === 0) tirCount++;
+          dx = dx - 2 * dot * bestF.nx;
+          dy = dy - 2 * dot * bestF.ny;
+          ox = best.x; oy = best.y; curFace = bestF.id;
+        }
+      }
+    });
+    const rCenter = Math.asin(Math.sin(iRad) / n) * RAD;
+    const spread = Math.abs(devViolet - devRed);
+    Object.assign(info, {
+      modeName: '三棱镜色散', rDeg: rCenter, kLabel: '色散角 Δδ',
+      extra: tirCount === 7 ? '全反射!' : `${spread.toFixed(1)}°`,
+      valShort: tirCount > 0 ? `${tirCount}色TIR` : `Δδ=${spread.toFixed(1)}°`,
+      state: tirCount > 0 ? `⚡ ${tirCount}/7 色光在右腰全反射！` : '七色扇形色散（红偏小·紫偏大）',
+      note: `n红=${(n - 0.035).toFixed(2)} ~ n紫=${(n + 0.035).toFixed(2)}；偏向角 δ=i+r₂−60°`,
+      sinR: Math.sin(iRad) / n, isTIR: tirCount === 7, rulerC: Math.asin(1 / (n + 0.035)) * RAD
+    });
+
+  } else {
+    // p4 光导纤维多次全反射
+    const n1 = n, n2 = N2_FIBER, Lf = 8.4, xL = -Lf / 2, xR = Lf / 2;
+    const coreH = d * 0.48, cladT = 0.24;
+    const core = new THREE.Mesh(new THREE.BoxGeometry(Lf, coreH, 0.96), glassMat);
+    core.position.set(0, OPT_Y, 0);
+    const cEdges = new THREE.LineSegments(new THREE.EdgesGeometry(core.geometry), edgeMat);
+    cEdges.position.copy(core.position);
+    const upClad = new THREE.Mesh(new THREE.BoxGeometry(Lf, cladT, 1.02), cladMat);
+    upClad.position.set(0, OPT_Y + coreH / 2 + cladT / 2, 0);
+    const dnClad = new THREE.Mesh(new THREE.BoxGeometry(Lf, cladT, 1.02), cladMat);
+    dnClad.position.set(0, OPT_Y - coreH / 2 - cladT / 2, 0);
+    const ucE = new THREE.LineSegments(new THREE.EdgesGeometry(upClad.geometry), cladEdgeMat);
+    ucE.position.copy(upClad.position);
+    const dcE = new THREE.LineSegments(new THREE.EdgesGeometry(dnClad.geometry), cladEdgeMat);
+    dcE.position.copy(dnClad.position);
+    optGroup.add(core, cEdges, upClad, dnClad, ucE, dcE);
+
+    const cDeg = n1 > n2 ? Math.asin(n2 / n1) * RAD : 90;
+    const iMax = n1 > n2 ? Math.asin(Math.min(1, Math.sqrt(n1 * n1 - n2 * n2))) * RAD : 0;
+    const rRad = Math.asin(Math.min(1, Math.sin(iRad) / n1));
+    const thetaDeg = 90 - rRad * RAD;
+    const canTIR = n1 > n2 && thetaDeg >= cDeg - 0.02;
+
+    const dInX = Math.cos(iRad), dInY = -Math.sin(iRad);
+    const tipX = xL - dInX * 1.85, tipY = OPT_Y - dInY * 1.85;
+    placeLaser(tipX, tipY, dInX, dInY);
+    addBeam(tipX, tipY, xL, OPT_Y, 0xef4444, 0.042, 0.96, true);
+    if (showNorm) addDash(xL - 1.1, OPT_Y, xL + 0.9, OPT_Y, 0x64748b, 0.72, 0.1, 0.08);
+
+    let cx = xL, cy = OPT_Y, vx = Math.cos(rRad), vy = -Math.sin(rRad);
+    let power = 1.0, bounces = 0;
+    const yTop = OPT_Y + coreH / 2, yBot = OPT_Y - coreH / 2;
+    for (let step = 0; step < 18 && cx < xR - 1e-4 && power > 0.08; step++) {
+      const tX = (xR - cx) / Math.max(1e-5, vx);
+      const tY = vy > 1e-5 ? (yTop - cy) / vy : (vy < -1e-5 ? (yBot - cy) / vy : 1e9);
+      if (tX <= tY) {
+        const ey = cy + vy * tX;
+        addBeam(cx, cy, xR, ey, 0x06b6d4, 0.036, Math.max(0.25, power), canTIR);
+        const sgn = vy >= 0 ? 1 : -1;
+        const [ox, oy] = clipToBounds(xR, ey, Math.cos(iRad), sgn * Math.sin(iRad), 2.1);
+        addBeam(xR, ey, ox, oy, 0x22d3ee, 0.04, Math.max(0.25, power), canTIR);
+        addLbl(`出射 ${(power * 100).toFixed(0)}%`, ox - 0.1, oy + 0.34, canTIR ? 'p-gold' : 'p-red');
+        break;
+      }
+      const nx = cx + vx * tY, ny = vy > 0 ? yTop : yBot;
+      addBeam(cx, cy, nx, ny, 0x06b6d4, 0.036, Math.max(0.22, power), canTIR);
+      addDot(nx, ny, canTIR ? 0xfacc15 : 0xef4444, 0.058);
+      if (showNorm && step === 0) addDash(nx, ny + 0.62, nx, ny - 0.62, 0x64748b, 0.72, 0.09, 0.07);
+      bounces++;
+      if (!canTIR) {
+        // 漏光折射穿透包层
+        const sinClad = Math.min(1, (n1 / n2) * Math.sin(thetaDeg * DEG));
+        const aOut = Math.acos(Math.min(1, sinClad));
+        const sgn = vy > 0 ? 1 : -1;
+        const [lx, ly] = clipToBounds(nx, ny, Math.cos(aOut), sgn * Math.sin(aOut), 1.6);
+        addBeam(nx, ny, lx, ly, 0xf97316, 0.03, Math.max(0.2, power * 0.75));
+        power *= 0.42;
+      }
+      cx = nx; cy = ny; vy = -vy;
+    }
+    addLbl(`纤芯 n₁=${n1.toFixed(2)} · 包层 n₂=${n2.toFixed(2)}`, 0, OPT_Y + coreH / 2 + cladT + 0.32, 'p-dim');
+    Object.assign(info, {
+      modeName: '光导纤维', rDeg: rRad * RAD, cDeg, kLabel: '反射次数',
+      extra: canTIR ? `${bounces} 次 (无损)` : `${bounces} 次 (漏光!)`,
+      valShort: canTIR ? `${bounces}次TIR` : `漏光(${bounces}次)`,
+      state: n1 <= n2 ? '⚠️ n₁≤n₂ 无法全反射！' : (canTIR ? `✅ 多次全反射传光（θ=${thetaDeg.toFixed(1)}° ≥ C）` : `⚠️ 超孔径角 i_max=${iMax.toFixed(1)}°，正在漏光！`),
+      note: `孔径角 i_max=${iMax.toFixed(1)}°；壁面入射角 θ=${thetaDeg.toFixed(1)}° vs C=${cDeg.toFixed(1)}°`,
+      sinR: Math.sin(rRad), isTIR: canTIR, rulerDeg: thetaDeg, rulerC: cDeg
+    });
+  }
+
+  // HUD & 便利贴实时更新
+  $('r-mode').textContent = info.modeName;
+  $('r-i').textContent = `${P.i.toFixed(1)}°`;
+  $('r-r').textContent = info.isTIR && P.mode === 'semi' ? '—' : `${info.rDeg.toFixed(1)}°`;
+  $('r-n').textContent = P.n.toFixed(2);
+  $('r-c').textContent = `${info.cDeg.toFixed(1)}°`;
+  $('r-klabel').textContent = info.kLabel;
+  $('r-extra').textContent = info.extra;
+  $('r-st').textContent = info.state;
+  $('r-info').textContent = info.note;
+
+  $('st-mode').textContent = info.modeName.replace('玻璃', '');
+  $('st-slope').textContent = P.n.toFixed(2);
+  $('st-c').textContent = `${info.cDeg.toFixed(1)}°`;
+  $('st-val').textContent = info.valShort;
+  $('st-msg').textContent = info.state;
+  drawLiveSVG(info);
+}
+
+// ---------------- 实时便利贴 SVG：sin i - sin r 直线 + 临界角标尺 ----------------
+function drawLiveSVG(info) {
+  const svg = $('live-svg'); svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (t, a, txt) => {
+    const e = document.createElementNS(ns, t);
+    for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
+    if (txt !== undefined) e.textContent = txt;
+    svg.appendChild(e);
+  };
+  // 上部：sin i vs sin r 直线（斜率 = n）
+  const x0 = 34, y0 = 90, w = 166, h = 76;
+  el('line', { x1: x0, y1: y0, x2: x0 + w, y2: y0, stroke: '#334155', 'stroke-width': 1.4 });
+  el('line', { x1: x0, y1: y0, x2: x0, y2: y0 - h, stroke: '#334155', 'stroke-width': 1.4 });
+  el('text', { x: x0 - 30, y: y0 - h + 6, fill: '#1e293b', 'font-size': 10, 'font-weight': 700 }, 'sin i');
+  el('text', { x: x0 + w - 26, y: y0 + 12, fill: '#1e293b', 'font-size': 10, 'font-weight': 700 }, 'sin r');
+  const maxSinR = Math.min(1, 1 / P.n);
+  el('line', {
+    x1: x0, y1: y0, x2: x0 + maxSinR * w, y2: y0 - h,
+    stroke: '#0284c7', 'stroke-width': 2.3
+  });
+  el('text', { x: x0 + maxSinR * w * 0.54, y: y0 - h * 0.66, fill: '#0284c7', 'font-size': 10.5, 'font-weight': 700 }, `斜率 n=${P.n.toFixed(2)}`);
+  const sr = P.mode === 'semi' ? Math.sin(P.i * DEG) : Math.sin(info.rDeg * DEG);
+  const si = P.mode === 'semi' ? Math.min(1, P.n * sr) : Math.sin(P.i * DEG);
+  const px = x0 + Math.min(1, sr) * w, py = y0 - Math.min(1, si) * h;
+  el('line', { x1: px, y1: y0, x2: px, y2: py, stroke: '#d6336c', 'stroke-dasharray': '3 2', 'stroke-width': 1 });
+  el('circle', { cx: px, cy: py, r: 4, fill: info.isTIR ? '#f59e0b' : '#d6336c', stroke: '#fff', 'stroke-width': 1.2 });
+
+  // 下部：临界角 C 标尺（0° ~ 90°）
+  const ry = 122, rx0 = 20, rw = 180;
+  const cxPos = rx0 + (Math.min(90, Math.max(0, info.rulerC)) / 90) * rw;
+  const curPos = rx0 + (Math.min(90, Math.max(0, info.rulerDeg)) / 90) * rw;
+  el('text', { x: rx0, y: ry - 8, fill: '#334155', 'font-size': 9.8, 'font-weight': 700 }, P.mode === 'fiber' ? '壁面角 θ 标尺（≥C 全反射）' : '入射角 i 与临界角 C 标尺');
+  el('rect', { x: rx0, y: ry, width: Math.max(0, cxPos - rx0), height: 8, rx: 3, fill: '#bae6fd' });
+  el('rect', { x: cxPos, y: ry, width: Math.max(0, rx0 + rw - cxPos), height: 8, rx: 3, fill: '#fde047' });
+  el('line', { x1: cxPos, y1: ry - 3, x2: cxPos, y2: ry + 11, stroke: '#d6336c', 'stroke-width': 2.2 });
+  el('text', { x: cxPos - 14, y: ry + 22, fill: '#d6336c', 'font-size': 9.5, 'font-weight': 700 }, `C=${info.rulerC.toFixed(1)}°`);
+  el('circle', { cx: curPos, cy: ry + 4, r: 5, fill: '#1f3a6e', stroke: '#fff', 'stroke-width': 1.4 });
+}
+
+// ---------------- rough.js 手绘教学图（含纯 SVG 降级） ----------------
+async function drawFigures() {
+  let roughMod = null;
+  try { roughMod = await import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js'); } catch (_) {}
+  const ns = 'http://www.w3.org/2000/svg';
+  const roughLib = roughMod && (roughMod.default || roughMod);
+  const makeHelp = id => {
+    const svg = $(id); svg.innerHTML = '';
+    const rc = roughLib && roughLib.svg ? roughLib.svg(svg) : null;
+    const line = (x1, y1, x2, y2, opt = {}) => {
+      if (rc) svg.appendChild(rc.line(x1, y1, x2, y2, { roughness: 1.0, strokeWidth: opt.w || 2, stroke: opt.c || '#1f3a6e', strokeLineDash: opt.d || undefined }));
+      else { const e = document.createElementNS(ns, 'line'); e.setAttribute('x1', x1); e.setAttribute('y1', y1); e.setAttribute('x2', x2); e.setAttribute('y2', y2); e.setAttribute('stroke', opt.c || '#1f3a6e'); e.setAttribute('stroke-width', opt.w || 2); if (opt.d) e.setAttribute('stroke-dasharray', opt.d.join(' ')); svg.appendChild(e); }
+    };
+    const rect = (x, y, w, h, fill, stroke = '#0284c7') => {
+      if (rc) svg.appendChild(rc.rectangle(x, y, w, h, { fill, fillStyle: 'solid', stroke, strokeWidth: 2, roughness: 0.9 }));
+      else { const e = document.createElementNS(ns, 'rect'); e.setAttribute('x', x); e.setAttribute('y', y); e.setAttribute('width', w); e.setAttribute('height', h); e.setAttribute('fill', fill); e.setAttribute('stroke', stroke); e.setAttribute('stroke-width', 2); svg.appendChild(e); }
+    };
+    const poly = (pts, fill, stroke = '#0284c7') => {
+      if (rc) svg.appendChild(rc.polygon(pts, { fill, fillStyle: 'solid', stroke, strokeWidth: 2, roughness: 0.9 }));
+      else { const e = document.createElementNS(ns, 'polygon'); e.setAttribute('points', pts.map(p => p.join(',')).join(' ')); e.setAttribute('fill', fill); e.setAttribute('stroke', stroke); e.setAttribute('stroke-width', 2); svg.appendChild(e); }
+    };
+    const txt = (x, y, s, c = '#1f3a6e', sz = 12) => {
+      const e = document.createElementNS(ns, 'text'); e.setAttribute('x', x); e.setAttribute('y', y); e.setAttribute('fill', c); e.setAttribute('font-size', sz); e.setAttribute('font-weight', 700); e.textContent = s; svg.appendChild(e);
+    };
+    return { svg, line, rect, poly, txt };
+  };
+  // 图1 平行玻璃砖
+  const f1 = makeHelp('fig-1');
+  f1.rect(70, 52, 290, 58, 'rgba(165,243,252,0.45)');
+  f1.line(150, 12, 150, 132, { c: '#64748b', w: 1.3, d: [5, 4] });
+  f1.line(105, 10, 150, 52, { c: '#ef4444', w: 2.5 });
+  f1.line(150, 52, 185, 110, { c: '#0891b2', w: 2.5 });
+  f1.line(185, 110, 232, 154, { c: '#0891b2', w: 2.5 });
+  f1.line(150, 52, 258, 154, { c: '#6366f1', w: 1.6, d: [5, 4] });
+  f1.line(214, 136, 234, 120, { c: '#a855f7', w: 2.2 });
+  f1.txt(126, 28, 'i', '#ef4444'); f1.txt(155, 76, 'r', '#0891b2'); f1.txt(238, 134, 'Δx', '#9333ea'); f1.txt(368, 86, 'd', '#0284c7');
+  // 图2 半圆玻璃砖
+  const f2 = makeHelp('fig-2');
+  const arc = document.createElementNS(ns, 'path');
+  arc.setAttribute('d', 'M 115 98 A 100 100 0 0 1 315 98 Z'); arc.setAttribute('fill', 'rgba(165,243,252,0.45)'); arc.setAttribute('stroke', '#0284c7'); arc.setAttribute('stroke-width', '2');
+  f2.svg.appendChild(arc);
+  f2.line(215, 14, 215, 146, { c: '#64748b', w: 1.3, d: [5, 4] });
+  f2.line(142, 24, 215, 98, { c: '#ef4444', w: 2.5 });
+  f2.line(215, 98, 290, 24, { c: '#eab308', w: 2.8 });
+  f2.line(215, 98, 336, 128, { c: '#0891b2', w: 1.8, d: [4, 4] });
+  f2.txt(150, 56, 'i ≥ C', '#ef4444'); f2.txt(275, 58, '全反射 100%', '#b45309'); f2.txt(276, 138, 'i≥C 折射消失', '#0891b2', 11);
+  // 图3 三棱镜色散
+  const f3 = makeHelp('fig-3');
+  f3.poly([[140, 128], [260, 128], [200, 26]], 'rgba(165,243,252,0.45)');
+  f3.line(48, 96, 170, 78, { c: '#334155', w: 3.2 });
+  ['#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6'].forEach((c, idx) => {
+    f3.line(170, 78, 232 + idx * 1.4, 80 + idx * 4.5, { c, w: 1.8 });
+    f3.line(232 + idx * 1.4, 80 + idx * 4.5, 360, 92 + idx * 9, { c, w: 2.1 });
+  });
+  f3.txt(52, 86, '白光', '#334155'); f3.txt(366, 96, '红 (偏小)', '#ef4444', 11); f3.txt(366, 150, '紫 (偏大)', '#7c3aed', 11);
+}
+
+// ---------------- 预设、滑块与交互绑定 ----------------
+function syncSlidersUI() {
+  $('s-i').value = P.i; $('o-i').textContent = `${P.i.toFixed(1)}°`;
+  $('s-n').value = P.n; $('o-n').textContent = P.n.toFixed(2);
+  $('s-d').value = P.d; $('o-d').textContent = `${P.d.toFixed(1)} cm`;
+  $('nm-d').innerHTML = P.mode === 'fiber' ? '芯径 <b>d</b>' : (P.mode === 'semi' ? '尺寸 <b>d</b>' : (P.mode === 'prism' ? '边长 <b>d</b>' : '厚度 <b>d</b>'));
+}
+function applyPreset(k, resetSweep = true) {
+  Object.assign(P, PRESETS[k]);
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === k));
+  if (resetSweep) { sweeping = false; $('c-sweep').checked = false; $('b-play').textContent = '▶ 自动扫角'; }
+  lastCrossState = null; syncSlidersUI(); updateScene();
+}
+function setSweep(on) {
+  sweeping = on; $('c-sweep').checked = on;
+  if (on && P.i >= 81.5) P.i = 2;
+  $('b-play').textContent = on ? '⏸ 暂停' : '▶ 自动扫角';
+}
+
+document.querySelectorAll('.pbtn, .demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+$('s-i').addEventListener('input', e => { P.i = parseFloat(e.target.value); syncSlidersUI(); updateScene(); });
+$('s-n').addEventListener('input', e => { P.n = parseFloat(e.target.value); syncSlidersUI(); updateScene(); });
+$('s-d').addEventListener('input', e => { P.d = parseFloat(e.target.value); syncSlidersUI(); updateScene(); });
+$('b-play').onclick = () => setSweep(!sweeping);
+$('c-sweep').onchange = e => setSweep(e.target.checked);
+$('b-reset').onclick = () => {
+  const cur = Object.keys(PRESETS).find(k => PRESETS[k].mode === P.mode) || 'p1';
+  applyPreset(cur, true);
+};
+$('c-labels').onchange = updateScene;
+$('c-normals').onchange = updateScene;
+
+const VIEWS = {
+  front:   [0, 2.75, 11.4],
+  oblique: [5.4, 4.3, 10.2],
+  top:     [0, 11.8, 3.0]
+};
+function setView(key) {
+  camera.position.set(...VIEWS[key]); controls.target.set(0, 2.25, 0);
+  ['front', 'oblique', 'top'].forEach(k => $('b-' + k).classList.toggle('on', k === key));
+}
+$('b-front').onclick = () => setView('front');
+$('b-oblique').onclick = () => setView('oblique');
+$('b-top').onclick = () => setView('top');
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (w > 0 && h > 0) {
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h); labelRenderer.setSize(w, h);
+  }
+}
+new ResizeObserver(resize).observe(stage);
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  for (let i = 0; i < Math.ceil(innerHeight / 33) + 1; i++) b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+}
+addEventListener('resize', buildRings);
+
+let prev = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (sweeping) {
+    P.i = Math.min(82, P.i + dt * 16);
+    if (P.mode === 'semi') {
+      const cDeg = Math.asin(1 / P.n) * RAD;
+      const nowTIR = P.i >= cDeg;
+      if (lastCrossState === false && nowTIR) {
+        showToast('⚡ 扫过临界角 C！', `i ≥ ${cDeg.toFixed(1)}°：折射光消失，全反射接管！`);
+        stage.classList.add('flash'); setTimeout(() => stage.classList.remove('flash'), 450);
+      }
+      lastCrossState = nowTIR;
+    } else if (P.mode === 'fiber' && P.n > N2_FIBER) {
+      const iMax = Math.asin(Math.min(1, Math.sqrt(P.n * P.n - N2_FIBER * N2_FIBER))) * RAD;
+      const nowLeak = P.i > iMax;
+      if (lastCrossState === false && nowLeak) showToast('⚠️ 超出光纤孔径角！', `i > ${iMax.toFixed(1)}°：光从包层漏出！`);
+      lastCrossState = nowLeak;
+    }
+    syncSlidersUI(); updateScene();
+    if (P.i >= 82) { sweeping = false; $('c-sweep').checked = false; $('b-play').textContent = '▶ 重播'; }
+  }
+  controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera);
+}
+
+resize(); buildRings(); drawFigures(); applyPreset('p1', true); requestAnimationFrame(tick);
+</script>
+</body>
+</html>

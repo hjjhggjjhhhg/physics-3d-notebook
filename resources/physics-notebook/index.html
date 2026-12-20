@@ -360,8 +360,8 @@ html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink);b
             <p class="sub">严格按<span class="hl">人教版（2019 版）6 册体系</span>统一排布 · <span class="hl">左半边 Three.js 3D 实时实验台</span> × <span class="hl">右半边手写方格讲义与便利贴</span></p>
           </div>
           <div class="stamp">
-            <b id="stamp-title">必修 1–3 全套齐备</b>
-            <small id="stamp-cnt">27 / 53 MODELS</small>
+            <b id="stamp-title">全 6 册全套齐备 ✅</b>
+            <small id="stamp-cnt">53 / 53 MODELS</small>
           </div>
         </div>
 
@@ -401,11 +401,14 @@ html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink);b
 const BOOKS = [
   { id: 'b1', short: '必一', name: '必修第一册', sub: '运动学 · 相互作用 · 牛顿运动定律', color: '#ea580c', total: 11 },
   { id: 'b2', short: '必二', name: '必修第二册', sub: '曲线运动 · 圆周运动 · 万有引力 · 机械能', color: '#0284c7', total: 10 },
-  { id: 'b3', short: '必三', name: '必修第三册', sub: '静电场 · 恒定电路', color: '#7c3aed', total: 6 }
+  { id: 'b3', short: '必三', name: '必修第三册', sub: '静电场 · 恒定电路', color: '#7c3aed', total: 6 },
+  { id: 'b4', short: '选一', name: '选择性必修第一册', sub: '动量守恒 · 机械振动与波 · 光学', color: '#0891b2', total: 9 },
+  { id: 'b5', short: '选二', name: '选择性必修第二册', sub: '磁场 · 电磁感应 · 交变电流', color: '#2563eb', total: 10 },
+  { id: 'b6', short: '选三', name: '选择性必修第三册', sub: '热学气体定律 · 热力学循环 · 近代物理', color: '#059669', total: 7 }
 ];
 
 /* =========================================================
-   全部已完成的 27 个 3D 互动模型（严格按 todo.md 顺序排列）
+   全部已完成的 53 个 3D 互动模型（严格按 todo.md 6 册顺序排列）
    ========================================================= */
 const MODELS = [
   /* ---------- 必修第一册（01–11） ---------- */
@@ -790,61 +793,383 @@ const MODELS = [
     desc: '3D 电路面包板、可滑动变阻器、亮度联动灯泡与并联电容，实时绘制 P出–R 驼峰曲线，直观看 R=r 极值与 R₁R₂=r² 双解。',
     motto: '口诀：串反并同看干路，R 等于 r 功率顶；双解乘积等 r 方，含容稳态算并压。',
     chips: '串反并同 · P出–R曲线 · 含容电路'
+  },
+
+  /* ---------- 选择性必修第一册（28–36） ---------- */
+  {
+    id: '28',
+    book: 'b4',
+    icon: '🎱',
+    short: '质点碰撞',
+    title: '质点碰撞模型（弹性/非弹性/多次碰撞）',
+    tag: '动量守恒定律 · 碰撞三大类',
+    file: './models/28-质点碰撞模型.html',
+    accent: '#0891b2',
+    tape: 'rgba(103,232,249,.82)',
+    desc: '事件驱动精确碰撞求解，一键对比弹性等质量交换、轻碰重反弹、完全非弹性共速粘合及含右墙二次追撞。',
+    motto: '口诀：动量守恒动能不增，位置绝不穿越；等质弹性交换速，完全非弹损最多。',
+    chips: '恢复系数 e · 碰撞三原则 · 含墙二次碰'
+  },
+  {
+    id: '29',
+    book: 'b4',
+    icon: '🛶',
+    short: '人船与反冲',
+    title: '人船模型与爆炸反冲',
+    tag: '动量守恒定律 · 反冲与质心',
+    file: './models/29-人船模型与爆炸反冲.html',
+    accent: '#0284c7',
+    tape: 'rgba(125,211,252,.82)',
+    desc: '3D 湖面人船与质心铅垂红线恒定演示，覆盖轻船重人、炮车反冲与斜抛最高点爆炸后质心轨迹不变律。',
+    motto: '口诀：人船静止质心定，位移反比质量分；空中爆炸内力主，质心仍走原抛线。',
+    chips: 'm₁x₁=m₂x₂ · 质心不动 · 最高点爆炸'
+  },
+  {
+    id: '30',
+    book: 'b4',
+    icon: '🎯',
+    short: '子弹与曲面槽',
+    title: '子弹打木块与滑块-光滑曲面',
+    tag: '动量守恒定律 · 能量损失',
+    file: './models/30-子弹打木块与滑块光滑曲面.html',
+    accent: '#ea580c',
+    tape: 'rgba(253,186,116,.82)',
+    desc: '同台打通子弹打木块（未穿出共速 vs 击穿）与滑块冲上光滑曲面槽（最高点共速 hmax 与滑回速度交换）。',
+    motto: '口诀：子弹生热看深度 Q=fd；曲面最高水平共，滑回就是弹性碰！',
+    chips: 'Q=fd 生热 · 击穿临界 · 曲面共速'
+  },
+  {
+    id: '31',
+    book: 'b4',
+    icon: '🌀',
+    short: '弹簧碰撞含墙',
+    title: '双物弹簧碰撞与含墙系统',
+    tag: '动量守恒定律 · 弹簧关联',
+    file: './models/31-双物弹簧碰撞与含墙系统.html',
+    accent: '#16a34a',
+    tape: 'rgba(134,239,172,.82)',
+    desc: 'RK4 高精度动态 3D 螺旋弹簧双物系统，直击共速弹性势能最大、原长极速及靠墙阶段动量不守恒判别。',
+    motto: '口诀：共速时刻势能顶，恢复原长出极速；靠墙墙推不守恒，离墙之后双守恒！',
+    chips: 'RK4 弹簧 · Ep_max · 离墙突变'
+  },
+  {
+    id: '32',
+    book: 'b4',
+    icon: '🌊',
+    short: '连续流体冲击',
+    title: '连续流体冲击模型（水柱/风力/光子流）',
+    tag: '动量守恒定律 · 动量定理微元法',
+    file: './models/32-连续流体冲击模型.html',
+    accent: '#0ea5e9',
+    tape: 'rgba(125,211,252,.82)',
+    desc: '3D 流体微元柱 Δm=ρSvΔt 与弹簧靶板联动，直观对比水柱吸收 vs 反弹、风力功率 P∝v³ 与激光光压。',
+    motto: '口诀：微元截取 ρSvΔt，吸收一倍反弹二；风电功率三次方，光压功率除以 c。',
+    chips: 'F=ρSv² · 反弹翻倍 · 风电与光压'
+  },
+  {
+    id: '33',
+    book: 'b4',
+    icon: '🕰️',
+    short: '振子与单摆',
+    title: '弹簧振子与单摆（简谐运动）',
+    tag: '机械振动 · 简谐运动与共振',
+    file: './models/33-弹簧振子与单摆.html',
+    accent: '#9333ea',
+    tape: 'rgba(216,180,254,.82)',
+    desc: '水平弹簧振子、等时单摆与受迫共振三模切换，同步绘制 x/v/a–t 三色相位波与受迫共振幅频峰值曲线。',
+    motto: '口诀：回复力负 kx，单摆周期二派根 L 除 g；驱动频近固有频，共振振幅冲云霄。',
+    chips: 'T=2π√(L/g) · x/v/a同步 · 共振曲线'
+  },
+  {
+    id: '34',
+    book: 'b4',
+    icon: '〰️',
+    short: '横波与干涉',
+    title: '横波传播、多解与波的干涉衍射',
+    tag: '机械波 · 波动图像与干涉',
+    file: './models/34-横波传播与波的干涉衍射.html',
+    accent: '#0d9488',
+    tape: 'rgba(153,246,228,.82)',
+    desc: '3D 绳波同侧法判质点振动、波动-振动双图联动、双向/周期多解叠加以及 44×44 动态 3D 双波源水波干涉。',
+    motto: '口诀：质点上下不迁移，上下坡与同侧法；波程差定强与弱，双曲明暗永不移。',
+    chips: '同侧法 · 波振双图 · 3D水波干涉'
+  },
+  {
+    id: '35',
+    book: 'b4',
+    icon: '🌈',
+    short: '折射与全反射',
+    title: '光的折射与全反射（砖/棱镜/光纤）',
+    tag: '光学 · 几何光学与全反射',
+    file: './models/35-光的折射与全反射.html',
+    accent: '#f59e0b',
+    tape: 'rgba(253,224,71,.82)',
+    desc: '平行玻璃砖侧移不偏折、半圆砖扫角过临界角 C 全反射、三棱镜七色彩虹色散与光纤多次全反射传导。',
+    motto: '口诀：砖侧移不偏折，密入疏大临界全反；棱镜红小紫最大，光纤内芯折射高。',
+    chips: 'sinC=1/n · 棱镜色散 · 光导纤维'
+  },
+  {
+    id: '36',
+    book: 'b4',
+    icon: '🔦',
+    short: '双缝与薄膜干涉',
+    title: '双缝干涉与薄膜干涉',
+    tag: '光学 · 波动光学干涉',
+    file: './models/36-双缝干涉与薄膜干涉.html',
+    accent: '#7c3aed',
+    tape: 'rgba(196,181,253,.82)',
+    desc: '真实光谱色杨氏双缝、白光中央白纹与内紫红外彩纹，以及 3D 空气劈尖检测凹凸缺陷条纹弯曲方向。',
+    motto: '口诀：条纹间距 Lλ 除 d，白光中白内紫红外；劈尖凹坑向顶弯，凸起背顶巧测平。',
+    chips: 'Δx=(L/d)λ · 白光彩纹 · 劈尖测平'
+  },
+
+  /* ---------- 选择性必修第二册（37–46） ---------- */
+  {
+    id: '37',
+    book: 'b5',
+    icon: '🧲',
+    short: '安培力与电磁炮',
+    title: '通电导体在磁场中的平衡与加速',
+    tag: '安培力与洛伦兹力 · 安培力动力学',
+    file: './models/37-通电导体在磁场中的平衡与加速.html',
+    accent: '#2563eb',
+    tape: 'rgba(147,197,253,.82)',
+    desc: '3D 斜面导轨一键切换「侧视截面受力图」，对比竖直磁场 vs 垂直斜面最小安培力，含水平电磁炮加速。',
+    motto: '口诀：立体导轨改侧视，左手定则判安培；垂直斜面力最小，粗糙导轨看翻转。',
+    chips: '3D转侧视 · 最小安培力 · 电磁炮'
+  },
+  {
+    id: '38',
+    book: 'b5',
+    icon: '⭕',
+    short: '磁场圆周与边界',
+    title: '匀强磁场粒子圆周与常见边界',
+    tag: '安培力与洛伦兹力 · 磁场圆周与边界',
+    file: './models/38-匀强磁场粒子圆周与边界.html',
+    accent: '#0284c7',
+    tape: 'rgba(125,211,252,.82)',
+    desc: '精准解析单直线、双平行相切临界、圆形径向进出与正方形磁场边界，实时高亮圆心 O 与圆心角时间占比。',
+    motto: '口诀：找圆心、定半径、画轨迹、算圆心角；单边对称双边切，圆场径入必径出。',
+    chips: 'R=mv/qB · 找圆心 · 四大边界'
+  },
+  {
+    id: '39',
+    book: 'b5',
+    icon: '🎯',
+    short: '磁场动态圆',
+    title: '磁场动态圆四大模型（缩放/旋转/平移/磁聚焦）',
+    tag: '安培力与洛伦兹力 · 高考压轴动态圆',
+    file: './models/39-磁场动态圆四大模型.html',
+    accent: '#7c3aed',
+    tape: 'rgba(216,180,254,.82)',
+    desc: '高考压轴全集：放缩圆、旋转圆（覆盖半径 2R）、平移圆与 R=r 菱形磁聚焦/磁发散 3D 动态粒子束演示。',
+    motto: '口诀：放缩共线找相切，旋转扫出二 R 圆；平移等宽波前齐，R 等于 r 必聚焦！',
+    chips: '放缩/旋转圆 · 2R覆盖 · 磁聚焦'
+  },
+  {
+    id: '40',
+    book: 'b5',
+    icon: '🔬',
+    short: '电磁仪器六大件',
+    title: '电磁仪器六大件（质谱/回旋/霍尔等）',
+    tag: '安培力与洛伦兹力 · 电磁科技应用',
+    file: './models/40-电磁仪器六大件.html',
+    accent: '#0891b2',
+    tape: 'rgba(103,232,249,.82)',
+    desc: '一页打包速度选择器、质谱仪、回旋加速器（Ek与U无关）、霍尔效应（电子/空穴反极性）、流量计与 MHD。',
+    motto: '口诀：速度选择 E 除 B，回旋终能看 B、R；霍尔极性看载流，流量发电 U=Bdv。',
+    chips: '质谱/回旋 · 霍尔极性 · 流量/MHD'
+  },
+  {
+    id: '41',
+    book: 'b5',
+    icon: '🌀',
+    short: '复合场与配速法',
+    title: '电磁复合场与配速法（摆线/螺旋线）',
+    tag: '安培力与洛伦兹力 · 复合场与配速法',
+    file: './models/41-电磁复合场与配速法.html',
+    accent: '#4f46e5',
+    tape: 'rgba(165,180,252,.82)',
+    desc: '把高考最抽象的「配速法」做成 3D 实时分运动合成动画：匀速蓝球 + 圆周转臂合成标准摆线，含 3D 立体螺旋线。',
+    motto: '口诀：正交场里巧配速，匀速抵消电场力；余速单做匀圆周，摆线深二 R 螺旋等距。',
+    chips: '配速法分解 · 标准摆线 · 3D螺旋线'
+  },
+  {
+    id: '42',
+    book: 'b5',
+    icon: '⚡',
+    short: '单棒切割磁感线',
+    title: '单棒切割磁感线（纯阻/含容/含源）',
+    tag: '电磁感应 · 单棒动力学三大类',
+    file: './models/42-单棒切割磁感线.html',
+    accent: '#ea580c',
+    tape: 'rgba(253,186,116,.82)',
+    desc: '100% 闭式解析解打通阻尼式、发电收尾式、含容严格匀加速式与含源电动启动式，同步验证 q=ΔΦ/R 与能量。',
+    motto: '口诀：阻尼停下看冲量，发电收尾 FR 除 B²L²；纯容恒力匀加速，含源平衡反电势。',
+    chips: '阻尼/发电 · 含容匀加速 · 含源启动'
+  },
+  {
+    id: '43',
+    book: 'b5',
+    icon: '🛤️',
+    short: '双棒切割磁感线',
+    title: '双棒切割磁感线（等距 vs 不等距）',
+    tag: '电磁感应 · 双棒动量与焦耳热',
+    file: './models/43-双棒切割磁感线.html',
+    accent: '#0284c7',
+    tape: 'rgba(125,211,252,.82)',
+    desc: '3D 导轨动态切换等距与阶梯不等距双轨，直观对比等距动量守恒、恒力共加速度与不等距 B L₁v₁=B L₂v₂ 终态。',
+    motto: '口诀：等距无力动量守，焦耳热量按阻分；不等距力不等大，终态电流归零时！',
+    chips: '等距动量守恒 · 不等距终态 · Q1:Q2'
+  },
+  {
+    id: '44',
+    book: 'b5',
+    icon: '🔲',
+    short: '线框穿越磁场',
+    title: '线框穿越匀强/非匀强磁场',
+    tag: '电磁感应 · 线框图像与焦耳热',
+    file: './models/44-线框穿越磁场.html',
+    accent: '#16a34a',
+    tape: 'rgba(134,239,172,.82)',
+    desc: '水平匀速方波、竖直下落 RK2 动力学及双反向磁场跨界电动势翻倍/安培力 4 倍暴增，同步扫描 i–t 与 v–t 图。',
+    motto: '口诀：进逆出顺内为零，宽窄全看 L 与 d；反向边界双边切，电势翻倍力四倍！',
+    chips: 'i–t / v–t 联动 · 竖直下落 · 双反向场'
+  },
+  {
+    id: '45',
+    book: 'b5',
+    icon: '💿',
+    short: '旋转切割与涡流',
+    title: '旋转切割（法拉第圆盘）与感生电动势',
+    tag: '电磁感应 · 转动切割与涡旋电场',
+    file: './models/45-旋转切割与感生电动势.html',
+    accent: '#9333ea',
+    tape: 'rgba(216,180,254,.82)',
+    desc: '一页涵盖绕端转棒 E=½BωL²、法拉第铜盘点亮灯泡、均匀变场感生涡旋电场环以及铜片摆入磁场涡流制动。',
+    motto: '口诀：转动切割取中速 ½BωL²；感生增反减同圈，涡流阻尼来拒去留。',
+    chips: '法拉第圆盘 · 涡旋电场 · 电磁阻尼'
+  },
+  {
+    id: '46',
+    book: 'b5',
+    icon: '🏭',
+    short: '交流发电与输电',
+    title: '交流发电机、理想变压器与远距离输电',
+    tag: '交变电流 · 发电、变压与输电',
+    file: './models/46-交流发电机变压器与远距离输电.html',
+    accent: '#dc2626',
+    tape: 'rgba(252,165,165,.82)',
+    desc: '3D 线圈旋转同步 Φ–t/e–t 四值对照、理想变压器主从动态因果，以及高压输电线损暴降 1/n² 发红降温实景。',
+    motto: '口诀：中性磁通顶电零，有效峰值除根二；原压定副副流定原，高压输电损降平方！',
+    chips: '交流四值 · 理想变压器 · 高压输电'
+  },
+
+  /* ---------- 选择性必修第三册（47–53） ---------- */
+  {
+    id: '47',
+    book: 'b6',
+    icon: '🌡️',
+    short: '液柱与U形管',
+    title: '玻璃管液柱与 U 形管液封',
+    tag: '气体、固体和液体 · 液柱压强与玻意耳定律',
+    file: './models/47-玻璃管液柱与U形管液封.html',
+    accent: '#059669',
+    tape: 'rgba(110,231,183,.82)',
+    desc: '直管 180° 旋转、超重/完全失重液柱、U 形管注水银精确二次方程及两端封闭管升温「假设法」液柱移动判别。',
+    motto: '口诀：上加下减斜乘弦，完全失重压归零；升温先假设不动，压增小侧液柱移！',
+    chips: 'p=p₀±h sinθ · U形管 · 假设法升温'
+  },
+  {
+    id: '48',
+    book: 'b6',
+    icon: '🔩',
+    short: '气缸与双气室',
+    title: '气缸活塞与双气室连接体',
+    tag: '气体、固体和液体 · 气缸活塞与卡口',
+    file: './models/48-气缸活塞与双气室连接体.html',
+    accent: '#0d9488',
+    tape: 'rgba(153,246,228,.82)',
+    desc: '透明气缸热运动粒子演示：等压膨胀撞卡口转等容陡升、双气室加热关联压缩、加沙等温与弹簧限位活塞。',
+    motto: '口诀：撞卡之前等压膨，顶住卡口转等容；双室联动找压强，体积之和恒不变！',
+    chips: '卡口临界 · 双气室关联 · 弹簧活塞'
+  },
+  {
+    id: '49',
+    book: 'b6',
+    icon: '🎈',
+    short: '变质量气体',
+    title: '变质量气体（打气/抽气/漏气）',
+    tag: '气体、固体和液体 · 克拉珀龙方程与等效体积',
+    file: './models/49-变质量气体模型.html',
+    accent: '#0284c7',
+    tape: 'rgba(125,211,252,.82)',
+    desc: '往复活塞筒与压力表实时联动：对比等温打气线性增压、真空抽气等比衰减、钢瓶分装残留 1atm 与升温漏气。',
+    motto: '口诀：变质量化定质量，打气线性加增量；抽气等比永不零，分装大瓶留大气！',
+    chips: '等效体积法 · 抽气等比 · 分装残压'
+  },
+  {
+    id: '50',
+    book: 'b6',
+    icon: '🔥',
+    short: '气体图与热循环',
+    title: '理想气体图像与热力学循环',
+    tag: '热力学定律 · 三图转换与热力学第一定律',
+    file: './models/50-理想气体图像与热力学循环.html',
+    accent: '#e11d48',
+    tape: 'rgba(253,164,175,.82)',
+    desc: '左侧 3D 热机气缸 + 右侧立体 p–V–T 状态曲面，同步联动 p–V / p–T / V–T 三图，精准核算 ΔU=W+Q 与热机效率。',
+    motto: '口诀：顺时针循环净对外功，p–V 面积即功值；绝热比等温更陡，闭合循环 ΔU 为零！',
+    chips: '3D p-V-T曲面 · 三图联动 · ΔU=W+Q'
+  },
+  {
+    id: '51',
+    book: 'b6',
+    icon: '☀️',
+    short: '光电效应',
+    title: '光电效应与爱因斯坦方程',
+    tag: '原子结构与波粒二象性 · 光电效应',
+    file: './models/51-光电效应与爱因斯坦方程.html',
+    accent: '#7c3aed',
+    tape: 'rgba(216,180,254,.82)',
+    desc: '3D 石英真空光电管与真实波长彩色光子流，直击低于极限频率强光零电子、反向遏止电压折返与 Ek–ν 平行斜率 h。',
+    motto: '口诀：能否逸出看频率，电流饱和看光强；遏止电压测极能，斜率恒为普朗克 h！',
+    chips: 'Ek=hν−W₀ · 遏止电压 Uc · I–U/Ek–ν'
+  },
+  {
+    id: '52',
+    book: 'b6',
+    icon: '⚛️',
+    short: '氢原子能级',
+    title: '玻尔氢原子能级跃迁与光谱',
+    tag: '原子结构与波粒二象性 · 氢原子能级',
+    file: './models/52-玻尔氢原子能级跃迁与光谱.html',
+    accent: '#4f46e5',
+    tape: 'rgba(165,180,252,.82)',
+    desc: '3D 量子化电子轨道与真实巴尔末红/青/蓝紫光谱展板，鲜明对比光子「差一点都不吸」vs 实物电子碰撞激发与电离。',
+    motto: '口诀：光子吸收须精准，电子碰撞大于就行；一群跃迁 C(n,2)，单个最多 n 减一！',
+    chips: 'En=-13.6/n² · 光子vs电子 · C(n,2)谱线'
+  },
+  {
+    id: '53',
+    book: 'b6',
+    icon: '☢️',
+    short: '核衰变双圆',
+    title: '核衰变与磁场偏转双圆（α/β 衰变）',
+    tag: '原子核 · 核反应、衰变双圆与质能方程',
+    file: './models/53-核衰变与磁场偏转双圆.html',
+    accent: '#16a34a',
+    tape: 'rgba(134,239,172,.82)',
+    desc: '静止核 α 衰变外切双圆 vs β 衰变内切双圆精准相切演示，含 64 核半衰期随机统计方阵与质能方程比结合能跃升。',
+    motto: '口诀：静止衰变动量等，α 外切 β 内切；大圆总是轻粒子，半衰统计 ΔE=Δmc²！',
+    chips: 'α外切/β内切 · 半衰期统计 · ΔE=Δmc²'
   }
 ];
 
 /* =========================================================
-   选择性必修一至三册待补充规划（对照 todo.md 剩余 26 项）
+   人教版 2019 6 册全部 53 个模型已 100% 制作完成 ✅
    ========================================================= */
-const UPCOMING_BOOKS = [
-  {
-    name: '选择性必修第一册',
-    sub: '动量 · 机械振动与波 · 光学',
-    color: '#0891b2',
-    items: [
-      { no: '28', ch: '动量守恒定律', name: '质点碰撞（弹性/非弹性/多次碰撞）', desc: '动碰静速度公式、质量比与速度交换、碰撞三原则' },
-      { no: '29', ch: '动量守恒定律', name: '人船模型与爆炸反冲', desc: '位移反比质量 m₁x₁ = m₂x₂、爆炸瞬时内力主导' },
-      { no: '30', ch: '动量守恒定律', name: '子弹打木块与滑块-光滑曲面', desc: '水平动量守恒、共速最大高度/打入深度、系统机械能损失' },
-      { no: '31', ch: '动量守恒定律', name: '双物弹簧碰撞与含墙系统', desc: '共速弹性势能最大、恢复原长极速、靠墙阶段动量不守恒' },
-      { no: '32', ch: '动量守恒定律', name: '连续流体冲击（水柱/风力/光子流）', desc: '动量定理微元法 F = ρSv²、弹性反弹与完全吸收对比' },
-      { no: '33', ch: '机械振动', name: '弹簧振子与单摆（简谐运动）', desc: '回复力、x/v/a–t 实时波形同步、能量转化与共振曲线' },
-      { no: '34', ch: '机械波', name: '横波传播、多解与波的干涉衍射', desc: '3D 绳波/水波、同侧法与波形平移法、双向/周期多解' },
-      { no: '35', ch: '光', name: '光的折射与全反射（砖/棱镜/光纤）', desc: '平行玻璃砖侧移、半圆砖临界角 sinC = 1/n、三棱镜色散' },
-      { no: '36', ch: '光', name: '双缝干涉与薄膜干涉', desc: '3D 光程差可视化、Δx = (L/d)λ 条纹间距、劈尖与增透膜' }
-    ]
-  },
-  {
-    name: '选择性必修第二册',
-    sub: '磁场 · 电磁感应 · 交变电流',
-    color: '#2563eb',
-    items: [
-      { no: '37', ch: '安培力与洛伦兹力', name: '通电导体在磁场中的平衡与加速', desc: '3D 左手定则空间视图、斜面导轨俯/侧视转化、电磁炮加速' },
-      { no: '38', ch: '安培力与洛伦兹力', name: '匀强磁场粒子圆周与常见边界', desc: '单边/双边/圆/矩/三角边界、找圆心定半径、对称进出' },
-      { no: '39', ch: '安培力与洛伦兹力', name: '磁场动态圆四大模型（缩放/旋转/磁聚焦）', desc: '高考压轴：缩放圆、旋转圆、平移圆、R = r 磁聚焦与发散' },
-      { no: '40', ch: '安培力与洛伦兹力', name: '电磁仪器六大件（质谱/回旋/霍尔等）', desc: '质谱仪、回旋加速器、速度选择器、霍尔效应、流量计等' },
-      { no: '41', ch: '安培力与洛伦兹力', name: '电磁复合场与配速法（摆线/螺旋线）', desc: '正交场速度分解为匀速+圆周（摆线）、3D 立体螺旋线' },
-      { no: '42', ch: '电磁感应', name: '单棒切割磁感线（纯阻/含容/含源）', desc: '安培力收尾速度、含容匀加速、动量定理求 q = ΔΦ/R' },
-      { no: '43', ch: '电磁感应', name: '双棒切割磁感线（等距 vs 不等距）', desc: '等距双棒动量守恒 vs 不等距动量不守恒、焦耳热分配' },
-      { no: '44', ch: '电磁感应', name: '线框穿越匀强/非匀强磁场', desc: '进出磁场 i–t / F–x / v–t 图像联动、安培力冲量与焦耳热' },
-      { no: '45', ch: '电磁感应', name: '旋转切割（法拉第圆盘）与感生电动势', desc: '导体棒绕端转动 E = ½BωL²、B–t 变化感生涡旋电场' },
-      { no: '46', ch: '交变电流', name: '交流发电机、理想变压器与远距离输电', desc: '3D 线圈旋转切割正弦波、四值对比、变压器动态与输电损耗' }
-    ]
-  },
-  {
-    name: '选择性必修第三册',
-    sub: '热学 · 近代物理',
-    color: '#059669',
-    items: [
-      { no: '47', ch: '气体、固体和液体', name: '玻璃管液柱与 U 形管液封', desc: '开口上/下/斜与加速态压强计算、温度变化液柱移动判别' },
-      { no: '48', ch: '气体、固体和液体', name: '气缸活塞与双气室连接体', desc: '绝热/导热活塞平衡、卡口限位临界、双气室关联求解' },
-      { no: '49', ch: '气体、固体和液体', name: '变质量气体（打气/抽气/漏气）', desc: '克拉珀龙方程 pV = nRT 与等效体积法、多次抽打气递推' },
-      { no: '50', ch: '热力学定律', name: '理想气体图像与热力学循环', desc: 'p–V / p–T / V–T 转换、p–V 面积做功与 ΔU = W + Q' },
-      { no: '51', ch: '原子结构与波粒二象性', name: '光电效应与爱因斯坦方程', desc: '3D 光电管电路、饱和光电流与遏止电压 Uc、Ek–ν 图像' },
-      { no: '52', ch: '原子结构与波粒二象性', name: '玻尔氢原子能级跃迁与光谱', desc: '电子轨道跃迁、光子精确吸收 vs 电子碰撞激发、C(n,2) 谱线' },
-      { no: '53', ch: '原子核', name: '核衰变与磁场偏转双圆（α/β 衰变）', desc: '静止核衰变动量守恒、α 外切双圆 vs β 内切双圆、质能方程' }
-    ]
-  }
-];
+const UPCOMING_BOOKS = [];
 
 const $ = id => document.getElementById(id);
 const tabsEl = $('tabs');
@@ -910,12 +1235,12 @@ function buildUI() {
 
   // 2) 分册筛选按钮
   const filterDefs = [
-    { key: 'all', label: '全部已做', cnt: `${n}`, color: '#1f3a6e' },
+    { key: 'all', label: '全部 6 册', cnt: `${n}`, color: '#1f3a6e' },
     ...BOOKS.map(b => {
       const done = MODELS.filter(m => m.book === b.id).length;
       return { key: b.id, label: b.name, cnt: `${done}/${b.total} ✓`, color: b.color };
     }),
-    { key: 'upcoming', label: '待补规划（选必 1–3）', cnt: `${upcomingTotal}`, color: '#64748b' }
+    ...(upcomingTotal > 0 ? [{ key: 'upcoming', label: '待补规划', cnt: `${upcomingTotal}`, color: '#64748b' }] : [])
   ];
   filterDefs.forEach(f => {
     const btn = document.createElement('button');
@@ -975,50 +1300,52 @@ function buildUI() {
     booksRoot.appendChild(sec);
   });
 
-  // 4) 选择性必修 1–3 待补规划区块（完整呈现 todo.md 全部 53 项）
-  const upSec = document.createElement('section');
-  upSec.className = 'book-section';
-  upSec.dataset.book = 'upcoming';
-  upSec.innerHTML = `
-    <div class="book-sec-head" style="--bk:#64748b">
-      <div class="book-sec-title">
-        <h2>🗂️ 选择性必修第一至三册 · 后续扩充规划</h2>
-        <span class="bk-sub">按人教版新教材待补 26 个高频模型（No. 28 – No. 53）</span>
-      </div>
-      <span class="book-badge todo">0 / ${upcomingTotal} 待补充</span>
-    </div>
-    <div class="upcoming-grid"></div>
-  `;
-  const upGrid = upSec.querySelector('.upcoming-grid');
-  UPCOMING_BOOKS.forEach(ub => {
-    const box = document.createElement('div');
-    box.className = 'up-book';
-    box.innerHTML = `
-      <div class="up-book-head">
-        <h3>${ub.name}</h3>
-        <span class="book-badge todo" style="font-size:11.5px;padding:2px 8px">0 / ${ub.items.length}</span>
-      </div>
-      <div class="up-book-sub">${ub.sub}</div>
-      <ul class="up-list"></ul>
-    `;
-    const ul = box.querySelector('.up-list');
-    ub.items.forEach(it => {
-      const li = document.createElement('li');
-      li.className = 'up-item';
-      li.dataset.search = `${it.no} ${it.name} ${it.ch} ${it.desc} ${ub.name}`.toLowerCase();
-      li.innerHTML = `
-        <div class="up-item-top">
-          <span class="up-no">No. ${it.no}</span>
-          <span class="up-ch">${it.ch}</span>
+  // 4) 待补规划区块（仅在仍有未完成规划项时渲染）
+  if (upcomingTotal > 0) {
+    const upSec = document.createElement('section');
+    upSec.className = 'book-section';
+    upSec.dataset.book = 'upcoming';
+    upSec.innerHTML = `
+      <div class="book-sec-head" style="--bk:#64748b">
+        <div class="book-sec-title">
+          <h2>🗂️ 后续扩充规划</h2>
+          <span class="bk-sub">按人教版新教材待补 ${upcomingTotal} 个高频模型</span>
         </div>
-        <div class="up-name">${it.name}</div>
-        <div class="up-desc">${it.desc}</div>
+        <span class="book-badge todo">0 / ${upcomingTotal} 待补充</span>
+      </div>
+      <div class="upcoming-grid"></div>
+    `;
+    const upGrid = upSec.querySelector('.upcoming-grid');
+    UPCOMING_BOOKS.forEach(ub => {
+      const box = document.createElement('div');
+      box.className = 'up-book';
+      box.innerHTML = `
+        <div class="up-book-head">
+          <h3>${ub.name}</h3>
+          <span class="book-badge todo" style="font-size:11.5px;padding:2px 8px">0 / ${ub.items.length}</span>
+        </div>
+        <div class="up-book-sub">${ub.sub}</div>
+        <ul class="up-list"></ul>
       `;
-      ul.appendChild(li);
+      const ul = box.querySelector('.up-list');
+      ub.items.forEach(it => {
+        const li = document.createElement('li');
+        li.className = 'up-item';
+        li.dataset.search = `${it.no} ${it.name} ${it.ch} ${it.desc} ${ub.name}`.toLowerCase();
+        li.innerHTML = `
+          <div class="up-item-top">
+            <span class="up-no">No. ${it.no}</span>
+            <span class="up-ch">${it.ch}</span>
+          </div>
+          <div class="up-name">${it.name}</div>
+          <div class="up-desc">${it.desc}</div>
+        `;
+        ul.appendChild(li);
+      });
+      upGrid.appendChild(box);
     });
-    upGrid.appendChild(box);
-  });
-  booksRoot.appendChild(upSec);
+    booksRoot.appendChild(upSec);
+  }
 
   // 5) 底部：使用指南黄色便利贴 + 六册进度绿色便利贴
   const allBookRows = [
@@ -1037,7 +1364,7 @@ function buildUI() {
         </ul>
       </div>
       <div class="guide-foot">
-        <span>已统一收录 ${n} 章（必修 1–3 全覆盖）</span>
+        <span>已统一收录 ${n} 章（人教版 6 册 100% 全覆盖 ✅）</span>
         <button class="start-btn" id="btn-start-01">从第 01 章开始 ▶</button>
       </div>
     </aside>
@@ -1528,6 +1855,243 @@ const PREVIEW_DRAWERS = {
     p.circle(106, 26, 4, { c: '#e11d48', fill: '#e11d48' });
     p.text(114, 26, 'R=r (Pmax)', { c: '#d6336c', b: true, s: 11 });
     p.text(266, 112, 'R', { c: '#475569', b: true });
+  },
+
+  /* ===== 选择性必修第一册 28–36 ===== */
+  '28': (p) => {
+    p.line(20, 92, 268, 92, { c: '#475569', w: 2 });
+    p.line(268, 26, 268, 94, { c: '#64748b', w: 3 });
+    p.circle(86, 76, 15, { c: '#ea580c', fill: '#fed7aa' });
+    p.circle(172, 72, 19, { c: '#0284c7', fill: '#bfdbfe' });
+    p.arrow(102, 76, 146, 76, { c: '#ea580c', w: 2.3 });
+    p.arrow(192, 72, 240, 72, { c: '#16a34a', w: 2.2, dash: true });
+    p.text(86, 80, 'm₁', { a: 'middle', c: '#9a3412', b: true, s: 10.5 });
+    p.text(172, 76, 'm₂', { a: 'middle', c: '#1e3a8a', b: true, s: 10.5 });
+    p.text(136, 36, 'e ∈ [0, 1] 碰撞三原则', { a: 'middle', c: '#0891b2', b: true, s: 11 });
+  },
+  '29': (p) => {
+    p.line(18, 96, 282, 96, { c: '#38bdf8', w: 2.2 });
+    p.line(150, 16, 150, 108, { c: '#e11d48', w: 1.6, dash: true });
+    p.rect(68, 76, 154, 18, { c: '#92400e', fill: '#fde68a' });
+    p.rect(92, 54, 22, 22, { c: '#ea580c', fill: '#fed7aa' });
+    p.arrow(116, 65, 196, 65, { c: '#16a34a', w: 2.2 });
+    p.arrow(66, 85, 32, 85, { c: '#0284c7', w: 2.2 });
+    p.text(154, 28, '质心不动', { c: '#e11d48', b: true, s: 10.5 });
+    p.text(156, 46, 'm₁x₁ = m₂x₂', { c: '#1f3a6e', b: true, s: 10.5 });
+  },
+  '30': (p) => {
+    p.line(16, 98, 284, 98, { c: '#475569', w: 1.8 });
+    p.rect(42, 66, 78, 30, { c: '#92400e', fill: '#fde68a' });
+    p.arrow(18, 81, 66, 81, { c: '#e11d48', w: 2.5 });
+    p.text(81, 56, 'Q = f·d', { a: 'middle', c: '#e11d48', b: true, s: 10.5 });
+    p.path('M162,96 L206,96 Q254,96 258,34', { c: '#0284c7', w: 3 });
+    p.circle(244, 58, 7, { c: '#ea580c', fill: '#fed7aa' });
+    p.text(218, 32, 'h_max 共速', { a: 'middle', c: '#0284c7', b: true, s: 10.5 });
+  },
+  '31': (p) => {
+    p.line(34, 22, 34, 98, { c: '#475569', w: 3.5 });
+    p.line(34, 96, 276, 96, { c: '#64748b', w: 2 });
+    p.rect(56, 68, 34, 26, { c: '#0284c7', fill: '#bfdbfe' });
+    p.path('M90,81 L102,71 L114,91 L126,71 L138,91 L150,71 L162,81', { c: '#16a34a', w: 2.2 });
+    p.rect(162, 68, 34, 26, { c: '#ea580c', fill: '#fed7aa' });
+    p.arrow(196, 81, 242, 81, { c: '#ea580c', w: 2.2 });
+    p.text(136, 40, '共速 Ep 最大 · 原长极速', { a: 'middle', c: '#16a34a', b: true, s: 11 });
+  },
+  '32': (p) => {
+    p.rect(22, 48, 34, 26, { c: '#475569', fill: '#cbd5e1' });
+    p.line(56, 54, 198, 54, { c: '#0ea5e9', w: 2.4 });
+    p.line(56, 68, 198, 68, { c: '#0ea5e9', w: 2.4 });
+    p.rect(108, 54, 48, 14, { c: '#9333ea', fill: 'rgba(147,51,234,.28)' });
+    p.line(202, 22, 202, 102, { c: '#334155', w: 3.5 });
+    p.arrow(204, 61, 256, 61, { c: '#e11d48', w: 2.4 });
+    p.text(132, 44, 'Δm = ρSvΔt', { a: 'middle', c: '#9333ea', b: true, s: 10.5 });
+    p.text(244, 48, 'F = kρSv²', { a: 'middle', c: '#e11d48', b: true, s: 10.5 });
+  },
+  '33': (p) => {
+    p.line(28, 18, 118, 18, { c: '#475569', w: 3 });
+    p.line(72, 18, 98, 84, { c: '#334155', w: 2 });
+    p.line(72, 18, 72, 92, { c: '#94a3b8', w: 1.2, dash: true });
+    p.circle(98, 84, 8, { c: '#9333ea', fill: '#e9d5ff' });
+    p.arrow(140, 96, 282, 96, { c: '#1f3a6e', w: 1.4, h: 5 });
+    p.arrow(146, 102, 146, 18, { c: '#1f3a6e', w: 1.4, h: 5 });
+    p.path('M146,94 Q192,92 208,26 Q224,92 276,94', { c: '#e11d48', w: 2.3 });
+    p.text(212, 22, 'f驱=f₀ 共振峰', { a: 'middle', c: '#e11d48', b: true, s: 10 });
+  },
+  '34': (p) => {
+    p.line(20, 62, 280, 62, { c: '#94a3b8', w: 1.3, dash: true });
+    p.path('M24,62 Q58,14 92,62 T160,62 T228,62 T276,38', { c: '#0d9488', w: 2.4 });
+    p.circle(126, 86, 4.5, { c: '#ea580c', fill: '#fed7aa' });
+    p.arrow(126, 86, 126, 52, { c: '#e11d48', w: 2.2 });
+    p.arrow(214, 24, 266, 24, { c: '#0284c7', w: 2 });
+    p.text(240, 18, '波速 v→', { a: 'middle', c: '#0284c7', b: true, s: 10.5 });
+    p.text(146, 98, '同侧法 vy', { c: '#e11d48', b: true, s: 10.5 });
+  },
+  '35': (p) => {
+    p.path('M76,68 A56,56 0 0,0 188,68 Z', { c: '#0284c7', w: 2.2 });
+    p.line(132, 18, 132, 110, { c: '#94a3b8', w: 1.2, dash: true });
+    p.arrow(68, 98, 132, 68, { c: '#e11d48', w: 2.2 });
+    p.arrow(132, 68, 198, 98, { c: '#f59e0b', w: 2.3 });
+    p.line(132, 68, 178, 30, { c: '#cbd5e1', w: 1.4, dash: true });
+    p.text(238, 44, 'i ≥ C', { a: 'middle', c: '#e11d48', b: true, s: 11 });
+    p.text(238, 62, '全反射!', { a: 'middle', c: '#f59e0b', b: true, s: 11 });
+  },
+  '36': (p) => {
+    p.line(68, 18, 68, 48, { c: '#475569', w: 3 }); p.line(68, 56, 68, 66, { c: '#475569', w: 3 }); p.line(68, 74, 68, 104, { c: '#475569', w: 3 });
+    p.line(238, 16, 238, 106, { c: '#1f3a6e', w: 3 });
+    p.line(68, 52, 238, 34, { c: '#7c3aed', w: 1.6 }); p.line(68, 70, 238, 34, { c: '#7c3aed', w: 1.6 });
+    [22, 38, 54, 70, 86, 100].forEach(y => p.line(242, y, 258, y, { c: '#e11d48', w: 3.5 }));
+    p.text(150, 96, 'Δx = (L/d)λ', { a: 'middle', c: '#7c3aed', b: true, s: 11.5 });
+  },
+
+  /* ===== 选择性必修第二册 37–46 ===== */
+  '37': (p) => {
+    p.line(34, 98, 224, 98, { c: '#64748b', w: 1.8 });
+    p.line(34, 98, 186, 28, { c: '#334155', w: 2.8 });
+    p.circle(118, 59, 9, { c: '#d97706', fill: '#fde68a' });
+    p.arrow(118, 59, 118, 96, { c: '#e11d48', w: 2.1 });
+    p.arrow(118, 59, 168, 59, { c: '#2563eb', w: 2.3 });
+    p.arrow(242, 92, 242, 30, { c: '#0891b2', w: 2 });
+    p.text(174, 55, 'F安=BIL', { c: '#2563eb', b: true, s: 10.5 });
+    p.text(252, 48, 'B↑', { c: '#0891b2', b: true, s: 11 });
+  },
+  '38': (p) => {
+    p.rect(112, 16, 164, 90, { c: '#0284c7', fill: 'rgba(186,230,253,.32)' });
+    p.path('M112,86 A38,38 0 0,0 112,30', { c: '#e11d48', w: 2.4 });
+    p.arrow(46, 86, 110, 86, { c: '#16a34a', w: 2 });
+    p.circle(112, 58, 3.2, { c: '#9333ea', fill: '#9333ea' });
+    p.line(112, 58, 150, 58, { c: '#9333ea', w: 1.4, dash: true });
+    p.text(226, 36, '× × ×', { a: 'middle', c: '#0284c7', b: true, s: 11 });
+    p.text(184, 72, 'R = mv/qB', { a: 'middle', c: '#9333ea', b: true, s: 11 });
+  },
+  '39': (p) => {
+    p.circle(140, 60, 42, { c: '#0284c7', fill: 'rgba(186,230,253,.24)' });
+    p.path('M42,36 L104,36 A42,42 0 0,1 140,102', { c: '#ea580c', w: 2 });
+    p.path('M42,60 L98,60 A42,42 0 0,1 140,102', { c: '#9333ea', w: 2 });
+    p.path('M42,84 L104,84 A42,42 0 0,1 140,102', { c: '#16a34a', w: 2 });
+    p.circle(140, 102, 4.5, { c: '#e11d48', fill: '#e11d48' });
+    p.text(226, 56, 'R = r场', { a: 'middle', c: '#7c3aed', b: true, s: 11.5 });
+    p.text(226, 74, '磁聚焦!', { a: 'middle', c: '#e11d48', b: true, s: 11.5 });
+  },
+  '40': (p) => {
+    p.path('M138,18 A42,42 0 0,0 138,102 Z', { c: '#0891b2', fill: 'rgba(165,243,252,.35)' });
+    p.path('M152,18 A42,42 0 0,1 152,102 Z', { c: '#0891b2', fill: 'rgba(165,243,252,.35)' });
+    p.circle(145, 60, 12, { c: '#e11d48', w: 1.6 });
+    p.circle(145, 60, 24, { c: '#ea580c', w: 1.8 });
+    p.circle(145, 60, 36, { c: '#16a34a', w: 2 });
+    p.text(238, 48, '回旋/质谱', { a: 'middle', c: '#0891b2', b: true, s: 10.5 });
+    p.text(238, 68, '霍尔/流量', { a: 'middle', c: '#1f3a6e', b: true, s: 10.5 });
+  },
+  '41': (p) => {
+    p.line(20, 28, 280, 28, { c: '#94a3b8', w: 1.2, dash: true });
+    p.path('M24,28 Q64,104 104,28 Q144,104 184,28 Q224,104 264,28', { c: '#ea580c', w: 2.3 });
+    p.arrow(144, 28, 186, 28, { c: '#0284c7', w: 2 });
+    p.text(144, 108, '配速法：v₁=E/B 匀速 + 圆周 → 摆线', { a: 'middle', c: '#4f46e5', b: true, s: 10.5 });
+  },
+  '42': (p) => {
+    p.line(34, 30, 266, 30, { c: '#334155', w: 2.6 }); p.line(34, 88, 266, 88, { c: '#334155', w: 2.6 });
+    p.line(34, 30, 34, 88, { c: '#334155', w: 2.2 });
+    p.rect(24, 46, 20, 26, { c: '#e11d48', fill: '#fecdd3' });
+    p.line(156, 26, 156, 92, { c: '#d97706', w: 4 });
+    p.arrow(158, 59, 212, 59, { c: '#ea580c', w: 2.2 });
+    p.arrow(154, 59, 114, 59, { c: '#2563eb', w: 2.2 });
+    p.text(218, 54, 'F', { c: '#ea580c', b: true }); p.text(104, 54, 'F安', { c: '#2563eb', b: true });
+    p.text(168, 108, '纯阻 / 含容 / 含源', { a: 'middle', c: '#1f3a6e', b: true, s: 10.5 });
+  },
+  '43': (p) => {
+    p.line(26, 24, 150, 24, { c: '#334155', w: 2.5 }); p.line(26, 92, 150, 92, { c: '#334155', w: 2.5 });
+    p.line(150, 42, 274, 42, { c: '#334155', w: 2.5 }); p.line(150, 74, 274, 74, { c: '#334155', w: 2.5 });
+    p.line(150, 24, 150, 42, { c: '#334155', w: 2 }); p.line(150, 74, 150, 92, { c: '#334155', w: 2 });
+    p.line(86, 20, 86, 96, { c: '#ea580c', w: 4 }); p.line(212, 38, 212, 78, { c: '#0284c7', w: 4 });
+    p.text(86, 110, 'L₁', { a: 'middle', c: '#ea580c', b: true }); p.text(212, 98, 'L₂', { a: 'middle', c: '#0284c7', b: true });
+    p.text(212, 26, 'L₁v₁ = L₂v₂', { a: 'middle', c: '#9333ea', b: true, s: 10.5 });
+  },
+  '44': (p) => {
+    p.rect(104, 18, 96, 86, { c: '#0284c7', fill: 'rgba(186,230,253,.35)' });
+    p.rect(72, 38, 52, 46, { c: '#d97706', w: 2.6 });
+    p.arrow(126, 61, 168, 61, { c: '#16a34a', w: 2.2 });
+    p.text(152, 36, '× × ×', { a: 'middle', c: '#0284c7', b: true, s: 11 });
+    p.text(152, 114, '进逆 · 内零 · 出顺', { a: 'middle', c: '#16a34a', b: true, s: 10.5 });
+  },
+  '45': (p) => {
+    p.circle(110, 60, 40, { c: '#d97706', fill: 'rgba(253,230,138,.45)' });
+    p.line(110, 60, 148, 44, { c: '#e11d48', w: 2.6 });
+    p.circle(110, 60, 4, { c: '#1f3a6e', fill: '#1f3a6e' });
+    p.arrow(140, 26, 152, 38, { c: '#9333ea', w: 2 });
+    p.text(216, 46, 'E = ½BωL²', { a: 'middle', c: '#9333ea', b: true, s: 11.5 });
+    p.text(216, 70, '法拉第盘/涡流', { a: 'middle', c: '#475569', b: true, s: 10.5 });
+  },
+  '46': (p) => {
+    p.arrow(22, 62, 156, 62, { c: '#1f3a6e', w: 1.4, h: 5 });
+    p.path('M24,62 Q48,18 72,62 T120,62 T154,62', { c: '#dc2626', w: 2.3 });
+    p.rect(182, 30, 36, 60, { c: '#475569', fill: '#e2e8f0' });
+    p.line(174, 40, 182, 40, { c: '#ea580c', w: 2.4 }); p.line(174, 52, 182, 52, { c: '#ea580c', w: 2.4 }); p.line(174, 64, 182, 64, { c: '#ea580c', w: 2.4 });
+    p.line(218, 36, 226, 36, { c: '#0284c7', w: 2.4 }); p.line(218, 48, 226, 48, { c: '#0284c7', w: 2.4 }); p.line(218, 60, 226, 60, { c: '#0284c7', w: 2.4 }); p.line(218, 72, 226, 72, { c: '#0284c7', w: 2.4 });
+    p.text(238, 104, 'P损 ∝ 1/U²', { a: 'middle', c: '#dc2626', b: true, s: 10.5 });
+  },
+
+  /* ===== 选择性必修第三册 47–53 ===== */
+  '47': (p) => {
+    p.path('M76,20 L76,88 A28,28 0 0,0 132,88 L132,20', { c: '#475569', w: 2.4 });
+    p.path('M90,20 L90,86 A14,14 0 0,0 118,86 L118,20', { c: '#475569', w: 2.4 });
+    p.line(76, 20, 90, 20, { c: '#475569', w: 2.4 });
+    p.rect(78, 62, 10, 26, { c: '#94a3b8', fill: '#cbd5e1' });
+    p.rect(120, 42, 10, 46, { c: '#94a3b8', fill: '#cbd5e1' });
+    p.text(210, 48, 'p = p₀ ± ρgh', { a: 'middle', c: '#059669', b: true, s: 11.5 });
+    p.text(210, 72, '升温假设法', { a: 'middle', c: '#d97706', b: true, s: 11 });
+  },
+  '48': (p) => {
+    p.line(54, 24, 54, 98, { c: '#334155', w: 2.6 }); p.line(156, 24, 156, 98, { c: '#334155', w: 2.6 });
+    p.line(54, 98, 156, 98, { c: '#334155', w: 2.6 });
+    p.line(54, 42, 66, 42, { c: '#e11d48', w: 3.5 }); p.line(144, 42, 156, 42, { c: '#e11d48', w: 3.5 });
+    p.rect(58, 56, 94, 12, { c: '#0d9488', fill: '#99f6e4' });
+    p.text(105, 84, '气体 A', { a: 'middle', c: '#ea580c', b: true, s: 11 });
+    p.text(224, 48, '卡口限位', { a: 'middle', c: '#e11d48', b: true, s: 11 });
+    p.text(224, 68, '等压→等容', { a: 'middle', c: '#0d9488', b: true, s: 11 });
+  },
+  '49': (p) => {
+    p.circle(78, 62, 34, { c: '#0284c7', fill: 'rgba(186,230,253,.35)' });
+    p.rect(134, 50, 56, 24, { c: '#475569', fill: '#e2e8f0' });
+    p.line(112, 62, 134, 62, { c: '#475569', w: 2.4 });
+    p.arrow(212, 62, 186, 62, { c: '#16a34a', w: 2.4 });
+    p.text(78, 66, 'V₀', { a: 'middle', c: '#1e3a8a', b: true, s: 12 });
+    p.text(236, 46, '打气线性', { a: 'middle', c: '#16a34a', b: true, s: 10.5 });
+    p.text(236, 86, '抽气等比', { a: 'middle', c: '#e11d48', b: true, s: 10.5 });
+  },
+  '50': (p) => {
+    p.arrow(36, 98, 258, 98, { c: '#1f3a6e', w: 1.5, h: 5 });
+    p.arrow(42, 104, 42, 16, { c: '#1f3a6e', w: 1.5, h: 5 });
+    p.rect(86, 32, 118, 44, { c: '#e11d48', fill: 'rgba(253,164,175,.32)' });
+    p.arrow(122, 32, 162, 32, { c: '#e11d48', w: 2.2 });
+    p.text(145, 58, 'W净 = 面积', { a: 'middle', c: '#be123c', b: true, s: 11 });
+    p.text(232, 34, 'ΔU=W+Q', { a: 'middle', c: '#1f3a6e', b: true, s: 10.5 });
+  },
+  '51': (p) => {
+    p.arrow(32, 92, 266, 92, { c: '#1f3a6e', w: 1.5, h: 5 });
+    p.arrow(126, 102, 126, 16, { c: '#1f3a6e', w: 1.5, h: 5 });
+    p.path('M68,92 Q112,90 144,44 Q174,30 256,30', { c: '#7c3aed', w: 2.4 });
+    p.circle(68, 92, 3.8, { c: '#e11d48', fill: '#e11d48' });
+    p.text(68, 108, '−Uc', { a: 'middle', c: '#e11d48', b: true, s: 11 });
+    p.text(218, 24, 'I饱和', { a: 'middle', c: '#7c3aed', b: true, s: 11 });
+  },
+  '52': (p) => {
+    [98, 62, 42, 30, 20].forEach((y, i) => {
+      p.line(36, y, 178, y, { c: i === 0 ? '#1f3a6e' : '#4f46e5', w: i === 0 ? 2.4 : 1.7 });
+    });
+    p.arrow(78, 30, 78, 62, { c: '#0ea5e9', w: 2.2 });
+    p.arrow(112, 42, 112, 62, { c: '#e11d48', w: 2.2 });
+    p.arrow(146, 98, 146, 42, { c: '#16a34a', w: 2.2 });
+    p.text(234, 46, 'En = −13.6/n²', { a: 'middle', c: '#4f46e5', b: true, s: 10.5 });
+    p.text(234, 72, 'C(n,2) 谱线', { a: 'middle', c: '#e11d48', b: true, s: 10.5 });
+  },
+  '53': (p) => {
+    p.circle(72, 60, 28, { c: '#ea580c', w: 2.2 });
+    p.circle(114, 60, 14, { c: '#0284c7', w: 2.2 });
+    p.circle(100, 60, 3.5, { c: '#e11d48', fill: '#e11d48' });
+    p.text(84, 108, 'α 外切双圆', { a: 'middle', c: '#ea580c', b: true, s: 10.5 });
+    p.circle(214, 60, 30, { c: '#16a34a', w: 2.2 });
+    p.circle(200, 60, 16, { c: '#9333ea', w: 2.2 });
+    p.circle(184, 60, 3.5, { c: '#e11d48', fill: '#e11d48' });
+    p.text(214, 108, 'β 内切双圆', { a: 'middle', c: '#16a34a', b: true, s: 10.5 });
   }
 };
 

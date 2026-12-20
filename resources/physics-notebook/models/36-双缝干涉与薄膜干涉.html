@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>双缝干涉与薄膜干涉 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#e11d48; --c2:#2563eb; --c3:#16a34a; --c4:#ff7a1a; --aux:#7c3aed;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+
+/* ================= 左：3D 舞台 ================= */
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#dce2fc;transition:box-shadow .3s}
+#stage.flash{box-shadow:inset 0 0 0 4px #ffd54a}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.vlabel{font:700 12.5px var(--hand);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.94);
+  border:2px solid currentColor;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.16)}
+.vlabel sub{font-size:10px}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,54,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.92);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.92);color:#fff}
+.plabel.p-aux{background:rgba(124,58,237,.92);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.94);color:#1e293b;border:1px solid #cbd5e1}
+
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 175px)}
+.hud-card{background:rgba(15,23,48,.78);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:20px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.8px;opacity:.85;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.6px;display:flex;flex-wrap:wrap;gap:3px 9px;opacity:.96}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:3px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.4px;line-height:1.52;min-width:260px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.84;font-size:11.3px;display:inline-block;margin-top:1px}
+
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4px 10px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a;color:#1e293b}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.97);color:#1e293b;border:2.5px solid #4f46e5;border-radius:14px;padding:9px 16px;
+  font-size:14.2px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12px;color:#475569;margin-top:2px;font-weight:400}
+
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(15,23,48,.84);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 13px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.8px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#6366f1,#4f46e5);border-color:#c7d2fe;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:4px 15px}
+.sl{display:grid;grid-template-columns:80px 1fr 62px;align-items:center;gap:6px;font-size:12.2px}
+.sl .nm{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.lam-dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid #fff;flex:none;background:#ff2b00}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.6px}
+.sl.dimmed{opacity:.42}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.24);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.def-grp{display:inline-flex;gap:4px;margin-left:auto;align-items:center}
+.def-lbl{font-size:11.5px;color:#cbd5e1;margin-right:2px}
+.panel .act-btn.def-btn{padding:4px 9px;font-size:11.8px;border:1px solid rgba(255,255,255,.18)}
+
+/* ================= 线圈装订 ================= */
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+
+/* ================= 右：方格笔记本 ================= */
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:24px 24px 86px 56px;font-size:15.6px;line-height:1.66}
+.paper::before{content:"";position:absolute;left:42px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:13px}
+.head h1{font-size:26px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:13.8px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.38;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:18px}
+.main section{margin-bottom:20px}
+h2{font-size:19.2px;color:#1a2233;display:inline-block;margin:3px 0 7px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13.5px}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.5deg);font-weight:700;margin-top:4px}
+.hl{background:linear-gradient(transparent 55%,rgba(255,224,0,.55) 55%)}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.18;white-space:nowrap;font-size:14.8px}
+.frac>span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.formula{margin:7px 0 7px 3px;padding:6px 12px;display:inline-block;background:rgba(255,255,255,.74);font-size:15.8px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:3px 0}
+.tip{margin:7px 0;padding:6px 10px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:14px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:5px 0 3px}
+.cap{font-size:12.2px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.4px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 6px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233;margin-bottom:2px}
+.ans{color:#24518f;margin:0}
+.check{list-style:none;margin:5px 0}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.4px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.55)}
+
+.spec-bar{height:14px;border-radius:6px;border:1.5px solid #334155;margin:6px 0;
+  background:linear-gradient(90deg,#111827 0%,#6d28d9 12%,#2563eb 24%,#10b981 36%,#facc15 44%,#ef4444 48%,#ffffff 50%,#ef4444 52%,#facc15 56%,#10b981 64%,#2563eb 76%,#6d28d9 88%,#111827 100%)}
+
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:17px 12px 10px;transform:rotate(.8deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.8px;line-height:1.45}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.5px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.6px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.2px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.2px;background:rgba(255,255,255,.76);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:6px;background:rgba(255,255,255,.55);border-radius:6px;border:1px solid rgba(160,140,42,.35)}
+.sticky2{margin-top:15px;background:#d8f5e1;transform:rotate(-1deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '杨氏双缝与间距', sections: ['s1', 's2'], foldSections: ['s2'] },
+  { title: '波长缝距对比', sections: ['s3'], foldTables: true },
+  { title: '白光干涉彩纹', sections: ['s4'] },
+  { title: '劈尖测平与例题', sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">双缝干涉与薄膜干涉<small>选择性必修一 · 波动光学</small></div>
+        <div class="legend">
+          <span><i style="background:#ef4444"></i>双缝光程 r₁, r₂</span>
+          <span><i style="background:#f59e0b"></i>观察点 P / 扫描探针</span>
+          <span><i style="background:#38bdf8"></i>玻璃劈尖 / 半波损失</span>
+        </div>
+        <div class="readout">
+          模式：<b id="r-mode">杨氏双缝（单色光）</b>　λ = <b id="r-lam">650 nm</b><br>
+          参数：<b id="r-dL">d=0.50mm, L=1.20m</b>　条纹间距 Δx = <b id="r-dx">1.56 mm</b><br>
+          点位：<b id="r-y">y=+1.56 mm</b>　光程差 Δr = <b id="r-dr">650 nm</b>（k=<b id="r-k">1.00</b>）<br>
+          状态：<b id="r-st">✨ 第 1 级亮纹（极大）</b><br>
+          <span class="muted" id="r-info">Δr = d·y/L = kλ 时相长成亮纹；I ∝ cos²(πdy/λL)</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip on" id="b-view-persp" data-view="persp">🎥 斜视</button>
+      <button class="chip" id="b-view-front" data-view="front">📐 正视</button>
+      <button class="chip" id="b-view-top" data-view="top">🔝 俯视</button>
+      <label class="chip"><input type="checkbox" id="c-rays" checked> 光程射线</label>
+      <label class="chip"><input type="checkbox" id="c-labels" checked> 矢量标签</label>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 红光宽条纹 (650nm)</button>
+        <button class="pbtn" data-preset="p2">② 紫光窄条纹 (420nm)</button>
+        <button class="pbtn" data-preset="p3">③ 白光彩纹叠加</button>
+        <button class="pbtn" data-preset="p4">④ 劈尖测平整度</button>
+      </div>
+      <div class="sliders">
+        <label class="sl" id="sl-lam"><span class="nm"><span class="lam-dot" id="lam-dot"></span>波长 <b>λ</b></span>
+          <input type="range" id="s-lam" min="400" max="700" step="5" value="650" style="--c:#ff3b00"><output id="o-lam">650 nm</output></label>
+        <label class="sl" id="sl-d"><span class="nm">缝距 <b>d</b></span>
+          <input type="range" id="s-d" min="0.2" max="1.2" step="0.05" value="0.50" style="--c:#38bdf8"><output id="o-d">0.50 mm</output></label>
+        <label class="sl" id="sl-L"><span class="nm">缝屏距 <b>L</b></span>
+          <input type="range" id="s-L" min="0.6" max="2.0" step="0.05" value="1.20" style="--c:#a78bfa"><output id="o-L">1.20 m</output></label>
+        <label class="sl" id="sl-y"><span class="nm" id="s-y-lbl">观察点 <b>y</b></span>
+          <input type="range" id="s-y" min="-6.0" max="6.0" step="0.05" value="1.56" style="--c:#fbbf24"><output id="o-y">+1.56 mm</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 扫描观察点</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+        <div class="def-grp" id="b-def-wrap">
+          <span class="def-lbl">劈尖表面：</span>
+          <button class="act-btn def-btn on" id="b-def-flat" data-def="flat">平整</button>
+          <button class="act-btn def-btn" id="b-def-pit" data-def="pit">凹坑</button>
+          <button class="act-btn def-btn" id="b-def-bump" data-def="bump">凸起</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>双缝干涉与薄膜干涉<span>选择性必修第一册 · 光学 · 波动光学干涉</span></h1>
+        <div class="date">No. 36<br>选必一</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>杨氏双缝干涉原理与明暗条件</h2>
+            <p>单色光通过狭缝 S₁、S₂ 分成频率相同、相位差恒定的两束<b>相干光</b>。当它们到达屏上 P 点时，叠加后的光强只取决于<b>光程差 Δr = r₂ − r₁</b>：</p>
+            <div class="formula key">
+              <div class="row">近轴条件（L ≫ d, y）：Δr = r₂ − r₁ ≈ d·sinθ ≈ <span class="frac"><span>d · y</span><span>L</span></span></div>
+              <div class="row">精确光强分布：I(y) = I₀ cos²<span class="circ"><span class="frac"><span>π d y</span><span>λ L</span></span></span></div>
+            </div>
+            <ul class="pen">
+              <li><b>亮纹（相长）</b>：Δr = kλ（k = 0, ±1, ±2…），cos²(kπ) = 1 ⇒ <b>I = I₀</b>。</li>
+              <li><b>暗纹（相消）</b>：Δr = (2k + 1)<span class="frac"><span>λ</span><span>2</span></span>，cos² = 0 ⇒ <b>I = 0</b>。</li>
+              <li><b>等间距亮暗相间</b>：相邻亮（或暗）条纹中心间距 <span class="hl"><b>Δx = <span class="frac"><span>L λ</span><span>d</span></span></b></span>。</li>
+            </ul>
+            <button class="demo" data-preset="p1">▶ 演示：红光宽条纹 (λ=650nm ⇒ Δx=1.56mm)</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>光程差几何图解与实时代入</h2>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 162"></svg>
+            <p class="cap">图1　杨氏双缝几何光路：从 S₁ 作 S₂P 垂线得直角三角形，小角近似 sinθ ≈ tanθ = y/L</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>控制变量：λ、d、L 如何影响条纹宽度？</h2>
+            <p>由 Δx = Lλ / d 可知：<b>换用短波紫光</b>或<b>增大双缝间距 d</b>，条纹会变密变窄；<b>增大缝屏距 L</b>，条纹会变宽。实验中常用此公式<b>测单色光波长</b>：λ = d·Δx / L。</p>
+            <table class="cmp">
+              <tr><th>干涉场景 / 改变条件</th><th>公式依据</th><th>条纹宽度变化</th><th>典型数值 (d=0.5mm, L=1.2m)</th></tr>
+              <tr><td><b>红光 λ = 650 nm</b></td><td>Δx = Lλ / d</td><td>最宽（长波）</td><td><b>Δx = 1.56 mm</b></td></tr>
+              <tr><td><b>绿光 λ = 550 nm</b></td><td>Δx = Lλ / d</td><td>居中</td><td>Δx = 1.32 mm</td></tr>
+              <tr><td><b>紫光 λ = 420 nm</b></td><td>Δx = Lλ / d</td><td>最窄（短波）</td><td><b>Δx = 1.01 mm</b></td></tr>
+              <tr><td><b>双缝 d 加倍 / L 减半</b></td><td>反比于 d，正比于 L</td><td>间距变为 ½</td><td>0.78 mm（红光）</td></tr>
+            </table>
+            <button class="demo" data-preset="p2">▶ 演示：紫光窄条纹对比 (λ=420nm ⇒ Δx=1.01mm)</button>
+            <p class="redpen">口诀：红宽紫窄、远宽近窄、缝近宽缝远窄！</p>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>白光双缝干涉：为何「中白 + 内紫外红」？</h2>
+            <p>白光由 400～700 nm 各种单色光连续叠加而成。观察不同位置 y 的叠加结果：</p>
+            <ul class="pen">
+              <li><b>中央 y = 0 处</b>：所有波长的光程差都是 Δr = 0，全员满足 k = 0 亮纹 ⇒ 合成<b>明亮的白纹</b>！</li>
+              <li><b>两侧第 1 级亮纹</b>：由 y₁ = Lλ/d，紫光波长最短（y₁ 最小，靠内侧），红光波长最长（y₁ 最大，靠外侧），故呈现出<b>内紫外红</b>的对称彩色条纹！</li>
+              <li><b>高级次区域</b>：不同波长的各级条纹互相重叠，颜色渐淡并趋于均匀混合白光。</li>
+            </ul>
+            <div class="spec-bar" title="中央白色 → 两侧暗淡过渡 → 内紫外红彩纹"></div>
+            <p class="cap">白光双缝干涉示意图：中央 k=0 亮白纹，两侧对称出现「内紫 → 蓝 → 绿 → 黄 → 外红」彩带</p>
+            <button class="demo" data-preset="p3">▶ 演示：白光 RGB 多波长叠加彩纹</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>劈尖薄膜干涉测平整度、例题与易错</h2>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 165"></svg>
+            <p class="cap">图2　空气劈尖反射干涉：下玻璃上表面反射产生半波损失 (+λ/2)，等厚条纹按凹坑/凸起方向弯曲</p>
+            <div class="formula key">
+              <div class="row">空气劈尖（n=1）光程差：Δ = 2nh(x) + <span class="frac"><span>λ</span><span>2</span></span></div>
+              <div class="row">亮纹：2nh + <span class="frac"><span>λ</span><span>2</span></span> = kλ　　暗纹：2nh = kλ（接触棱边 h=0 为<b>暗纹</b>！）</div>
+            </div>
+            <p>同一条等厚条纹对应相同的空气膜厚度 h = 常数。若待测下表面有<b>凹坑</b>（局部 h 偏大），条纹必须向空气更薄的<b>劈尖顶点（棱边）弯</b>才能维持 h 不变；若有<b>凸起</b>（局部 h 偏小），则<b>背离顶点（向厚端）弯</b>！</p>
+            <button class="demo" data-preset="p4">▶ 演示：3D 空气劈尖测平整度（切换凹坑/凸起）</button>
+            <div class="ex">
+              <div class="q">例1（双缝口算）：用 λ = 600 nm 的红光做双缝干涉，d = 0.5 mm，L = 1.0 m，求相邻亮条纹间距 Δx 及距中央 y = 2.4 mm 处是亮纹还是暗纹？</div>
+              <p class="ans"><b>解：</b>Δx = Lλ/d = (1.0 × 600 × 10⁻⁹) / (0.5 × 10⁻³) = <b>1.20 mm</b>。y = 2.4 mm = 2Δx ⇒ 级次 k = 2，为<b>第 2 级亮纹</b>！</p>
+            </div>
+            <div class="ex">
+              <div class="q">例2（劈尖测厚）：钠光 λ = 580 nm 垂直照向空气劈尖，测得某处条纹向棱边方向弯曲并恰好跨过 1 条暗纹，求此处凹坑深度 d₀。</div>
+              <p class="ans"><b>解：</b>条纹向棱边弯说明是<b>凹坑</b>；相邻暗纹厚度差 Δh = λ/(2n) = 580 / 2 = <b>290 nm</b>。</p>
+            </div>
+            <ul class="check">
+              <li>认为劈尖接触棱边处 h = 0 一定是亮纹：<em>光从光疏空气射向光密下玻璃存在<b>半波损失 λ/2</b>，故 h = 0 处实际是<b>暗纹</b>！</em></li>
+              <li>白光干涉把紫光和红光顺序记反：<em>因 Δx ∝ λ，紫光靠近中央、红光偏外，是<b>内紫外红</b>！</em></li>
+              <li>把劈尖条纹弯曲方向判反：<em>口诀<b>「凹尖凸厚」</b>——凹坑向劈尖顶点弯，凸起向厚端（背离顶点）弯！</em></li>
+              <li>测波长实验漏算“条纹间隔数”：<em>n 条亮纹之间只有 <b>(n − 1)</b> 个 Δx，绝不是 n 个！</em></li>
+            </ul>
+            <p class="redpen">总口诀：双缝 Δx=Lλ/d 记三比，白光中白内紫外红；劈尖棱边半波暗，凹向顶点凸向厚！</p>
+          </section>
+        </div>
+        <aside class="live">
+          <div class="sticky">
+            <h3>📌 实时光强与判定尺</h3>
+            <div class="kv">
+              <span>条纹间距 Δx</span><b id="st-dx">1.56 mm</b>
+              <span>光程差 Δr</span><b id="st-dr">650 nm</b>
+              <span>级次 k=Δr/λ</span><b id="st-k">1.00</b>
+              <span>亮暗判定</span><b id="st-type">亮纹 (k=1)</b>
+            </div>
+            <div class="status" id="st-msg">I / I₀ = 1.00 · 相长干涉极大</div>
+            <svg id="live-svg" viewBox="0 0 220 132"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 考场秒杀口诀</h3>
+            <p><b>双缝间距 Δx = Lλ/d，红宽紫窄记心头；<br>白光中白内紫外红，劈尖凹尖凸向厚！</b></p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+
+/* ==================== 状态与预设 ==================== */
+const Y_MAX = 6.0;          // 双缝屏半高物理范围 ±6.0 mm
+const LW_MM = 40.0;         // 劈尖玻璃板物理长度 40 mm
+const WZ_MM = 24.0;         // 劈尖玻璃板物理宽度 24 mm
+const H0_NM = 2400;         // 劈尖右端空气膜厚度 2400 nm (n=1)
+const D0_NM = 560;          // 缺陷最大深/高 560 nm (< h0(xc)=1320 nm，保证零穿模)
+const XC_FRAC = 0.55;       // 缺陷中心相对位置（距棱边 22 mm）
+const X_SLIT = -2.25;       // 双缝挡板 X 坐标
+const Y_AXIS = 2.05;        // 双缝光学主轴高度
+const H_SCR = 3.16;         // 3D 光屏有效高度
+
+const P = {
+  mode: 'ds',               // 'ds' | 'white' | 'wedge'
+  lam: 650,                 // nm (400..700)
+  d: 0.50,                  // mm (0.2..1.2)
+  L: 1.20,                  // m  (0.6..2.0)
+  y: 1.56,                  // mm (-6.0..+6.0) ; wedge 模式下映射为 x∈[0,40]mm
+  defect: 'pit',            // 'flat' | 'pit' | 'bump'
+  showRays: true,
+  showLabels: true
+};
+
+let playing = false;
+let toastTimer = null;
+let roughLib = null;
+
+function showToast(title, sub = '') {
+  const el = $('toast');
+  el.innerHTML = sub ? `${title}<small>${sub}</small>` : title;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+/* ==================== 真实可见光谱 λ → RGB ==================== */
+function wavelengthToRGB(wl) {
+  let r = 0, g = 0, b = 0;
+  if (wl >= 380 && wl < 440) { r = -(wl - 440) / (440 - 380); g = 0; b = 1; }
+  else if (wl >= 440 && wl < 490) { r = 0; g = (wl - 440) / (490 - 440); b = 1; }
+  else if (wl >= 490 && wl < 510) { r = 0; g = 1; b = -(wl - 510) / (510 - 490); }
+  else if (wl >= 510 && wl < 580) { r = (wl - 510) / (580 - 510); g = 1; b = 0; }
+  else if (wl >= 580 && wl < 645) { r = 1; g = -(wl - 645) / (645 - 580); b = 0; }
+  else if (wl >= 645 && wl <= 780) { r = 1; g = 0; b = 0; }
+  let factor = 1.0;
+  if (wl >= 380 && wl < 420) factor = 0.42 + 0.58 * (wl - 380) / 40;
+  else if (wl > 700) factor = 0.3 + 0.7 * (780 - wl) / 80;
+  const gamma = 0.8;
+  return {
+    r: Math.pow(Math.max(0, r * factor), gamma),
+    g: Math.pow(Math.max(0, g * factor), gamma),
+    b: Math.pow(Math.max(0, b * factor), gamma)
+  };
+}
+function rgbToHex(c) {
+  const h = v => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
+  return `#${h(c.r)}${h(c.g)}${h(c.b)}`;
+}
+
+// 预计算白光光谱表并归一化通道，保证 Δr=0 处严格合成为纯白 (1,1,1)
+const WL_SPEC = [];
+const SPEC_SUM = { r: 0, g: 0, b: 0 };
+for (let wl = 390; wl <= 700; wl += 10) {
+  const c = wavelengthToRGB(wl);
+  WL_SPEC.push({ wl, r: c.r, g: c.g, b: c.b });
+  SPEC_SUM.r += c.r; SPEC_SUM.g += c.g; SPEC_SUM.b += c.b;
+}
+
+function whiteRGB(drNm) {
+  let r = 0, g = 0, b = 0;
+  for (let i = 0; i < WL_SPEC.length; i++) {
+    const s = WL_SPEC[i];
+    const c = Math.cos(Math.PI * drNm / s.wl);
+    const I = c * c;
+    r += s.r * I; g += s.g * I; b += s.b * I;
+  }
+  return {
+    r: Math.pow(Math.min(1, r / SPEC_SUM.r), 0.72),
+    g: Math.pow(Math.min(1, g / SPEC_SUM.g), 0.72),
+    b: Math.pow(Math.min(1, b / SPEC_SUM.b), 0.72)
+  };
+}
+
+/* ==================== 精确物理求解器 ==================== */
+function dsSpacingMM() { return (P.L * P.lam) / (P.d * 1000); }
+
+function dsPathDiffNm(yMm) {
+  const dM = P.d * 1e-3, yM = yMm * 1e-3, L = P.L;
+  const r1 = Math.hypot(L, yM - dM * 0.5);
+  const r2 = Math.hypot(L, yM + dM * 0.5);
+  const exactNm = (r2 - r1) * 1e9;
+  const approxNm = (dM * yM / L) * 1e9;
+  return { exactNm, approxNm, r1, r2 };
+}
+
+function defectGauss(u, v) {
+  const du = (u - XC_FRAC) / 0.095;
+  const dv = (v - 0.5) / 0.16;
+  return Math.exp(-0.5 * (du * du + dv * dv));
+}
+
+function wedgeThicknessNm(u, v, def = P.defect) {
+  const h0 = H0_NM * u;
+  const g = defectGauss(u, v);
+  if (def === 'pit') return h0 + D0_NM * g;       // 下表面凹坑 ⇒ 空气膜变厚
+  if (def === 'bump') return Math.max(0, h0 - D0_NM * g); // 下表面凸起 ⇒ 空气膜变薄
+  return h0;
+}
+
+function wedgeProbeXMm() {
+  return Math.max(0, Math.min(LW_MM, ((P.y + Y_MAX) / (2 * Y_MAX)) * LW_MM));
+}
+
+/* ==================== Three.js 场景与实验台 ==================== */
+const stage = $('stage');
+const scene = new THREE.Scene();
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'indigo',
+  boardStyle: 'ruler',
+  addFloor: false,
+  floorY: -2.6,
+  wallZ: -5.2,
+  width: 32,
+  height: 12.6,
+  boardW: 13.8,
+  boardH: 7.0,
+  boardY: 3.1,
+  label: 'PHYSICS LAB · 波动光学干涉实验台'
+});
+
+const camera = new THREE.PerspectiveCamera(39, 1, 0.1, 160);
+camera.position.set(1.8, 4.1, 11.4);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0.3, 1.85, 0);
+controls.minDistance = 4.2;
+controls.maxDistance = 22;
+controls.maxPolarAngle = Math.PI * 0.56;
+
+scene.add(new THREE.HemisphereLight(0xf8faff, 0x94a3b8, 1.05));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+dirLight.position.set(8, 14, 11);
+scene.add(dirLight);
+const rimLight = new THREE.DirectionalLight(0xc7d2fe, 0.45);
+rimLight.position.set(-9, 6, -6);
+scene.add(rimLight);
+
+// 实验室铺砖地面（承载实验台桌腿，零悬空）
+const labFloorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 });
+window.NB_ASSETS?.applyTex(THREE, labFloorMat, 'TEX-LAB-FLOOR', { repeat: [12, 7], tint: '#edf1f8' });
+const labFloor = new THREE.Mesh(new THREE.PlaneGeometry(36, 18), labFloorMat);
+labFloor.rotation.x = -Math.PI / 2;
+labFloor.position.set(0, -2.6, 1.0);
+scene.add(labFloor);
+const floorGrid = new THREE.GridHelper(28, 28, 0xb8c4da, 0xd8e0ee);
+floorGrid.position.set(0, -2.585, 1.0);
+scene.add(floorGrid);
+
+// 光学实验台桌面（top 严格位于 y = 0.0）
+const tableMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65, metalness: 0.08 });
+window.NB_ASSETS?.applyTex(THREE, tableMat, 'TEX-LAB-FLOOR', { repeat: [6, 3], tint: '#f4f7fc' });
+const tableTop = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.40, 6.8), tableMat);
+tableTop.position.set(0, -0.20, 0);
+scene.add(tableTop);
+
+const tableTrimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.48, metalness: 0.35 });
+const tableEdge = new THREE.Mesh(new THREE.BoxGeometry(13.34, 0.14, 6.94), tableTrimMat);
+tableEdge.position.set(0, -0.35, 0);
+scene.add(tableEdge);
+
+// 4 条桌腿（从 y=-2.6 严格支撑到 y=-0.40）
+const legMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.4 });
+[[-5.8, -2.65], [5.8, -2.65], [-5.8, 2.65], [5.8, 2.65]].forEach(([lx, lz]) => {
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 2.20, 16), legMat);
+  leg.position.set(lx, -1.50, lz);
+  scene.add(leg);
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.12, 16), tableTrimMat);
+  foot.position.set(lx, -2.54, lz);
+  scene.add(foot);
+});
+
+const metalMat = () => {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, metalness: 0.45 });
+  window.NB_ASSETS?.applyTex(THREE, m, 'TEX-METAL-BRUSH', { repeat: [1, 2], tint: '#eef2f6' });
+  return m;
+};
+const darkStandMat = new THREE.MeshStandardMaterial({ color: 0x2c3b52, roughness: 0.48, metalness: 0.42 });
+
+// 辅助工具：3D 圆柱射线连接两点 p1 → p2
+const UP_VEC = new THREE.Vector3(0, 1, 0);
+function makeRayCylinder(color, radius = 0.022) {
+  const geo = new THREE.CylinderGeometry(radius, radius, 1, 10);
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.94 });
+  return new THREE.Mesh(geo, mat);
+}
+function orientCylinder(mesh, a, b) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const len = dir.length();
+  if (len < 1e-4) { mesh.visible = false; return; }
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.scale.set(1, len, 1);
+  mesh.quaternion.setFromUnitVectors(UP_VEC, dir.normalize());
+}
+
+function makeLabel(text, cls = 'plabel') {
+  const el = document.createElement('div');
+  el.className = cls;
+  el.textContent = text;
+  const obj = new CSS2DObject(el);
+  scene.add(obj);
+  return obj;
+}
+
+/* ==================== A. 杨氏双缝 3D 装置 (dsGroup) ==================== */
+const dsGroup = new THREE.Group();
+scene.add(dsGroup);
+
+// 光学导轨（bottom y=0.0, top y=0.16）
+const railMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.45 });
+window.NB_ASSETS?.applyTex(THREE, railMat, 'TEX-METAL-BRUSH', { repeat: [6, 1], tint: '#e4eaf2' });
+const benchRail = new THREE.Mesh(new THREE.BoxGeometry(11.8, 0.16, 1.38), railMat);
+benchRail.position.set(0.1, 0.08, 0);
+dsGroup.add(benchRail);
+
+// 光源筒（x=-4.9）
+const srcBase = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.18, 1.25), darkStandMat);
+srcBase.position.set(-4.95, 0.25, 0);
+const srcPost = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 1.45, 16), darkStandMat);
+srcPost.position.set(-4.95, 1.06, 0);
+const lampBody = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.96, 24), darkStandMat);
+lampBody.rotation.z = Math.PI / 2;
+lampBody.position.set(-4.90, Y_AXIS, 0);
+const lampLensMat = new THREE.MeshBasicMaterial({ color: 0xff3b00 });
+const lampLens = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), lampLensMat);
+lampLens.rotation.y = Math.PI / 2;
+lampLens.position.set(-4.41, Y_AXIS, 0);
+dsGroup.add(srcBase, srcPost, lampBody, lampLens);
+
+// 入射平行光束（光源 → 双缝挡板）
+const inBeamMat = new THREE.MeshBasicMaterial({ color: 0xff3b00, transparent: true, opacity: 0.16, depthWrite: false });
+const inBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.32, Math.abs(X_SLIT - (-4.41)), 20, 1, true), inBeamMat);
+inBeam.rotation.z = -Math.PI / 2;
+inBeam.position.set((-4.41 + X_SLIT) * 0.5, Y_AXIS, 0);
+dsGroup.add(inBeam);
+
+// 金属双缝挡板（TEX-METAL-BRUSH，真实三段镂空双缝！）
+const slitBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.18, 2.38), darkStandMat);
+slitBase.position.set(X_SLIT, 0.25, 0);
+dsGroup.add(slitBase);
+
+const slitMetal = metalMat();
+const slitSideL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.42, 0.28), slitMetal);
+slitSideL.position.set(X_SLIT, 2.05, -0.92);
+const slitSideR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.42, 0.28), slitMetal);
+slitSideR.position.set(X_SLIT, 2.05, 0.92);
+const slitLower = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1, 1.56), slitMetal);
+const slitMid = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1, 1.56), slitMetal);
+const slitUpper = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1, 1.56), slitMetal);
+dsGroup.add(slitSideL, slitSideR, slitLower, slitMid, slitUpper);
+
+// 双缝发光狭缝条
+const slitGlowMat = new THREE.MeshBasicMaterial({ color: 0xff5522 });
+const slitGlow1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.085, 1.50), slitGlowMat);
+const slitGlow2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.085, 1.50), slitGlowMat);
+dsGroup.add(slitGlow1, slitGlow2);
+
+// 动态干涉光屏（CanvasTexture 256×512）
+const dsCanvas = document.createElement('canvas');
+dsCanvas.width = 256; dsCanvas.height = 512;
+const dsCtx = dsCanvas.getContext('2d');
+const dsTex = new THREE.CanvasTexture(dsCanvas);
+if ('colorSpace' in dsTex && THREE.SRGBColorSpace) dsTex.colorSpace = THREE.SRGBColorSpace;
+
+const scrGroup = new THREE.Group();
+dsGroup.add(scrGroup);
+const scrBase = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.18, 2.68), darkStandMat);
+scrBase.position.set(0, 0.25, 0);
+const scrFrameMat = metalMat();
+const scrPostL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.42, 0.16), scrFrameMat);
+scrPostL.position.set(0, Y_AXIS, -1.18);
+const scrPostR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.42, 0.16), scrFrameMat);
+scrPostR.position.set(0, Y_AXIS, 1.18);
+const scrTopBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 2.52), scrFrameMat);
+scrTopBar.position.set(0, Y_AXIS + 1.66, 0);
+const scrBotBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 2.52), scrFrameMat);
+scrBotBar.position.set(0, 0.40, 0);
+const scrBack = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.24, 2.28), darkStandMat);
+scrBack.position.set(0, Y_AXIS, 0);
+const scrFace = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.16, H_SCR),
+  new THREE.MeshBasicMaterial({ map: dsTex, side: THREE.FrontSide })
+);
+scrFace.rotation.y = -Math.PI / 2;
+scrFace.position.set(-0.078, Y_AXIS, 0);
+scrGroup.add(scrBase, scrPostL, scrPostR, scrTopBar, scrBotBar, scrBack, scrFace);
+
+// 屏上可移动红点 P（严格贴合前表面，零穿屏）
+const pointP = new THREE.Mesh(
+  new THREE.SphereGeometry(0.09, 20, 20),
+  new THREE.MeshStandardMaterial({ color: 0xff1e4d, emissive: 0xff1e4d, emissiveIntensity: 0.45, roughness: 0.25 })
+);
+dsGroup.add(pointP);
+
+// 3D 光程射线 r₁, r₂ + 水平轴参考线 + L 标尺
+const rayR1 = makeRayCylinder(0xff2b00, 0.025);
+const rayR2 = makeRayCylinder(0xff2b00, 0.025);
+const fanMat = new THREE.MeshBasicMaterial({ color: 0xff3b00, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false });
+const fanGeo = new THREE.BufferGeometry();
+const fanMesh = new THREE.Mesh(fanGeo, fanMat);
+dsGroup.add(rayR1, rayR2, fanMesh);
+
+const axisLineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X_SLIT, Y_AXIS, 0), new THREE.Vector3(3.5, Y_AXIS, 0)]);
+const axisLine = new THREE.Line(axisLineGeo, new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.16, gapSize: 0.12, transparent: true, opacity: 0.68 }));
+axisLine.computeLineDistances();
+dsGroup.add(axisLine);
+
+const dimLGeo = new THREE.BufferGeometry();
+const dimLLine = new THREE.Line(dimLGeo, new THREE.LineBasicMaterial({ color: 0x334155 }));
+dsGroup.add(dimLLine);
+
+// CSS2D 标签（双缝）
+const lblS1 = makeLabel('S₁', 'plabel');
+const lblS2 = makeLabel('S₂', 'plabel');
+const lblP  = makeLabel('P', 'plabel p-red');
+const lblDr = makeLabel('Δr', 'plabel p-gold');
+const lblL  = makeLabel('L', 'plabel p-dim');
+
+/* ==================== B. 空气劈尖 3D 装置 (wedgeGroup) ==================== */
+const wedgeGroup = new THREE.Group();
+wedgeGroup.visible = false;
+scene.add(wedgeGroup);
+
+const W_X = 6.4, W_Z = 3.8, VIS_H = 0.72;
+const wedgeBase = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.18, 4.4), darkStandMat);
+wedgeBase.position.set(0, 0.09, 0);
+wedgeGroup.add(wedgeBase);
+
+// 下玻璃板（顶面顶点可实时变形出凹坑/凸起，底面严格贴合 y=0.18）
+const lowerGeo = new THREE.BoxGeometry(W_X, 0.44, W_Z, 40, 1, 22);
+const lowerPos = lowerGeo.attributes.position;
+const lowerBaseY = new Float32Array(lowerPos.count);
+for (let i = 0; i < lowerPos.count; i++) lowerBaseY[i] = lowerPos.getY(i);
+
+const glassMat = new THREE.MeshStandardMaterial({ color: 0xd9f2ff, transparent: true, opacity: 0.64, roughness: 0.18, metalness: 0.08 });
+window.NB_ASSETS?.applyTex(THREE, glassMat, 'TEX-GLASS-DIEL', { repeat: [2, 1], tint: '#d9f2ff', opacity: 0.66, roughness: 0.18 });
+const lowerPlate = new THREE.Mesh(lowerGeo, glassMat);
+lowerPlate.position.set(0, 0.40, 0);
+wedgeGroup.add(lowerPlate);
+
+// 下表面高亮细框线提示缺陷位置
+const defRingMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+const defRing = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.56, 32), defRingMat);
+defRing.rotation.x = -Math.PI / 2;
+wedgeGroup.add(defRing);
+
+// 上玻璃板（左端棱边 x=-3.2, y=0.62 为铰点，倾斜 α=atan2(VIS_H, W_X)）
+const upperPivot = new THREE.Group();
+upperPivot.position.set(-W_X * 0.5, 0.62, 0);
+upperPivot.rotation.z = Math.atan2(VIS_H, W_X);
+wedgeGroup.add(upperPivot);
+
+const upperGlassMat = new THREE.MeshStandardMaterial({ color: 0xd9f2ff, transparent: true, opacity: 0.40, roughness: 0.14, metalness: 0.06, depthWrite: false });
+window.NB_ASSETS?.applyTex(THREE, upperGlassMat, 'TEX-GLASS-DIEL', { repeat: [2, 1], tint: '#e0f5ff', opacity: 0.42, roughness: 0.14 });
+const upperPlate = new THREE.Mesh(new THREE.BoxGeometry(W_X, 0.20, W_Z), upperGlassMat);
+upperPlate.position.set(W_X * 0.5, 0.10, 0);
+upperPivot.add(upperPlate);
+
+// 劈尖棱边接触线（x=-3.2, y=0.62）
+const edgeLine = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, W_Z + 0.06, 12), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+edgeLine.rotation.x = Math.PI / 2;
+edgeLine.position.set(-W_X * 0.5, 0.62, 0);
+wedgeGroup.add(edgeLine);
+
+// 右侧垫片细丝（严格夹在上下玻璃之间，零悬空零穿模）
+const spacerX = 3.06;
+const spacerGap = VIS_H * ((spacerX + W_X * 0.5) / W_X);
+const spacerR = spacerGap * 0.5;
+const spacerWire = new THREE.Mesh(
+  new THREE.CylinderGeometry(spacerR, spacerR, W_Z - 0.04, 24),
+  new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.72 })
+);
+spacerWire.rotation.x = Math.PI / 2;
+spacerWire.position.set(spacerX, 0.62 + spacerR, 0);
+wedgeGroup.add(spacerWire);
+
+// 劈尖实时 CanvasTexture (512×320)
+const wCanvas = document.createElement('canvas');
+wCanvas.width = 512; wCanvas.height = 320;
+const wCtx = wCanvas.getContext('2d');
+const wTex = new THREE.CanvasTexture(wCanvas);
+if ('colorSpace' in wTex && THREE.SRGBColorSpace) wTex.colorSpace = THREE.SRGBColorSpace;
+
+const wedgeOverlay = new THREE.Mesh(
+  new THREE.PlaneGeometry(W_X, W_Z),
+  new THREE.MeshBasicMaterial({ map: wTex, transparent: true, opacity: 0.72, side: THREE.FrontSide })
+);
+wedgeOverlay.rotation.x = -Math.PI / 2;
+wedgeOverlay.position.set(W_X * 0.5, 0.208, 0);
+upperPivot.add(wedgeOverlay);
+
+// 背面立式放大俯视条纹监测屏（支架严格落地 tableTop y=0.0）
+const monStandL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 2.35, 12), darkStandMat);
+monStandL.position.set(-2.35, 1.175, -2.62);
+const monStandR = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 2.35, 12), darkStandMat);
+monStandR.position.set(2.35, 1.175, -2.62);
+const monGroup = new THREE.Group();
+monGroup.position.set(0, 2.86, -2.42);
+monGroup.rotation.x = -0.16;
+const monFrame = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.45, 0.14), darkStandMat);
+const monFace = new THREE.Mesh(new THREE.PlaneGeometry(5.28, 3.12), new THREE.MeshBasicMaterial({ map: wTex, side: THREE.FrontSide }));
+monFace.position.set(0, 0, 0.08);
+monGroup.add(monFrame, monFace);
+wedgeGroup.add(monStandL, monStandR, monGroup);
+
+// 劈尖入射与双反射光路（展示下表面半波损失 +λ/2）
+const wRayIn = makeRayCylinder(0xffa500, 0.026);
+const wRayRef1 = makeRayCylinder(0x38bdf8, 0.024);
+const wRayDown = makeRayCylinder(0xffa500, 0.022);
+const wRayRef2 = makeRayCylinder(0xef4444, 0.024);
+const wHitDot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 16), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+wedgeGroup.add(wRayIn, wRayRef1, wRayDown, wRayRef2, wHitDot);
+
+const lblVertex = makeLabel('棱边 h=0 (暗纹)', 'plabel p-aux');
+const lblHalf = makeLabel('半波损失 +λ/2', 'plabel p-red');
+const lblMon = makeLabel('顶视等厚条纹屏', 'plabel p-dim');
+
+/* ==================== 更新几何与 CanvasTexture ==================== */
+function screenX() {
+  return X_SLIT + 3.4 + (P.L - 0.6) * 1.9;
+}
+
+function updateSlitAndRays() {
+  const xScr = screenX();
+  const dVis = 0.28 + (P.d - 0.2) * 0.72;
+  const slitH = 0.11;
+  const yS1 = Y_AXIS + dVis * 0.5;
+  const yS2 = Y_AXIS - dVis * 0.5;
+
+  const hMid = Math.max(0.06, dVis - slitH);
+  slitMid.scale.set(1, hMid, 1);
+  slitMid.position.set(X_SLIT, Y_AXIS, 0);
+
+  const upBot = yS1 + slitH * 0.5;
+  const hUp = Math.max(0.15, 3.76 - upBot);
+  slitUpper.scale.set(1, hUp, 1);
+  slitUpper.position.set(X_SLIT, upBot + hUp * 0.5, 0);
+
+  const loTop = yS2 - slitH * 0.5;
+  const hLo = Math.max(0.15, loTop - 0.34);
+  slitLower.scale.set(1, hLo, 1);
+  slitLower.position.set(X_SLIT, 0.34 + hLo * 0.5, 0);
+
+  slitGlow1.position.set(X_SLIT, yS1, 0);
+  slitGlow2.position.set(X_SLIT, yS2, 0);
+
+  scrGroup.position.set(xScr, 0, 0);
+
+  const isWhite = P.mode === 'white';
+  const colHex = isWhite ? '#fff7dc' : rgbToHex(wavelengthToRGB(P.lam));
+  lampLensMat.color.set(colHex);
+  inBeamMat.color.set(isWhite ? '#ffffff' : colHex);
+  slitGlowMat.color.set(isWhite ? '#fff3c4' : colHex);
+  rayR1.material.color.set(isWhite ? '#f59e0b' : colHex);
+  rayR2.material.color.set(isWhite ? '#3b82f6' : colHex);
+  fanMat.color.set(isWhite ? '#fff3d6' : colHex);
+
+  const yP = Y_AXIS + (P.y / Y_MAX) * (H_SCR * 0.5);
+  const pVec = new THREE.Vector3(xScr - 0.165, yP, 0);
+  pointP.position.copy(pVec);
+
+  const s1Vec = new THREE.Vector3(X_SLIT, yS1, 0);
+  const s2Vec = new THREE.Vector3(X_SLIT, yS2, 0);
+  orientCylinder(rayR1, s1Vec, pVec);
+  orientCylinder(rayR2, s2Vec, pVec);
+  rayR1.visible = rayR2.visible = P.showRays;
+
+  // 透明干涉扇面
+  const fVerts = new Float32Array([
+    X_SLIT, yS1, 0,  xScr - 0.09, Y_AXIS + H_SCR * 0.5, 0,  xScr - 0.09, Y_AXIS - H_SCR * 0.5, 0,
+    X_SLIT, yS1, 0,  xScr - 0.09, Y_AXIS - H_SCR * 0.5, 0,  X_SLIT, yS2, 0
+  ]);
+  fanGeo.setAttribute('position', new THREE.BufferAttribute(fVerts, 3));
+  fanGeo.computeVertexNormals();
+
+  // 光轴虚线
+  axisLine.geometry.setFromPoints([new THREE.Vector3(X_SLIT, Y_AXIS, 0), new THREE.Vector3(xScr - 0.08, Y_AXIS, 0)]);
+  axisLine.computeLineDistances();
+
+  // L 标尺折线
+  const dz = 1.48, dy = 0.34;
+  dimLGeo.setFromPoints([
+    new THREE.Vector3(X_SLIT, dy + 0.14, dz), new THREE.Vector3(X_SLIT, dy, dz),
+    new THREE.Vector3(xScr, dy, dz), new THREE.Vector3(xScr, dy + 0.14, dz)
+  ]);
+
+  lblS1.position.set(X_SLIT - 0.2, yS1 + 0.14, 0.92);
+  lblS2.position.set(X_SLIT - 0.2, yS2 - 0.14, 0.92);
+  lblP.position.set(xScr - 0.24, yP + 0.28, 0.32);
+  const dr = dsPathDiffNm(P.y);
+  lblDr.element.textContent = `Δr = ${Math.round(dr.exactNm)} nm`;
+  lblDr.position.set((X_SLIT + xScr) * 0.5, Y_AXIS + (yP - Y_AXIS) * 0.45 + 0.42, 0.25);
+  lblL.element.textContent = `L = ${P.L.toFixed(2)} m`;
+  lblL.position.set((X_SLIT + xScr) * 0.5, 0.28, dz + 0.08);
+}
+
+function drawDSScreenTexture() {
+  const W = dsCanvas.width, H = dsCanvas.height;
+  const img = dsCtx.createImageData(W, H);
+  const data = img.data;
+  const isWhite = P.mode === 'white';
+  const baseRGB = wavelengthToRGB(P.lam);
+
+  for (let py = 0; py < H; py++) {
+    const yMm = Y_MAX - (py / (H - 1)) * (2 * Y_MAX);
+    const drNm = dsPathDiffNm(yMm).exactNm;
+    let r, g, b;
+    if (isWhite) {
+      const c = whiteRGB(drNm);
+      r = c.r; g = c.g; b = c.b;
+    } else {
+      const c = Math.cos(Math.PI * drNm / P.lam);
+      const I = Math.pow(c * c, 0.58);
+      r = baseRGB.r * I; g = baseRGB.g * I; b = baseRGB.b * I;
+    }
+    const R = Math.round(r * 255), G = Math.round(g * 255), B = Math.round(b * 255);
+    const rowOff = py * W * 4;
+    for (let px = 0; px < W; px++) {
+      const idx = rowOff + px * 4;
+      data[idx] = R; data[idx + 1] = G; data[idx + 2] = B; data[idx + 3] = 255;
+    }
+  }
+  dsCtx.putImageData(img, 0, 0);
+
+  // 叠加毫米标尺刻度与观察点 P 水平准星线
+  dsCtx.strokeStyle = 'rgba(255,255,255,0.58)';
+  dsCtx.fillStyle = 'rgba(255,255,255,0.88)';
+  dsCtx.font = 'bold 14px ui-monospace, Menlo, monospace';
+  dsCtx.textAlign = 'right';
+  for (let mm = -6; mm <= 6; mm += 2) {
+    const py = ((Y_MAX - mm) / (2 * Y_MAX)) * (H - 1);
+    dsCtx.beginPath(); dsCtx.moveTo(W - 18, py); dsCtx.lineTo(W, py); dsCtx.stroke();
+    if (Math.abs(mm) <= 4) dsCtx.fillText((mm > 0 ? '+' : '') + mm, W - 22, py + 5);
+  }
+  const pyP = ((Y_MAX - P.y) / (2 * Y_MAX)) * (H - 1);
+  dsCtx.strokeStyle = '#ffdf4d';
+  dsCtx.lineWidth = 2.2;
+  dsCtx.setLineDash([7, 5]);
+  dsCtx.beginPath(); dsCtx.moveTo(0, pyP); dsCtx.lineTo(W, pyP); dsCtx.stroke();
+  dsCtx.setLineDash([]);
+  dsTex.needsUpdate = true;
+}
+
+function deformLowerPlate() {
+  const sgn = P.defect === 'pit' ? -1 : (P.defect === 'bump' ? 1 : 0);
+  for (let i = 0; i < lowerPos.count; i++) {
+    const by = lowerBaseY[i];
+    if (by > 0) {
+      const x = lowerPos.getX(i), z = lowerPos.getZ(i);
+      const u = (x + W_X * 0.5) / W_X;
+      const v = (z + W_Z * 0.5) / W_Z;
+      const dy = sgn * 0.20 * defectGauss(u, v);
+      lowerPos.setY(i, by + dy);
+    } else {
+      lowerPos.setY(i, by);
+    }
+  }
+  lowerPos.needsUpdate = true;
+  lowerGeo.computeVertexNormals();
+
+  const cx = -W_X * 0.5 + XC_FRAC * W_X;
+  defRing.visible = P.defect !== 'flat';
+  defRing.position.set(cx, P.defect === 'bump' ? 0.85 : 0.64, 0);
+  defRingMat.color.set(P.defect === 'pit' ? '#0ea5e9' : '#f97316');
+}
+
+function drawWedgeTexture() {
+  const W = wCanvas.width, H = wCanvas.height;
+  const img = wCtx.createImageData(W, H);
+  const data = img.data;
+  const rgb = wavelengthToRGB(P.lam);
+
+  for (let py = 0; py < H; py++) {
+    const v = py / (H - 1);
+    const rowOff = py * W * 4;
+    for (let px = 0; px < W; px++) {
+      const u = px / (W - 1);
+      const hNm = wedgeThicknessNm(u, v);
+      // 含半波损失：Δ = 2nh + λ/2 ⇒ I = I₀ cos²(πΔ/λ) = I₀ sin²(2πnh/λ)
+      const deltaNm = 2 * hNm + P.lam * 0.5;
+      const c = Math.cos(Math.PI * deltaNm / P.lam);
+      const I = Math.pow(c * c, 0.58);
+      const idx = rowOff + px * 4;
+      data[idx]     = Math.round((0.06 + 0.94 * rgb.r * I) * 255);
+      data[idx + 1] = Math.round((0.07 + 0.93 * rgb.g * I) * 255);
+      data[idx + 2] = Math.round((0.10 + 0.90 * rgb.b * I) * 255);
+      data[idx + 3] = 255;
+    }
+  }
+  wCtx.putImageData(img, 0, 0);
+
+  // 标注棱边暗纹、探针位置与缺陷弯曲箭头
+  wCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+  wCtx.lineWidth = 2;
+  wCtx.strokeRect(2, 2, W - 4, H - 4);
+  wCtx.fillStyle = 'rgba(15,23,42,0.76)';
+  wCtx.fillRect(10, 10, 215, 28);
+  wCtx.fillStyle = '#fde68a';
+  wCtx.font = 'bold 14px "LXGW WenKai", sans-serif';
+  wCtx.fillText('← 棱边 h=0 (半波损失暗纹)', 16, 29);
+
+  if (P.defect !== 'flat') {
+    const cx = XC_FRAC * W, cy = 0.5 * H;
+    wCtx.strokeStyle = P.defect === 'pit' ? '#38bdf8' : '#fb923c';
+    wCtx.lineWidth = 2.5;
+    wCtx.setLineDash([6, 4]);
+    wCtx.beginPath(); wCtx.ellipse(cx, cy, W * 0.095, H * 0.16, 0, 0, Math.PI * 2); wCtx.stroke();
+    wCtx.setLineDash([]);
+    const dir = P.defect === 'pit' ? -1 : 1;
+    wCtx.fillStyle = '#fff';
+    wCtx.font = 'bold 15px "LXGW WenKai", sans-serif';
+    wCtx.textAlign = 'center';
+    wCtx.fillText(P.defect === 'pit' ? '← 凹坑：向顶点弯' : '凸起：背离顶点弯 →', cx + dir * 24, cy - H * 0.21);
+    wCtx.textAlign = 'left';
+  }
+
+  // 探测线
+  const pxProbe = (wedgeProbeXMm() / LW_MM) * W;
+  wCtx.strokeStyle = '#ffdf4d';
+  wCtx.lineWidth = 2;
+  wCtx.setLineDash([6, 4]);
+  wCtx.beginPath(); wCtx.moveTo(pxProbe, 0); wCtx.lineTo(pxProbe, H); wCtx.stroke();
+  wCtx.setLineDash([]);
+  wTex.needsUpdate = true;
+}
+
+function updateWedgeRays() {
+  const xPhys = wedgeProbeXMm();
+  const u = xPhys / LW_MM;
+  const x3d = -W_X * 0.5 + u * W_X;
+  const yTopGap = 0.62 + VIS_H * u;
+  const sgn = P.defect === 'pit' ? -1 : (P.defect === 'bump' ? 1 : 0);
+  const yBotGap = 0.62 + sgn * 0.20 * defectGauss(u, 0.5);
+
+  const srcPt = new THREE.Vector3(x3d - 0.85, 2.35, 1.05);
+  const hitUp = new THREE.Vector3(x3d, yTopGap, 0);
+  const hitLo = new THREE.Vector3(x3d + 0.06, yBotGap, 0);
+  const out1  = new THREE.Vector3(x3d + 0.85, 2.35, 1.05);
+  const out2  = new THREE.Vector3(x3d + 0.94, 2.35, 1.05);
+
+  const cHex = rgbToHex(wavelengthToRGB(P.lam));
+  wRayIn.material.color.set(cHex);
+  wRayDown.material.color.set(cHex);
+  orientCylinder(wRayIn, srcPt, hitUp);
+  orientCylinder(wRayRef1, hitUp, out1);
+  orientCylinder(wRayDown, hitUp, hitLo);
+  orientCylinder(wRayRef2, hitLo, out2);
+  wRayIn.visible = wRayRef1.visible = wRayDown.visible = wRayRef2.visible = P.showRays;
+  wHitDot.position.copy(hitLo);
+  wHitDot.visible = P.showRays;
+
+  lblVertex.position.set(-W_X * 0.5 - 0.15, 1.02, 1.55);
+  lblHalf.position.set(x3d + 0.35, yBotGap + 0.14, 0.85);
+  lblMon.position.set(0, 4.74, -2.72);
+}
+
+/* ==================== 实时便利贴 SVG（I(y) 曲线 + Δr/λ 标尺） ==================== */
+function drawLiveSVG() {
+  const svg = $('live-svg');
+  const W = 220, H = 132;
+  const x0 = 18, x1 = W - 12, pw = x1 - x0;
+  const yTop = 10, yBot = 74, ph = yBot - yTop;
+  let out = '';
+
+  // 坐标框架
+  out += `<line x1="${x0}" y1="${yBot}" x2="${x1}" y2="${yBot}" stroke="#64748b" stroke-width="1.2"/>`;
+  out += `<line x1="${x0}" y1="${yTop}" x2="${x0}" y2="${yBot}" stroke="#64748b" stroke-width="1.1"/>`;
+  out += `<text x="3" y="${yTop + 7}" font-size="8.5" fill="#475569">I₀</text>`;
+  out += `<text x="4" y="${yBot}" font-size="8.5" fill="#475569">0</text>`;
+
+  if (P.mode === 'wedge') {
+    const col = rgbToHex(wavelengthToRGB(P.lam));
+    let pts = '';
+    for (let i = 0; i <= 140; i++) {
+      const u = i / 140;
+      const hNm = wedgeThicknessNm(u, 0.5);
+      const c = Math.cos(Math.PI * (2 * hNm + P.lam * 0.5) / P.lam);
+      const I = c * c;
+      pts += `${(x0 + u * pw).toFixed(1)},${(yBot - I * ph).toFixed(1)} `;
+    }
+    out += `<polyline fill="none" stroke="${col}" stroke-width="2" points="${pts}"/>`;
+    const uP = wedgeProbeXMm() / LW_MM;
+    const hP = wedgeThicknessNm(uP, 0.5);
+    const kEff = (2 * hP + P.lam * 0.5) / P.lam;
+    const iP = Math.pow(Math.cos(Math.PI * kEff), 2);
+    const cx = x0 + uP * pw, cy = yBot - iP * ph;
+    out += `<line x1="${cx.toFixed(1)}" y1="${yTop}" x2="${cx.toFixed(1)}" y2="${yBot}" stroke="#d97706" stroke-dasharray="3,2" stroke-width="1.2"/>`;
+    out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.6" fill="#e11d48" stroke="#fff" stroke-width="1"/>`;
+    out += `<text x="${x0}" y="84" font-size="8.3" fill="#334155">h=0 暗纹</text>`;
+    out += `<text x="${x1}" y="84" font-size="8.3" fill="#334155" text-anchor="end">x=40mm</text>`;
+
+    // Δ/λ 亮暗判定标尺（0..8λ）
+    const ry = 104, kMax = 8;
+    out += `<text x="${x0}" y="96" font-size="8.2" fill="#475569">光程差 Δ/λ = (2nh + λ/2)/λ 判定尺</text>`;
+    out += `<line x1="${x0}" y1="${ry}" x2="${x1}" y2="${ry}" stroke="#475569" stroke-width="1.4"/>`;
+    for (let k = 0.5; k <= kMax; k += 0.5) {
+      const rx = x0 + (k / kMax) * pw;
+      const isBright = Math.abs(k - Math.round(k)) < 0.01;
+      out += `<circle cx="${rx.toFixed(1)}" cy="${ry}" r="${isBright ? 3.2 : 2.3}" fill="${isBright ? '#f59e0b' : '#fff'}" stroke="#1e293b" stroke-width="1"/>`;
+      if (isBright && k % 2 === 0 || k === 1) out += `<text x="${rx.toFixed(1)}" y="${ry + 12}" font-size="7.8" fill="#1e293b" text-anchor="middle">${k}λ</text>`;
+    }
+    const pxK = x0 + Math.min(1, kEff / kMax) * pw;
+    out += `<polygon points="${pxK.toFixed(1)},${ry - 4} ${(pxK - 3.5).toFixed(1)},${ry - 10} ${(pxK + 3.5).toFixed(1)},${ry - 10}" fill="#e11d48"/>`;
+    out += `<text x="${W / 2}" y="128" font-size="7.9" fill="#475569" text-anchor="middle">●实心=亮纹(kλ)　○空心=暗纹(半波 k+0.5)</text>`;
+  } else {
+    const isWhite = P.mode === 'white';
+    const col = rgbToHex(wavelengthToRGB(P.lam));
+    if (isWhite) {
+      // 白光模式：绘红(650)、绿(550)、紫(420)三条叠加 + 中央白峰标记
+      [[650, '#ef4444'], [550, '#16a34a'], [420, '#7c3aed']].forEach(([wl, sc]) => {
+        let pts = '';
+        for (let i = 0; i <= 140; i++) {
+          const yMm = -Y_MAX + (i / 140) * (2 * Y_MAX);
+          const dr = (P.d * 1e-3 * yMm * 1e-3 / P.L) * 1e9;
+          const I = Math.pow(Math.cos(Math.PI * dr / wl), 2);
+          pts += `${(x0 + (i / 140) * pw).toFixed(1)},${(yBot - I * ph).toFixed(1)} `;
+        }
+        out += `<polyline fill="none" stroke="${sc}" stroke-width="1.35" opacity="0.82" points="${pts}"/>`;
+      });
+    } else {
+      let pts = '';
+      for (let i = 0; i <= 140; i++) {
+        const yMm = -Y_MAX + (i / 140) * (2 * Y_MAX);
+        const dr = dsPathDiffNm(yMm).exactNm;
+        const I = Math.pow(Math.cos(Math.PI * dr / P.lam), 2);
+        pts += `${(x0 + (i / 140) * pw).toFixed(1)},${(yBot - I * ph).toFixed(1)} `;
+      }
+      out += `<polyline fill="none" stroke="${col}" stroke-width="2" points="${pts}"/>`;
+    }
+    const uP = (P.y + Y_MAX) / (2 * Y_MAX);
+    const drP = dsPathDiffNm(P.y).exactNm;
+    const kP = drP / P.lam;
+    const iP = Math.pow(Math.cos(Math.PI * kP), 2);
+    const cx = x0 + uP * pw, cy = yBot - iP * ph;
+    out += `<line x1="${cx.toFixed(1)}" y1="${yTop}" x2="${cx.toFixed(1)}" y2="${yBot}" stroke="#d97706" stroke-dasharray="3,2" stroke-width="1.2"/>`;
+    out += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.6" fill="#e11d48" stroke="#fff" stroke-width="1"/>`;
+    out += `<text x="${x0}" y="84" font-size="8.2" fill="#334155">-6</text>`;
+    out += `<text x="${x0 + pw * 0.5}" y="84" font-size="8.2" fill="#334155" text-anchor="middle">y = 0</text>`;
+    out += `<text x="${x1}" y="84" font-size="8.2" fill="#334155" text-anchor="end">+6mm</text>`;
+
+    // 光程差 Δr/λ 亮暗判定标尺（-4λ..+4λ）
+    const ry = 104, kLim = 4;
+    out += `<text x="${x0}" y="96" font-size="8.2" fill="#475569">光程差 Δr/λ 亮暗判定标尺</text>`;
+    out += `<line x1="${x0}" y1="${ry}" x2="${x1}" y2="${ry}" stroke="#475569" stroke-width="1.4"/>`;
+    for (let k = -kLim; k <= kLim; k += 0.5) {
+      const rx = x0 + ((k + kLim) / (2 * kLim)) * pw;
+      const isBright = Math.abs(k - Math.round(k)) < 0.01;
+      out += `<circle cx="${rx.toFixed(1)}" cy="${ry}" r="${isBright ? 3.2 : 2.1}" fill="${isBright ? '#f59e0b' : '#fff'}" stroke="#1e293b" stroke-width="1"/>`;
+      if (isBright && Math.abs(k) % 2 === 0) out += `<text x="${rx.toFixed(1)}" y="${ry + 12}" font-size="7.8" fill="#1e293b" text-anchor="middle">${k > 0 ? '+' : ''}${k}</text>`;
+    }
+    const kClamped = Math.max(-kLim, Math.min(kLim, kP));
+    const pxK = x0 + ((kClamped + kLim) / (2 * kLim)) * pw;
+    out += `<polygon points="${pxK.toFixed(1)},${ry - 4} ${(pxK - 3.5).toFixed(1)},${ry - 10} ${(pxK + 3.5).toFixed(1)},${ry - 10}" fill="#e11d48"/>`;
+    out += `<text x="${W / 2}" y="128" font-size="7.9" fill="#475569" text-anchor="middle">●亮纹(k=整数)　○暗纹(k=半整数)</text>`;
+  }
+  svg.innerHTML = out;
+}
+
+/* ==================== 笔记本静态手绘图 (rough.js + 纯 SVG 降级) ==================== */
+function drawStatic() {
+  // 图1：杨氏双缝几何光路
+  const f1 = $('fig-1');
+  f1.innerHTML = '';
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const el = (p, tag, attrs) => { const n = document.createElementNS(svgNS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); p.appendChild(n); return n; };
+  if (roughLib) {
+    const rc = roughLib.svg(f1);
+    f1.appendChild(rc.line(70, 14, 70, 56, { stroke: '#334155', strokeWidth: 3.5, roughness: 1.0 }));
+    f1.appendChild(rc.line(70, 68, 70, 96, { stroke: '#334155', strokeWidth: 3.5, roughness: 1.0 }));
+    f1.appendChild(rc.line(70, 108, 70, 148, { stroke: '#334155', strokeWidth: 3.5, roughness: 1.0 }));
+    f1.appendChild(rc.line(355, 14, 355, 148, { stroke: '#1f3a6e', strokeWidth: 3, roughness: 1.0 }));
+    f1.appendChild(rc.line(70, 62, 355, 28, { stroke: '#e11d48', strokeWidth: 2, roughness: 0.7 }));
+    f1.appendChild(rc.line(70, 102, 355, 28, { stroke: '#2563eb', strokeWidth: 2, roughness: 0.7 }));
+    f1.appendChild(rc.line(70, 62, 80, 99, { stroke: '#d97706', strokeWidth: 1.8, roughness: 0.5 }));
+    f1.appendChild(rc.circle(355, 28, 9, { fill: '#e11d48', fillStyle: 'solid', stroke: '#fff' }));
+  } else {
+    el(f1, 'line', { x1: 70, y1: 14, x2: 70, y2: 56, stroke: '#334155', 'stroke-width': 4 });
+    el(f1, 'line', { x1: 70, y1: 68, x2: 70, y2: 96, stroke: '#334155', 'stroke-width': 4 });
+    el(f1, 'line', { x1: 70, y1: 108, x2: 70, y2: 148, stroke: '#334155', 'stroke-width': 4 });
+    el(f1, 'line', { x1: 355, y1: 14, x2: 355, y2: 148, stroke: '#1f3a6e', 'stroke-width': 3 });
+    el(f1, 'line', { x1: 70, y1: 62, x2: 355, y2: 28, stroke: '#e11d48', 'stroke-width': 2 });
+    el(f1, 'line', { x1: 70, y1: 102, x2: 355, y2: 28, stroke: '#2563eb', 'stroke-width': 2 });
+    el(f1, 'line', { x1: 70, y1: 62, x2: 80, y2: 99, stroke: '#d97706', 'stroke-width': 1.8 });
+    el(f1, 'circle', { cx: 355, cy: 28, r: 4.5, fill: '#e11d48' });
+  }
+  el(f1, 'line', { x1: 70, y1: 82, x2: 355, y2: 82, stroke: '#64748b', 'stroke-dasharray': '5,4', 'stroke-width': 1.3 });
+  el(f1, 'line', { x1: 70, y1: 82, x2: 355, y2: 28, stroke: '#9333ea', 'stroke-dasharray': '3,3', 'stroke-width': 1.2 });
+  el(f1, 'line', { x1: 70, y1: 142, x2: 355, y2: 142, stroke: '#475569', 'stroke-width': 1.2 });
+  const txt = (p, x, y, s, c = '#1f3a6e', sz = 12) => { const t = el(p, 'text', { x, y, fill: c, 'font-size': sz, 'font-weight': 700 }); t.textContent = s; return t; };
+  txt(f1, 44, 65, 'S₁'); txt(f1, 44, 106, 'S₂'); txt(f1, 36, 86, 'd', '#d97706');
+  txt(f1, 200, 136, '缝屏距 L', '#334155'); txt(f1, 205, 42, 'r₁', '#e11d48'); txt(f1, 222, 74, 'r₂', '#2563eb');
+  txt(f1, 362, 32, 'P(y)', '#e11d48'); txt(f1, 362, 86, 'O'); txt(f1, 372, 60, 'y', '#7c3aed');
+  txt(f1, 88, 118, 'Δr = d·sinθ ≈ dy/L', '#d97706', 11.5);
+  txt(f1, 14, 14, '入射光', '#475569', 11);
+
+  // 图2：空气劈尖半波损失与凹坑/凸起弯曲
+  const f2 = $('fig-2');
+  f2.innerHTML = '';
+  if (roughLib) {
+    const rc = roughLib.svg(f2);
+    f2.appendChild(rc.polygon([[22, 92], [220, 92], [220, 114], [22, 114]], { fill: '#dbeafe', fillStyle: 'solid', stroke: '#1e3a8a', strokeWidth: 1.5 }));
+    f2.appendChild(rc.polygon([[22, 92], [220, 46], [216, 32], [20, 78]], { fill: '#e0f2fe', fillStyle: 'solid', stroke: '#0369a1', strokeWidth: 1.5 }));
+    f2.appendChild(rc.rectangle(248, 22, 174, 58, { fill: '#1e293b', fillStyle: 'solid', stroke: '#0f172a' }));
+    f2.appendChild(rc.rectangle(248, 92, 174, 58, { fill: '#1e293b', fillStyle: 'solid', stroke: '#0f172a' }));
+  } else {
+    el(f2, 'rect', { x: 22, y: 92, width: 198, height: 22, fill: '#dbeafe', stroke: '#1e3a8a', 'stroke-width': 1.5 });
+    el(f2, 'polygon', { points: '22,92 220,46 216,32 20,78', fill: '#e0f2fe', stroke: '#0369a1', 'stroke-width': 1.5 });
+    el(f2, 'rect', { x: 248, y: 22, width: 174, height: 58, fill: '#1e293b' });
+    el(f2, 'rect', { x: 248, y: 92, width: 174, height: 58, fill: '#1e293b' });
+  }
+  el(f2, 'line', { x1: 120, y1: 12, x2: 120, y2: 69, stroke: '#f59e0b', 'stroke-width': 2 });
+  el(f2, 'line', { x1: 120, y1: 69, x2: 120, y2: 92, stroke: '#ef4444', 'stroke-width': 2 });
+  el(f2, 'circle', { cx: 120, cy: 92, r: 4, fill: '#ef4444' });
+  txt(f2, 24, 132, '棱边 h=0 (暗纹)', '#7c3aed', 11);
+  txt(f2, 128, 106, '半波损失 +λ/2', '#e11d48', 11);
+  txt(f2, 198, 86, 'h', '#0369a1', 12);
+
+  // 右侧两幅条纹弯曲对照（凹坑向左弯 / 凸起向右弯）
+  [272, 304, 336, 368, 400].forEach((bx, idx) => {
+    const pPit = idx === 2 ? `M${bx},26 Q${bx - 22},51 ${bx},76` : `M${bx},26 L${bx},76`;
+    const pBmp = idx === 2 ? `M${bx},96 Q${bx + 22},121 ${bx},146` : `M${bx},96 L${bx},146`;
+    el(f2, 'path', { d: pPit, fill: 'none', stroke: idx === 2 ? '#38bdf8' : '#fde047', 'stroke-width': 3 });
+    el(f2, 'path', { d: pBmp, fill: 'none', stroke: idx === 2 ? '#fb923c' : '#fde047', 'stroke-width': 3 });
+  });
+  txt(f2, 252, 17, '凹坑：向顶点弯 ←', '#0369a1', 11);
+  txt(f2, 252, 89, '凸起：背离顶点弯 →', '#c2410c', 11);
+}
+
+/* ==================== 全局同步 ==================== */
+function syncAll() {
+  const isWedge = P.mode === 'wedge';
+  const isWhite = P.mode === 'white';
+
+  dsGroup.visible = !isWedge;
+  wedgeGroup.visible = isWedge;
+  [lblS1, lblS2, lblP, lblDr, lblL].forEach(l => l.visible = !isWedge && P.showLabels);
+  [lblVertex, lblHalf, lblMon].forEach(l => l.visible = isWedge && P.showLabels);
+
+  const colHex = rgbToHex(wavelengthToRGB(P.lam));
+  $('lam-dot').style.background = isWhite ? 'linear-gradient(90deg,#7c3aed,#22c55e,#ef4444)' : colHex;
+  $('s-lam').style.setProperty('--c', isWhite ? '#ffffff' : colHex);
+
+  $('sl-lam').classList.toggle('dimmed', isWhite);
+  $('sl-d').classList.toggle('dimmed', isWedge);
+  $('sl-L').classList.toggle('dimmed', isWedge);
+  $('b-def-wrap').style.opacity = isWedge ? '1' : '0.42';
+
+  $('o-lam').textContent = isWhite ? '白光' : `${P.lam} nm`;
+  $('o-d').textContent = `${P.d.toFixed(2)} mm`;
+  $('o-L').textContent = `${P.L.toFixed(2)} m`;
+  $('s-y-lbl').innerHTML = isWedge ? '探测 <b>x</b>' : '观察点 <b>y</b>';
+  $('o-y').textContent = isWedge ? `${wedgeProbeXMm().toFixed(1)} mm` : `${P.y >= 0 ? '+' : ''}${P.y.toFixed(2)} mm`;
+
+  if (isWedge) {
+    deformLowerPlate();
+    drawWedgeTexture();
+    updateWedgeRays();
+
+    const xMm = wedgeProbeXMm();
+    const u = xMm / LW_MM;
+    const hNm = wedgeThicknessNm(u, 0.5);
+    const deltaNm = 2 * hNm + P.lam * 0.5;
+    const k = deltaNm / P.lam;
+    const I = Math.pow(Math.cos(Math.PI * k), 2);
+    const dxWedgeMm = (P.lam * 1e-6 * LW_MM) / (2 * H0_NM * 1e-6);
+    const distHalf = Math.abs(k - Math.round(k));
+    const stTxt = distHalf < 0.16 ? `✨ 亮纹 (k≈${Math.round(k)})` : (distHalf > 0.34 ? `🌑 暗纹 (k≈${k.toFixed(1)})` : `◐ 过渡带`);
+    const defText = P.defect === 'flat' ? '表面平整：条纹等距平行直线' : (P.defect === 'pit' ? '凹坑缺陷：条纹向棱边顶点弯！' : '凸起缺陷：条纹背离顶点向厚端弯！');
+
+    $('r-mode').textContent = '空气劈尖（薄膜干涉）';
+    $('r-lam').textContent = `${P.lam} nm`;
+    $('r-dL').textContent = `n=1.0, H₀=${(H0_NM / 1000).toFixed(2)}μm`;
+    $('r-dx').textContent = `${dxWedgeMm.toFixed(2)} mm`;
+    $('r-y').textContent = `x=${xMm.toFixed(1)} mm`;
+    $('r-dr').textContent = `${Math.round(deltaNm)} nm`;
+    $('r-k').textContent = k.toFixed(2);
+    $('r-st').textContent = stTxt;
+    $('r-info').textContent = defText;
+
+    $('st-dx').textContent = `${dxWedgeMm.toFixed(2)} mm`;
+    $('st-dr').textContent = `${Math.round(deltaNm)} nm`;
+    $('st-k').textContent = k.toFixed(2);
+    $('st-type').textContent = stTxt.replace(/^..\s*/, '');
+    $('st-msg').textContent = `h=${Math.round(hNm)}nm · ${defText}`;
+    $('live-sub').innerHTML = `👉 劈尖当前：λ=<b>${P.lam}nm</b>，x=<b>${xMm.toFixed(1)}mm</b> 处空气厚 h=<b>${Math.round(hNm)}nm</b>，含半波损失 Δ=2nh+λ/2=<b>${Math.round(deltaNm)}nm</b>（${stTxt}）`;
+  } else {
+    updateSlitAndRays();
+    drawDSScreenTexture();
+
+    const dx = dsSpacingMM();
+    const { exactNm, approxNm } = dsPathDiffNm(P.y);
+    const k = exactNm / P.lam;
+    const I = Math.pow(Math.cos(Math.PI * k), 2);
+    const distHalf = Math.abs(k - Math.round(k));
+    const stTxt = isWhite
+      ? (Math.abs(P.y) < 0.25 ? '⚪ 中央白亮纹 (k=0)' : (Math.abs(P.y) < 2.2 ? '🌈 1级彩纹 (内紫→外红)' : '🌫 多色高级次渐混白'))
+      : (distHalf < 0.16 ? `✨ 第 ${Math.round(k)} 级亮纹（极大）` : (distHalf > 0.34 ? `🌑 暗纹（相消极大）` : `◐ 亮暗过渡区`));
+
+    $('r-mode').textContent = isWhite ? '杨氏双缝（白光叠加）' : '杨氏双缝（单色光）';
+    $('r-lam').textContent = isWhite ? '白光 390~700 nm' : `${P.lam} nm`;
+    $('r-dL').textContent = `d=${P.d.toFixed(2)}mm, L=${P.L.toFixed(2)}m`;
+    $('r-dx').textContent = isWhite ? `≈${dx.toFixed(2)} mm(绿)` : `${dx.toFixed(2)} mm`;
+    $('r-y').textContent = `y=${P.y >= 0 ? '+' : ''}${P.y.toFixed(2)} mm`;
+    $('r-dr').textContent = `${Math.round(exactNm)} nm`;
+    $('r-k').textContent = isWhite ? `${k.toFixed(2)}(按λ参考)` : k.toFixed(2);
+    $('r-st').textContent = stTxt;
+    $('r-info').textContent = isWhite
+      ? '中央 y=0 所有波长均为 0 级亮纹 ⇒ 纯白；两侧紫光 Δx 小靠内、红光 Δx 大靠外！'
+      : `Δr = dy/L = ${Math.round(approxNm)} nm（精确 ${Math.round(exactNm)} nm）；I/I₀ = cos²(πk) = ${I.toFixed(2)}`;
+
+    $('st-dx').textContent = isWhite ? `≈${((P.L * 550) / (P.d * 1000)).toFixed(2)} mm` : `${dx.toFixed(2)} mm`;
+    $('st-dr').textContent = `${Math.round(exactNm)} nm`;
+    $('st-k').textContent = k.toFixed(2);
+    $('st-type').textContent = isWhite ? (Math.abs(P.y) < 0.25 ? '中央白纹' : '彩色条纹') : (distHalf < 0.16 ? `亮纹 (k=${Math.round(k)})` : (distHalf > 0.34 ? '暗纹 (相消)' : '过渡带'));
+    $('st-msg').textContent = isWhite ? 'RGB 多波长叠加：内紫外红' : `I / I₀ = ${I.toFixed(2)} · ${distHalf < 0.16 ? '相长极大' : (distHalf > 0.34 ? '相消极小' : '中间光强')}`;
+    $('live-sub').innerHTML = isWhite
+      ? `👉 白光代入：d=<b>${P.d.toFixed(2)}mm</b>，L=<b>${P.L.toFixed(2)}m</b> ⇒ 紫光(420nm) Δx=<b>${((P.L * 420) / (P.d * 1000)).toFixed(2)}mm</b> &lt; 红光(650nm) Δx=<b>${((P.L * 650) / (P.d * 1000)).toFixed(2)}mm</b>（内紫外红）`
+      : `👉 当前代入：Δx = Lλ/d = (${P.L.toFixed(2)}×${P.lam}) / (${P.d.toFixed(2)}×1000) = <b>${dx.toFixed(2)} mm</b>；在 y=<b>${P.y.toFixed(2)}mm</b> 处 Δr=<b>${Math.round(exactNm)}nm</b>（k=<b>${k.toFixed(2)}</b>）`;
+  }
+
+  document.querySelectorAll('.def-btn').forEach(b => b.classList.toggle('on', b.dataset.def === P.defect));
+  drawLiveSVG();
+}
+
+/* ==================== 视角、预设与交互 ==================== */
+function setView(kind) {
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === kind));
+  controls.enableDamping = false;
+  if (P.mode === 'wedge') {
+    if (kind === 'persp') { camera.position.set(2.4, 4.9, 8.8); controls.target.set(0, 1.75, -0.6); }
+    else if (kind === 'front') { camera.position.set(0, 1.45, 9.6); controls.target.set(0, 1.4, -0.4); }
+    else { camera.position.set(0, 9.6, 1.6); controls.target.set(0, 0.7, -0.2); }
+  } else {
+    if (kind === 'persp') { camera.position.set(1.8, 4.1, 11.4); controls.target.set(0.3, 1.85, 0); }
+    else if (kind === 'front') { camera.position.set(0.4, 2.05, 11.8); controls.target.set(0.4, 1.95, 0); }
+    else { camera.position.set(0.3, 11.6, 0.6); controls.target.set(0.3, 1.4, 0); }
+  }
+  controls.update();
+  controls.enableDamping = true;
+}
+
+const PRESETS = {
+  p1: { mode: 'ds', lam: 650, d: 0.50, L: 1.20, y: 1.56, defect: 'pit', msg: '🔴 红光宽条纹', sub: 'λ=650nm, d=0.50mm, L=1.20m ⇒ Δx = 1.56 mm（y=1.56mm 为 1 级亮纹）' },
+  p2: { mode: 'ds', lam: 420, d: 0.50, L: 1.20, y: 1.01, defect: 'pit', msg: '🟣 紫光窄条纹对比', sub: 'λ=420nm ⇒ Δx = 1.01 mm，比红光明显变密变窄！' },
+  p3: { mode: 'white', lam: 550, d: 0.50, L: 1.20, y: 0.00, defect: 'pit', msg: '🌈 白光双缝干涉', sub: '中央 y=0 全波相长为白亮纹，两侧「内紫外红」彩色条纹' },
+  p4: { mode: 'wedge', lam: 590, d: 0.50, L: 1.20, y: 0.60, defect: 'pit', msg: '📐 劈尖薄膜干涉测平整度', sub: '切换「平整 / 凹坑 / 凸起」，观察顶视条纹向顶点弯还是背离顶点弯！' }
+};
+
+function applyPreset(key, flash = false) {
+  const pr = PRESETS[key];
+  if (!pr) return;
+  playing = false;
+  $('b-play').textContent = '▶ 扫描观察点';
+  Object.assign(P, { mode: pr.mode, lam: pr.lam, d: pr.d, L: pr.L, y: pr.y, defect: pr.defect });
+  $('s-lam').value = P.lam; $('s-d').value = P.d; $('s-L').value = P.L; $('s-y').value = P.y;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
+  syncAll();
+  setView('persp');
+  showToast(pr.msg, pr.sub);
+  if (flash) {
+    stage.classList.add('flash');
+    setTimeout(() => stage.classList.remove('flash'), 420);
+  }
+}
+
+document.querySelectorAll('.pbtn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+document.querySelectorAll('.demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+$('s-lam').addEventListener('input', e => {
+  P.lam = +e.target.value;
+  if (P.mode === 'white') P.mode = 'ds';
+  syncAll();
+});
+$('s-d').addEventListener('input', e => { P.d = +e.target.value; syncAll(); });
+$('s-L').addEventListener('input', e => { P.L = +e.target.value; syncAll(); });
+$('s-y').addEventListener('input', e => {
+  playing = false; $('b-play').textContent = '▶ 扫描观察点';
+  P.y = +e.target.value; syncAll();
+});
+
+document.querySelectorAll('.def-btn').forEach(b => b.addEventListener('click', () => {
+  P.defect = b.dataset.def;
+  if (P.mode !== 'wedge') {
+    P.mode = 'wedge'; P.lam = 590; P.y = 0.60;
+    $('s-lam').value = P.lam; $('s-y').value = P.y;
+    document.querySelectorAll('.pbtn').forEach(p => p.classList.toggle('active', p.dataset.preset === 'p4'));
+    setView('persp');
+  }
+  syncAll();
+  const tips = { flat: '平整表面：等厚条纹平行于棱边', pit: '凹坑：局部空气变厚 ⇒ 条纹向顶点(左)弯', bump: '凸起：局部空气变薄 ⇒ 条纹背离顶点(右)弯' };
+  showToast('🔎 劈尖表面已切换', tips[P.defect]);
+}));
+
+$('b-play').addEventListener('click', () => {
+  if (!playing && P.y >= Y_MAX - 0.05) P.y = -Y_MAX;
+  playing = !playing;
+  $('b-play').textContent = playing ? '⏸ 暂停扫描' : '▶ 扫描观察点';
+});
+$('b-reset').addEventListener('click', () => applyPreset('p1'));
+
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+$('c-rays').addEventListener('change', e => { P.showRays = e.target.checked; syncAll(); });
+$('c-labels').addEventListener('change', e => { P.showLabels = e.target.checked; syncAll(); });
+
+/* ==================== 尺寸自适应、装订环与主循环 ==================== */
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (w <= 0 || h <= 0) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  labelRenderer.setSize(w, h);
+}
+new ResizeObserver(resize).observe(stage);
+
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  for (let i = 0; i < Math.ceil(innerHeight / 33) + 1; i++) {
+    b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+  }
+}
+addEventListener('resize', buildRings);
+
+resize();
+buildRings();
+drawStatic();
+applyPreset('p1');
+
+let prev = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+  if (playing) {
+    P.y += dt * 1.9;
+    if (P.y >= Y_MAX) {
+      P.y = Y_MAX;
+      playing = false;
+      $('b-play').textContent = '▶ 重播扫描';
+    }
+    $('s-y').value = P.y.toFixed(2);
+    syncAll();
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+}
+requestAnimationFrame(tick);
+
+import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js')
+  .then(m => { roughLib = m.default; drawStatic(); })
+  .catch(() => {});
+</script>
+</body>
+</html>

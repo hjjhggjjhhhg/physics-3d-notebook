@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人船模型与爆炸反冲 · 物理讲解（3D 演示 + 方格笔记）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<style>
+:root{
+  --c1:#ff7a1a; --c2:#1e88e5; --c3:#16a34a; --c4:#e11d48; --aux:#9333ea;
+  --ink:#1f3a6e; --red:#d6336c; --grid:#d9e6f2; --paper:#fffdf6;
+  --hand:"LXGW WenKai","Kaiti SC","STKaiti","KaiTi","楷体",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:var(--hand);color:var(--ink)}
+#app{display:flex;height:100vh;position:relative}
+#stage{position:relative;flex:1 1 50%;min-width:0;overflow:hidden;background:#cce6fa;transition:box-shadow .3s}
+#stage canvas{display:block}
+.labels{position:absolute;inset:0;pointer-events:none}
+.plabel{font:700 12px var(--hand);color:#fff;background:rgba(20,30,50,.82);padding:2px 7px;border-radius:6px;white-space:nowrap;text-align:center;line-height:1.3}
+.plabel.p-red{background:rgba(214,51,108,.94);color:#fff}
+.plabel.p-gold{background:rgba(217,119,6,.94);color:#fff}
+.plabel.p-aux{background:rgba(147,51,234,.94);color:#fff}
+.plabel.p-green{background:rgba(22,163,74,.94);color:#fff}
+.plabel.p-dim{background:rgba(255,255,255,.94);color:#1e293b;border:1.5px solid #cbd5e1}
+.hud{position:absolute;z-index:5;color:#fff}
+.tl{top:12px;left:14px;max-width:calc(100% - 175px)}
+.hud-card{background:rgba(12,26,46,.76);backdrop-filter:blur(8px);border-radius:14px;padding:9px 13px;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.hud-title{font-size:19.5px;font-weight:700;letter-spacing:1.2px;line-height:1.25}
+.hud-title small{font-size:11.5px;opacity:.84;margin-left:6px;font-weight:400}
+.legend{margin-top:4px;font-size:11.8px;display:flex;flex-wrap:wrap;gap:3px 10px;opacity:.95}
+.legend i{display:inline-block;width:11px;height:4px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.readout{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.16);font-size:12.5px;line-height:1.55;min-width:250px}
+.readout b{font-family:ui-monospace,Menlo,monospace;font-weight:600;color:#ffe08a}
+.readout .muted{opacity:.84;font-size:11.2px}
+.tr{top:12px;right:12px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.chip{font:600 12.2px var(--hand);border:none;border-radius:999px;padding:4.5px 11px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#123;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:.15s}
+.chip:hover{background:#fff;transform:translateY(-1px)}
+.chip.on{background:#ffd54a}
+label.chip{display:flex;align-items:center;gap:4px;user-select:none}
+.toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.92);z-index:7;opacity:0;pointer-events:none;
+  background:rgba(255,252,240,.97);color:#1e293b;border:2.5px solid #d97706;border-radius:14px;padding:9px 16px;
+  font-size:14.5px;font-weight:700;box-shadow:0 12px 32px rgba(0,0,0,.28);transition:.26s;text-align:center;max-width:82%}
+.toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.toast small{display:block;font-size:12px;font-weight:400;color:#475569;margin-top:3px}
+.panel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;background:rgba(12,24,42,.85);backdrop-filter:blur(10px);
+  border-radius:15px;padding:8px 12px 9px;color:#eef4ff;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.presets{display:flex;flex-wrap:wrap;gap:4px 5px;margin-bottom:6px;align-items:center}
+.pbtn{font:700 11.6px var(--hand);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2.5px 9px;cursor:pointer;
+  background:rgba(255,255,255,.1);color:#e2eeff;transition:.15s;white-space:nowrap}
+.pbtn:hover{background:rgba(255,255,255,.24)}
+.pbtn.active{background:linear-gradient(135deg,#f59e0b,#ea580c);border-color:#fde68a;color:#fff}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.sl{display:grid;grid-template-columns:82px 1fr 60px;align-items:center;gap:5px;font-size:12px}
+.sl output{font-family:ui-monospace,Menlo,monospace;text-align:right;color:#ffe08a;font-size:11.4px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.22);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--c,#fff);border:2px solid #fff;cursor:pointer}
+.binding{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);z-index:20;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;padding-top:8px}
+.ring{position:relative;flex:none;width:34px;height:11px;margin:11px 0;border-radius:7px;
+  background:linear-gradient(180deg,#fafafa 0%,#c3c7cc 45%,#7d838a 100%);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.ring::after{content:"";position:absolute;right:3px;top:50%;width:9px;height:9px;border-radius:50%;background:#2e3238;transform:translateY(-50%);z-index:-1}
+#notebook{position:relative;flex:1 1 50%;min-width:0;overflow-y:auto;background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;background-attachment:local}
+.paper{position:relative;padding:28px 24px 90px 58px;font-size:15.8px;line-height:1.7}
+.paper::before{content:"";position:absolute;left:44px;top:0;bottom:0;width:2px;background:rgba(214,51,108,.45)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:14px}
+.head h1{font-size:26.5px;letter-spacing:1.2px;color:#1a2233}
+.head h1 span{font-size:14px;color:#667;margin-left:8px;font-weight:400}
+.head .date{font-size:13px;color:#556;text-align:right;line-height:1.4;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:20px}
+.main section{margin-bottom:24px}
+h2{font-size:20px;color:#1a2233;display:inline-block;margin:4px 0 8px;padding:0 4px;
+  background:linear-gradient(transparent 58%,rgba(255,224,0,.65) 58%,rgba(255,224,0,.65) 92%,transparent 92%)}
+h2 .no{display:inline-flex;justify-content:center;align-items:center;width:24px;height:24px;border:2px solid #1a2233;border-radius:50%;font-size:13px;margin-right:7px;vertical-align:2px;background:#fff}
+ul.pen{list-style:none;margin:4px 0 4px 4px}
+ul.pen li{position:relative;padding-left:20px;margin:2px 0}
+ul.pen li::before{content:"✎";position:absolute;left:0;color:#7a8aa6;font-size:13px}
+.red{color:var(--red)}
+.redpen{color:var(--red);display:inline-block;transform:rotate(-0.6deg);font-weight:700;margin-top:6px}
+.circ{border:2px solid var(--red);border-radius:50% 45% 55% 48%/55% 50% 48% 52%;padding:0 6px;display:inline-block;white-space:nowrap}
+.formula{margin:8px 0 8px 4px;padding:6px 13px;display:inline-block;background:rgba(255,255,255,.72);font-size:16px;
+  border:2.2px solid #1a2233;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;max-width:100%}
+.formula.key{border-color:var(--red);box-shadow:3px 3px 0 rgba(214,51,108,.18)}
+.formula .row{margin:2px 0}
+.tip{margin:7px 0;padding:6px 11px;border:2px dashed #7a8aa6;border-radius:9px;background:rgba(255,255,255,.72);font-size:14.2px}
+.tip b{font-family:ui-monospace,Menlo,monospace}
+svg.fig{display:block;width:100%;max-width:455px;height:auto;margin:5px 0 3px}
+.cap{font-size:12px;color:#6b7280;margin:-2px 0 5px}
+.demo{font:700 13.2px var(--hand);color:var(--ink);background:rgba(255,255,255,.86);cursor:pointer;margin:4px 5px 2px 0;
+  border:2px dashed var(--ink);border-radius:14px 6px 14px 6px;padding:3px 10px;transition:.15s}
+.demo:hover{background:#ffe680;transform:rotate(-1deg)}
+.ex{margin:6px 0 9px;padding:5px 0 4px 12px;border-left:3px solid #9fb3d1}
+.ex .q{font-weight:700;color:#1a2233}
+.ans{color:#24518f;margin-top:3px}
+.check{list-style:none}
+.check li{margin:4px 0;padding-left:24px;position:relative}
+.check li::before{content:"✗";position:absolute;left:3px;color:var(--red);font-weight:700;font-size:16.5px}
+.check li em{color:#2b8a3e;font-style:normal}
+table.cmp{width:100%;border-collapse:collapse;margin:7px 0;font-size:13.4px;background:rgba(255,255,255,.72)}
+table.cmp th,table.cmp td{border:1.5px solid #7a8aa6;padding:4px 7px;text-align:left}
+table.cmp th{background:rgba(255,235,160,.5)}
+.live{position:sticky;top:14px;align-self:start}
+.sticky{position:relative;background:#fff6a8;padding:18px 12px 10px;transform:rotate(1deg);
+  box-shadow:0 10px 18px -8px rgba(0,0,0,.32),0 2px 4px rgba(0,0,0,.08);font-size:13.8px;line-height:1.48}
+.sticky::before{content:"";position:absolute;top:-10px;left:50%;width:90px;height:20px;transform:translateX(-50%) rotate(-3deg);background:rgba(180,210,240,.75)}
+.sticky h3{font-size:15.4px;margin-bottom:4px;color:#1a2233}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 6px}
+.kv span:nth-child(odd){color:#556;font-size:12.6px}
+.kv b{font-family:ui-monospace,Menlo,monospace;font-size:12.2px;font-weight:600;color:#1a2233;text-align:right;white-space:nowrap}
+.status{margin-top:6px;padding:4px 7px;border-radius:6px;font-weight:700;font-size:12.2px;background:rgba(255,255,255,.74);border:1.5px dashed #a08c2a}
+.sticky svg{width:100%;height:auto;display:block;margin-top:5px}
+.sticky2{margin-top:16px;background:#d8f5e1;transform:rotate(-1.2deg)}
+.sticky2::before{background:rgba(255,190,200,.72)}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+window.NB_PAGES = [
+  { title: '人船模型与质心恒定', sections: ['s1', 's2'] },
+  { title: '炮车与反冲规律',     sections: ['s3'], foldTables: true },
+  { title: '最高点爆炸与轨迹',   sections: ['s4'] },
+  { title: '例题与易错清单',     sections: ['s5'] }
+];
+</script>
+<link rel="stylesheet" href="../shared/notebook-ux.css">
+<script defer src="../shared/notebook-ux.js"></script>
+<script src="../shared/lab-backdrop.js"></script>
+<script src="../shared/textures-pack.js"></script>
+<script src="../shared/asset-kit.js"></script>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <div class="hud tl">
+      <div class="hud-card">
+        <div class="hud-title">人船模型与爆炸反冲<small>选择性必修第一册 · 动量守恒与质心</small></div>
+        <div class="legend">
+          <span><i style="background:var(--c1)"></i>人 / 弹 / 前块 m</span>
+          <span><i style="background:var(--c2)"></i>木船 / 炮车 / 后块 M</span>
+          <span><i style="background:var(--c4)"></i>质心 X<sub>cm</sub> 恒定红线</span>
+          <span><i style="background:var(--aux)"></i>爆炸碎片轨迹</span>
+        </div>
+        <div class="readout">
+          时刻 t = <b id="r-t">0.00</b> s　模式：<b id="r-mode">人船模型</b><br>
+          <span id="r-line1">人 Δx<sub>人</sub> = <b id="r-xp">+0.00</b> m　船 Δx<sub>船</sub> = <b id="r-xb">-0.00</b> m</span><br>
+          质心 X<sub>cm</sub> = <b id="r-cm">0.00</b> m　守恒校验 m·x₁+M·x₂ = <b id="r-chk">0.00</b><br>
+          <span class="muted" id="r-info">人右走、船左退，系统总质心铅垂红线原地不动！</span>
+        </div>
+      </div>
+    </div>
+    <div class="hud tr">
+      <button class="chip on" id="b-view-iso">🎥 斜视</button>
+      <button class="chip" id="b-view-front">🎥 正视</button>
+      <button class="chip" id="b-view-top">🎥 俯视</button>
+      <label class="chip"><input type="checkbox" id="c-cm" checked> 质心红线</label>
+      <label class="chip"><input type="checkbox" id="c-lbl" checked> 标签</label>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="panel">
+      <div class="presets">
+        <button class="pbtn active" data-preset="p1">① 标准人船 (120/60)</button>
+        <button class="pbtn" data-preset="p2">② 轻船重人 (40/80)</button>
+        <button class="pbtn" data-preset="p3">③ 炮车水平反冲</button>
+        <button class="pbtn" data-preset="p4">④ 斜抛最高点爆炸</button>
+      </div>
+      <div class="sliders">
+        <label class="sl"><span class="nm">主体质量 <b>M</b></span>
+          <input type="range" id="s-M" min="20" max="400" step="10" value="120" style="--c:#1e88e5"><output id="o-M">120 kg</output></label>
+        <label class="sl"><span class="nm">人/弹质量 <b>m</b></span>
+          <input type="range" id="s-m" min="5" max="120" step="5" value="60" style="--c:#ff7a1a"><output id="o-m">60 kg</output></label>
+        <label class="sl"><span class="nm">船长/行程 <b>L</b></span>
+          <input type="range" id="s-L" min="2" max="10" step="0.5" value="6" style="--c:#16a34a"><output id="o-L">6.0 m</output></label>
+        <label class="sl"><span class="nm">相对速度 <b>v<sub>相</sub></b></span>
+          <input type="range" id="s-v" min="1" max="30" step="0.5" value="2" style="--c:#e11d48"><output id="o-v">2.0 m/s</output></label>
+      </div>
+      <div class="p-acts">
+        <button class="act-btn primary" id="b-play">▶ 播放</button>
+        <button class="act-btn" id="b-reset">↺ 重置</button>
+      </div>
+    </div>
+  </section>
+  <div class="binding" id="binding" title="拖拽调节左右宽度，双击复位 50%"></div>
+  <section id="notebook">
+    <div class="paper">
+      <div class="head">
+        <h1>人船模型与爆炸反冲<span>选择性必修第一册 · 动量守恒与质心</span></h1>
+        <div class="date">No. 29<br>选修第一册</div>
+      </div>
+      <div class="toc"></div>
+      <div class="layout">
+        <div class="main">
+          <section id="s1">
+            <h2><span class="no">1</span>人船模型核心规律与质心恒定</h2>
+            <p>忽略水阻力时，人与船组成的系统在水平方向<b>合外力为零</b>、初动量为零，满足平均动量守恒：</p>
+            <div class="formula key">
+              <div class="row">m·Δx<sub>人</sub> + M·Δx<sub>船</sub> ≡ 0　　Δx<sub>人</sub> − Δx<sub>船</sub> = L</div>
+              <div class="row">Δx<sub>人</sub> = <span class="circ">M / (M + m) · L</span>　　Δx<sub>船</sub> = −<span class="circ">m / (M + m) · L</span></div>
+            </div>
+            <ul class="pen">
+              <li><b>质心原地不动</b>：无论人匀速走、变速走还是走走停停，系统总质心 X<sub>cm</sub> = (M·x<sub>船</sub> + m·x<sub>人</sub>)/(M+m) 始终锁死在初始竖直红线上。</li>
+              <li><b>质量大、位移小</b>：船越轻（M 越小），船后退的幅度 |Δx<sub>船</sub>| 越夸张；「轻船重人」时人只前移 2 m，船已后退 4 m。</li>
+            </ul>
+            <button class="demo" data-preset="p1">▶ 演示：标准人船 (4m / -2m)</button>
+            <button class="demo" data-preset="p2">▶ 演示：轻船重人 (2m / -4m)</button>
+          </section>
+
+          <section id="s2">
+            <h2><span class="no">2</span>位移分配与质心铅垂图解</h2>
+            <svg class="fig" id="fig-1" viewBox="0 0 440 162"></svg>
+            <p class="cap">图1　人从船尾走到船头（相对位移 L），对地位移之和 |Δx<sub>人</sub>| + |Δx<sub>船</sub>| = L，质心 X<sub>cm</sub> 恒定</p>
+            <div class="tip" id="live-sub">👉 当前代入：…</div>
+          </section>
+
+          <section id="s3">
+            <h2><span class="no">3</span>炮车反冲与四类内力模型对照</h2>
+            <p>发射瞬间火药内力远大于外力，炮车与炮弹水平动量守恒，且题目常给的是<b>炮弹相对炮口速度 v<sub>相对</sub></b>：</p>
+            <div class="formula">
+              <div class="row">v<sub>弹</sub> − v<sub>车</sub> = v<sub>相对</sub> ⇒ v<sub>弹</sub> = M/(M+m)·v<sub>相对</sub>，v<sub>车</sub> = −m/(M+m)·v<sub>相对</sub></div>
+            </div>
+            <table class="cmp">
+              <tr><th>模型类别</th><th>守恒条件</th><th>参考系关键点</th><th>核心结论</th></tr>
+              <tr><td><b>标准人船</b></td><td>ΣF<sub>外,x</sub>=0, p₀=0</td><td>Δx<sub>人</sub> − Δx<sub>船</sub> = L</td><td>m·Δx<sub>人</sub>+M·Δx<sub>船</sub>=0，质心不动</td></tr>
+              <tr><td><b>炮车水平反冲</b></td><td>内力≫外力，瞬时</td><td>v<sub>弹</sub> − v<sub>车</sub> = v<sub>相对</sub></td><td>v<sub>弹</sub>/v<sub>车</sub> = −M/m</td></tr>
+              <tr><td><b>斜抛最高点爆炸</b></td><td>水平动量守恒</td><td>v<sub>前</sub> − v<sub>后</sub> = v<sub>相对</sub></td><td>总质心仍沿原抛物线落地</td></tr>
+              <tr><td><b>一般空中爆炸</b></td><td>爆炸瞬间总动量不变</td><td>Δt→0 忽略重力冲量</td><td>各碎片质量加权中心不变</td></tr>
+            </table>
+            <button class="demo" data-preset="p3">▶ 演示：炮车反冲 (+20 / -1 m/s)</button>
+          </section>
+
+          <section id="s4">
+            <h2><span class="no">4</span>斜抛最高点爆炸与质心原抛物线</h2>
+            <p>弹体在最高点 (x=4 m, y=5 m) 只有水平速度 v₀=4 m/s。水平爆炸瞬间内力不改变外力（重力），因此：</p>
+            <svg class="fig" id="fig-2" viewBox="0 0 440 165"></svg>
+            <p class="cap">图2　前块加速、后块反冲，两碎片轨迹分叉，但同一时刻的质量加权质心严格落在原虚线抛物线上</p>
+            <ul class="pen">
+              <li><b>速度分配</b>：v<sub>前</sub> = v₀ + M/(M+m)·v<sub>相对</sub>，v<sub>后</sub> = v₀ − m/(M+m)·v<sub>相对</sub>（当 m/(M+m)·v<sub>相对</sub> &gt; v₀ 时后块反向飞出！）。</li>
+              <li><b>落点定理</b>：(M·x<sub>后</sub> + m·x<sub>前</sub>)/(M+m) = x<sub>原落点</sub> = <b>8.00 m</b>。</li>
+            </ul>
+            <button class="demo" data-preset="p4">▶ 演示：最高点爆炸与双轨落点</button>
+          </section>
+
+          <section id="s5">
+            <h2><span class="no">5</span>典型例题与考场避坑清单</h2>
+            <div class="ex">
+              <div class="q">例 1：静水上停着长 L=6 m、质量 M=120 kg 的木船，质量 m=60 kg 的人从船尾走到船头。求人和船的对地位移。</div>
+              <p class="ans"><b>解：</b>|Δx<sub>人</sub>| = M/(M+m)·L = 120/180 × 6 = <b>4 m</b>（向前）；|Δx<sub>船</sub>| = m/(M+m)·L = 60/180 × 6 = <b>2 m</b>（向后），质心原地不动。</p>
+            </div>
+            <div class="ex">
+              <div class="q">例 2：炮车 M=300 kg，炮弹 m=15 kg，炮弹相对炮口速度 v<sub>相对</sub>=21 m/s。求两者对地速度。</div>
+              <p class="ans"><b>解：</b>v<sub>弹</sub> = 300/315 × 21 = <b>+20 m/s</b>，v<sub>车</sub> = −15/315 × 21 = <b>−1 m/s</b>（验证：20 − (−1) = 21，15×20 + 300×(−1) = 0）。</p>
+            </div>
+            <ul class="check">
+              <li>把船长 L 直接当成人的对地位移：<em>L 是<b>相对位移</b>，必须乘 M/(M+m) 才是人对地移动距离！</em></li>
+              <li>把相对炮口速度直接当成对地速度：<em>必须先写成 <b>v<sub>弹</sub> − v<sub>车</sub> = v<sub>相对</sub></b>，切勿漏减炮车反冲速度！</em></li>
+              <li>误以为爆炸后质心会偏向大质量碎片：<em>内力不改变总质心加速度 <b>a<sub>cm</sub> = g</b>，质心必沿原抛物线落地！</em></li>
+              <li>忽略反冲方向负号：<em>列动量守恒先规定正方向，反冲速度/位移与正向相反带负号。</em></li>
+            </ul>
+            <p class="redpen">口诀：人走船退质心定，位移分配反比质；炮弹反冲换对地，爆炸双轨心照飞！</p>
+          </section>
+        </div>
+        <aside class="live">
+          <div class="sticky">
+            <h3 id="st-title">📌 人船位移与质心图</h3>
+            <div class="kv">
+              <span id="k1">Δx<sub>人</sub></span><b id="st-xp">+4.00 m</b>
+              <span id="k2">Δx<sub>船</sub></span><b id="st-xb">-2.00 m</b>
+              <span id="k3">质心 X<sub>cm</sub></span><b id="st-cm">0.00 m</b>
+              <span id="k4">动量核验</span><b id="st-p">0.00</b>
+            </div>
+            <div class="status" id="st-msg">m·Δx人 + M·Δx船 = 0.00（守恒）</div>
+            <svg id="live-svg" viewBox="0 0 212 118"></svg>
+          </div>
+          <div class="sticky sticky2">
+            <h3>💡 秒算公式便签</h3>
+            <p><b>Δx<sub>人</sub> = M/(M+m)·L<br>Δx<sub>船</sub> = −m/(M+m)·L<br>v<sub>弹</sub>−v<sub>车</sub> = v<sub>相对</sub><br>爆炸：x<sub>cm</sub> 沿原抛物线！</b></p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const g = 10, DECK_Y = 0.42, PERSON_H = 1.08, R_INTACT = 0.34, R_FRONT = 0.26, R_REAR = 0.34, R_SHELL = 0.28;
+const V0X = 4, V0Y = 10, T_APEX = 1.0, T_LAND = 2.0, X_APEX = 4.0, Y_APEX = 5.34;
+const P = { mode: 'boat', M: 120, m: 60, L: 6.0, vrel: 2.0 };
+const PRESETS = {
+  p1: { mode: 'boat', M: 120, m: 60, L: 6.0, vrel: 2.0 },
+  p2: { mode: 'boat', M: 40,  m: 80, L: 6.0, vrel: 2.0 },
+  p3: { mode: 'cannon', M: 300, m: 15, L: 6.0, vrel: 21.0 },
+  p4: { mode: 'explode', M: 60, m: 60, L: 6.0, vrel: 10.0 }
+};
+let simT = 0, playing = false, toastTag = '', curView = 'iso';
+
+const stage = $('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdcf0ff);
+window.addLabBackdrop?.(THREE, scene, {
+  theme: 'sky', centerX: 2, wallZ: -8.6, floorY: 0, width: 88, height: 13.5,
+  boardW: 16, boardH: 6.4, boardY: 5.2, boardStyle: 'track',
+  label: 'PHYSICS LAB · 动量守恒 · 反冲与质心', addFloor: false, longTrack: true
+});
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+labelRenderer.domElement.className = 'labels';
+stage.appendChild(labelRenderer.domElement);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.08));
+const dl = new THREE.DirectionalLight(0xffffff, 0.88);
+dl.position.set(10, 18, 14);
+scene.add(dl);
+
+const mkLabel = (cls, txt) => {
+  const el = document.createElement('div');
+  el.className = `plabel ${cls}`;
+  el.textContent = txt;
+  return new CSS2DObject(el);
+};
+const mkDashLine = (pts, color) => {
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const ln = new THREE.Line(geo, new THREE.LineDashedMaterial({ color, dashSize: 0.34, gapSize: 0.22 }));
+  ln.computeLineDistances();
+  return ln;
+};
+
+/* ---------- 1. 人船模式 3D 场景 ---------- */
+const boatGroup = new THREE.Group();
+scene.add(boatGroup);
+const water = new THREE.Mesh(new THREE.PlaneGeometry(24, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.24 }));
+water.rotation.x = -Math.PI / 2;
+water.position.set(0, 0, 0);
+window.NB_ASSETS?.applyTex(THREE, water, 'TEX-WATER-RIPPLE', { repeat: [6, 3], tint: '#bfe8ff', roughness: 0.24 });
+const pondBed = new THREE.Mesh(new THREE.PlaneGeometry(24.2, 10.2), new THREE.MeshStandardMaterial({ color: 0x3b82b6, roughness: 0.9 }));
+pondBed.rotation.x = -Math.PI / 2;
+pondBed.position.set(0, -0.32, 0);
+const bankMat = () => new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88 });
+const bankL = new THREE.Mesh(new THREE.BoxGeometry(14, 0.42, 12), bankMat());
+bankL.position.set(-19, 0.03, 0);
+const bankR = new THREE.Mesh(new THREE.BoxGeometry(14, 0.42, 12), bankMat());
+bankR.position.set(19, 0.03, 0);
+const bankBack = new THREE.Mesh(new THREE.BoxGeometry(52, 0.42, 4.2), bankMat());
+bankBack.position.set(0, 0.03, -7.1);
+[bankL, bankR, bankBack].forEach(b => window.NB_ASSETS?.applyTex(THREE, b, 'TEX-GRASS-LAWN', { repeat: [5, 3], tint: '#c5f0b0', roughness: 0.88 }));
+boatGroup.add(pondBed, water, bankL, bankR, bankBack);
+
+const boatObj = new THREE.Group();
+boatGroup.add(boatObj);
+const hullMesh = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.56, 1.95), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 }));
+hullMesh.position.y = 0.14; // 底面 -0.14（微浸水），甲板顶面 0.42 === DECK_Y
+window.NB_ASSETS?.applyTex(THREE, hullMesh, 'TEX-WOOD-BOARD', { repeat: [2, 1], tint: '#f3d2a4', roughness: 0.72 });
+const boardFace = window.NB_SPRITES?.attachFace(THREE, hullMesh, 'board-wood', 'calm', { size: [1.1, 0.42], offset: [0, 0.02, 0.99] });
+const bowGeo = new THREE.BoxGeometry(0.46, 0.62, 1.92);
+const bowL = new THREE.Mesh(bowGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 }));
+const bowR = new THREE.Mesh(bowGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 }));
+[bowL, bowR].forEach(b => { b.position.y = 0.22; window.NB_ASSETS?.applyTex(THREE, b, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#e4b882', roughness: 0.72 }); });
+const railBack = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.24, 0.12), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
+railBack.position.set(0, DECK_Y + 0.12, -0.90);
+const railFront = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.08, 0.08), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
+railFront.position.set(0, DECK_Y + 0.04, 0.92);
+[railBack, railFront].forEach(r => window.NB_ASSETS?.applyTex(THREE, r, 'TEX-WOOD-BOARD', { repeat: [2, 1], tint: '#dca972', roughness: 0.7 }));
+const padGeo = new THREE.CircleGeometry(0.32, 20);
+const padL = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+const padR = new THREE.Mesh(padGeo, new THREE.MeshBasicMaterial({ color: 0x86efac }));
+padL.rotation.x = padR.rotation.x = -Math.PI / 2;
+padL.position.y = padR.position.y = DECK_Y + 0.012;
+boatObj.add(hullMesh, bowL, bowR, railBack, railFront, padL, padR);
+
+const personMesh = new THREE.Mesh(new THREE.BoxGeometry(0.84, PERSON_H, 0.72), new THREE.MeshStandardMaterial({ color: 0xffa654, roughness: 0.5 }));
+personMesh.position.y = DECK_Y + PERSON_H / 2; // 严格站在甲板顶面，底面 === DECK_Y
+window.NB_ASSETS?.applyTex(THREE, personMesh, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#ff9b42', roughness: 0.5 });
+const personFace = window.NB_SPRITES?.attachFace(THREE, personMesh, 'blk-orange', 'idle', { size: [0.76, 0.76], offset: [0, 0.06, 0.36 + 0.015] });
+boatGroup.add(personMesh);
+
+/* ---------- 2. 炮车水平反冲 3D 场景 ---------- */
+const cannonGroup = new THREE.Group();
+scene.add(cannonGroup);
+const cGround = new THREE.Mesh(new THREE.PlaneGeometry(52, 14), bankMat());
+cGround.rotation.x = -Math.PI / 2;
+window.NB_ASSETS?.applyTex(THREE, cGround, 'TEX-GRASS-LAWN', { repeat: [10, 4], tint: '#ccf2ba', roughness: 0.9 });
+const cTrack = new THREE.Mesh(new THREE.BoxGeometry(36, 0.06, 3.2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }));
+cTrack.position.set(5, -0.03, 0);
+window.NB_ASSETS?.applyTex(THREE, cTrack, 'TEX-LAB-FLOOR', { repeat: [10, 2], tint: '#eef2f6', roughness: 0.72 });
+cannonGroup.add(cGround, cTrack);
+
+const cannonObj = new THREE.Group();
+cannonGroup.add(cannonObj);
+const carriage = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.42, 1.44), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 }));
+carriage.position.set(-1.35, 0.55, 0);
+window.NB_ASSETS?.applyTex(THREE, carriage, 'TEX-WOOD-BOARD', { repeat: [1, 1], tint: '#93c5fd', roughness: 0.62 });
+const cannonFace = window.NB_SPRITES?.attachFace(THREE, carriage, 'board-wood', 'calm', { size: [0.85, 0.38], offset: [0, 0, 0.72 + 0.015] });
+const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 2.02, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, metalness: 0.55 }));
+barrel.rotation.z = -Math.PI / 2;
+barrel.position.set(-1.29, 1.02, 0); // 炮口右端面在 x = -0.28
+window.NB_ASSETS?.applyTex(THREE, barrel, 'TEX-METAL-BRUSH', { repeat: [1, 1], tint: '#cbd5e1', roughness: 0.35, metalness: 0.55 });
+const wGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.16, 20);
+wGeo.rotateX(Math.PI / 2);
+const wMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+[[-2.05, 0.74], [-2.05, -0.74], [-0.65, 0.74], [-0.65, -0.74]].forEach(([wx, wz]) => {
+  const w = new THREE.Mesh(wGeo, wMat);
+  w.position.set(wx, 0.34, wz); // 轮底严格贴地 y = 0
+  cannonObj.add(w);
+});
+cannonObj.add(carriage, barrel);
+const shellMesh = new THREE.Mesh(new THREE.SphereGeometry(R_SHELL, 22, 16), new THREE.MeshStandardMaterial({ color: 0xff8b38, roughness: 0.38 }));
+shellMesh.position.set(0, 1.02, 0); // t=0 后边缘刚好抵住炮口 -0.28
+const shellFace = window.NB_SPRITES?.attachFace(THREE, shellMesh, 'ball-mech', 'rush', { billboard: true, color: 'orange', size: [0.46, 0.46], offset: [0, 0, R_SHELL + 0.02] });
+cannonGroup.add(shellMesh);
+
+/* ---------- 3. 斜抛最高点爆炸 3D 场景 ---------- */
+const explodeGroup = new THREE.Group();
+scene.add(explodeGroup);
+const eGround = new THREE.Mesh(new THREE.PlaneGeometry(54, 14), bankMat());
+eGround.rotation.x = -Math.PI / 2;
+window.NB_ASSETS?.applyTex(THREE, eGround, 'TEX-GRASS-LAWN', { repeat: [10, 4], tint: '#c5f0b0', roughness: 0.9 });
+explodeGroup.add(eGround);
+
+const origPts = [];
+for (let i = 0; i <= 48; i++) {
+  const t = (i / 48) * T_LAND;
+  origPts.push(new THREE.Vector3(V0X * t, Y_APEX - 5 * (t - T_APEX) * (t - T_APEX), 0));
+}
+const origLine = mkDashLine(origPts, 0xe11d48);
+const frontLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xff7a1a }));
+const rearLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x2563eb }));
+const burstRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.92, 28), new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+burstRing.position.set(X_APEX, Y_APEX, 0);
+explodeGroup.add(origLine, frontLine, rearLine, burstRing);
+
+const intactMesh = new THREE.Mesh(new THREE.SphereGeometry(R_INTACT, 22, 16), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45 }));
+const intactFace = window.NB_SPRITES?.attachFace(THREE, intactMesh, 'ball-mech', 'rush', { billboard: true, color: 'orange', size: [0.56, 0.56], offset: [0, 0, R_INTACT + 0.02] });
+const frontMesh = new THREE.Mesh(new THREE.SphereGeometry(R_FRONT, 22, 16), new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.4 }));
+const frontFace = window.NB_SPRITES?.attachFace(THREE, frontMesh, 'ball-mech', 'rush', { billboard: true, color: 'orange', size: [0.46, 0.46], offset: [0, 0, R_FRONT + 0.02] });
+const rearMesh = new THREE.Mesh(new THREE.SphereGeometry(R_REAR, 22, 16), new THREE.MeshStandardMaterial({ color: 0x1e88e5, roughness: 0.42 }));
+const rearFace = window.NB_SPRITES?.attachFace(THREE, rearMesh, 'ball-mech', 'panic', { billboard: true, color: 'blue', size: [0.54, 0.54], offset: [0, 0, R_REAR + 0.02] });
+explodeGroup.add(intactMesh, frontMesh, rearMesh);
+
+const mkLandPad = color => {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.46, 24), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.028;
+  explodeGroup.add(m);
+  return m;
+};
+const padRear = mkLandPad(0x2563eb);
+const padCm = mkLandPad(0xe11d48);
+const padFront = mkLandPad(0xff7a1a);
+const lblRear = mkLabel('p-aux', '后块落点');
+const lblCm = mkLabel('p-red', '质心落点 8.0m');
+const lblFront = mkLabel('p-gold', '前块落点');
+[lblRear, lblCm, lblFront].forEach(l => explodeGroup.add(l));
+
+/* ---------- 4. 共享质心红线、速度箭头与徽章 ---------- */
+const cmLine = mkDashLine([new THREE.Vector3(0, 0.03, 0.05), new THREE.Vector3(0, 3.8, 0.05)], 0xe11d48);
+const cmDot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), new THREE.MeshBasicMaterial({ color: 0xe11d48 }));
+const cmLbl = mkLabel('p-red', '质心 Xcm = 0.00 m');
+const lblA = mkLabel('p-gold', '人 m');
+const lblB = mkLabel('p-dim', '船 M');
+const arrA = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(), 1.2, 0xff7a1a, 0.34, 0.2);
+const arrB = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 1.2, 0x1e88e5, 0.34, 0.2);
+const badgeBurn = window.NB_SPRITES?.makeBadge(CSS2DObject, 'fx-badge', '最高点爆炸！', { mood: 'burn' });
+const badgeDone = window.NB_SPRITES?.makeBadge(CSS2DObject, 'fx-badge', '到端停稳！Xcm恒定', { mood: 'sync' });
+scene.add(cmLine, cmDot, cmLbl, arrA, arrB, lblA, lblB);
+if (badgeBurn) { badgeBurn.visible = false; scene.add(badgeBurn); }
+if (badgeDone) { badgeDone.visible = false; scene.add(badgeDone); }
+
+/* ---------- 5. 精确解析物理模型 ---------- */
+function solve() {
+  const sum = P.M + P.m;
+  const fM = P.M / sum, fm = P.m / sum;
+  if (P.mode === 'boat') {
+    const tEnd = P.L / P.vrel;
+    const dxPMax = fM * P.L, dxBMax = -fm * P.L;
+    const xB0 = fm * P.L * 0.5, xP0 = -fM * P.L * 0.5;
+    return { tEnd, dxPMax, dxBMax, xB0, xP0, vpMag: fM * P.vrel, vbMag: -fm * P.vrel };
+  }
+  if (P.mode === 'cannon') {
+    const vp = fM * P.vrel, vb = -fm * P.vrel;
+    const tEnd = Math.min(0.85, 13.5 / Math.max(4, vp));
+    return { tEnd, vp, vb };
+  }
+  const vF = V0X + fM * P.vrel, vR = V0X - fm * P.vrel;
+  const xFL = X_APEX + vF * (T_LAND - T_APEX);
+  const xRL = X_APEX + vR * (T_LAND - T_APEX);
+  return { tEnd: T_LAND, vF, vR, xFL, xRL, xCmL: V0X * T_LAND };
+}
+
+function setCam(v = curView) {
+  curView = v;
+  ['iso', 'front', 'top'].forEach(k => $(`b-view-${k}`).classList.toggle('on', k === v));
+  const cx = P.mode === 'explode' ? 5.5 : P.mode === 'cannon' ? 4.2 : 0;
+  const cy = P.mode === 'explode' ? 2.4 : 1.0;
+  if (v === 'iso') camera.position.set(cx + 2.2, P.mode === 'explode' ? 6.2 : 5.2, P.mode === 'explode' ? 20.5 : 17.5);
+  else if (v === 'front') camera.position.set(cx, cy + 0.8, P.mode === 'explode' ? 21.5 : 18.2);
+  else camera.position.set(cx, P.mode === 'explode' ? 21 : 17.5, 4.0);
+  controls.target.set(cx, cy, 0);
+  controls.update();
+}
+
+let lastExpKey = '';
+function rebuildExplodeCurves(sol) {
+  const key = `${P.M}|${P.m}|${P.vrel}`;
+  if (key === lastExpKey) return;
+  lastExpKey = key;
+  const fPts = [], rPts = [];
+  for (let i = 0; i <= 24; i++) {
+    const dt = (i / 24) * (T_LAND - T_APEX);
+    fPts.push(new THREE.Vector3(X_APEX + sol.vF * dt, Y_APEX - (Y_APEX - R_FRONT) * dt * dt, 0));
+    rPts.push(new THREE.Vector3(X_APEX + sol.vR * dt, Y_APEX - (Y_APEX - R_REAR) * dt * dt, 0));
+  }
+  frontLine.geometry.dispose(); rearLine.geometry.dispose();
+  frontLine.geometry = new THREE.BufferGeometry().setFromPoints(fPts);
+  rearLine.geometry = new THREE.BufferGeometry().setFromPoints(rPts);
+  padRear.position.x = sol.xRL; padCm.position.x = sol.xCmL; padFront.position.x = sol.xFL;
+  lblRear.position.set(sol.xRL, 0.55, 0.4); lblRear.element.textContent = `后块 ${sol.xRL.toFixed(1)}m`;
+  lblCm.position.set(sol.xCmL, 1.05, 0.2); lblCm.element.textContent = `质心落点 ${sol.xCmL.toFixed(1)}m`;
+  lblFront.position.set(sol.xFL, 0.55, 0.4); lblFront.element.textContent = `前块 ${sol.xFL.toFixed(1)}m`;
+}
+
+function setArrow(arr, show, pos, vx, scale = 0.28) {
+  arr.visible = show && Math.abs(vx) > 0.05;
+  if (!arr.visible) return;
+  const dir = vx >= 0 ? 1 : -1;
+  arr.setDirection(new THREE.Vector3(dir, 0, 0));
+  arr.position.copy(pos);
+  arr.setLength(Math.min(3.0, Math.max(0.75, Math.abs(vx) * scale)), 0.32, 0.2);
+}
+
+function drawSvgEl(svg, tag, attrs, txt) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (txt) e.textContent = txt;
+  svg.appendChild(e);
+  return e;
+}
+
+function drawStaticFallback() {
+  const f1 = $('fig-1'); f1.innerHTML = '';
+  drawSvgEl(f1, 'rect', { x: 40, y: 102, width: 360, height: 34, fill: '#bae6fd', rx: 6 });
+  drawSvgEl(f1, 'rect', { x: 130, y: 84, width: 190, height: 22, fill: '#f3d2a4', stroke: '#1f3a6e', 'stroke-width': 2 });
+  drawSvgEl(f1, 'rect', { x: 92, y: 84, width: 190, height: 22, fill: 'none', stroke: '#1e88e5', 'stroke-width': 2, 'stroke-dasharray': '5 3' });
+  drawSvgEl(f1, 'rect', { x: 146, y: 54, width: 24, height: 30, fill: '#ff9b42', stroke: '#1f3a6e', 'stroke-width': 2, rx: 4 });
+  drawSvgEl(f1, 'rect', { x: 244, y: 54, width: 24, height: 30, fill: 'none', stroke: '#ff7a1a', 'stroke-width': 2, 'stroke-dasharray': '4 3', rx: 4 });
+  drawSvgEl(f1, 'line', { x1: 205, y1: 18, x2: 205, y2: 142, stroke: '#e11d48', 'stroke-width': 2.2, 'stroke-dasharray': '6 4' });
+  drawSvgEl(f1, 'line', { x1: 158, y1: 38, x2: 256, y2: 38, stroke: '#ff7a1a', 'stroke-width': 2 });
+  drawSvgEl(f1, 'line', { x1: 225, y1: 124, x2: 187, y2: 124, stroke: '#1e88e5', 'stroke-width': 2 });
+  drawSvgEl(f1, 'text', { x: 188, y: 31, fill: '#c2410c', 'font-size': 12, 'font-weight': 700 }, 'Δx人 = M/(M+m)·L');
+  drawSvgEl(f1, 'text', { x: 155, y: 148, fill: '#1d4ed8', 'font-size': 12, 'font-weight': 700 }, 'Δx船 = −m/(M+m)·L');
+  drawSvgEl(f1, 'text', { x: 211, y: 26, fill: '#e11d48', 'font-size': 11.5, 'font-weight': 700 }, 'Xcm 恒定');
+
+  const f2 = $('fig-2'); f2.innerHTML = '';
+  drawSvgEl(f2, 'line', { x1: 26, y1: 142, x2: 416, y2: 142, stroke: '#334155', 'stroke-width': 2 });
+  drawSvgEl(f2, 'path', { d: 'M55,142 Q145,10 235,142', fill: 'none', stroke: '#e11d48', 'stroke-width': 2, 'stroke-dasharray': '6 4' });
+  drawSvgEl(f2, 'path', { d: 'M145,76 Q268,76 380,142', fill: 'none', stroke: '#ff7a1a', 'stroke-width': 2.4 });
+  drawSvgEl(f2, 'path', { d: 'M145,76 Q118,76 92,142', fill: 'none', stroke: '#2563eb', 'stroke-width': 2.4 });
+  drawSvgEl(f2, 'circle', { cx: 145, cy: 76, r: 6, fill: '#fde047', stroke: '#e11d48', 'stroke-width': 2 });
+  drawSvgEl(f2, 'text', { x: 112, y: 56, fill: '#e11d48', 'font-size': 12, 'font-weight': 700 }, '最高点爆炸');
+  drawSvgEl(f2, 'text', { x: 205, y: 157, fill: '#e11d48', 'font-size': 11, 'font-weight': 700 }, '原质心落点 8m');
+  drawSvgEl(f2, 'text', { x: 344, y: 157, fill: '#c2410c', 'font-size': 11, 'font-weight': 700 }, '前块加速');
+  drawSvgEl(f2, 'text', { x: 64, y: 157, fill: '#1d4ed8', 'font-size': 11, 'font-weight': 700 }, '后块反冲');
+}
+
+async function upgradeRoughFigs() {
+  try {
+    const { default: rough } = await import('https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js');
+    const f1 = $('fig-1'), rc1 = rough.svg(f1);
+    f1.insertBefore(rc1.rectangle(130, 84, 190, 22, { stroke: '#1f3a6e', strokeWidth: 1.4, roughness: 1.3 }), f1.firstChild.nextSibling);
+    const f2 = $('fig-2'), rc2 = rough.svg(f2);
+    f2.appendChild(rc2.circle(145, 76, 15, { stroke: '#d97706', strokeWidth: 1.6, roughness: 1.4 }));
+  } catch { /* 离线/无 CDN 时保留清晰纯 SVG 降级图 */ }
+}
+
+function drawLiveSvg(sol, state) {
+  const svg = $('live-svg'); svg.innerHTML = '';
+  drawSvgEl(svg, 'line', { x1: 12, y1: 100, x2: 200, y2: 100, stroke: '#64748b', 'stroke-width': 1.2 });
+  if (P.mode === 'boat') {
+    const px = x => 106 + x * 11;
+    drawSvgEl(svg, 'line', { x1: px(0), y1: 14, x2: px(0), y2: 104, stroke: '#e11d48', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' });
+    drawSvgEl(svg, 'rect', { x: px(sol.xB0 - P.L / 2), y: 66, width: P.L * 11, height: 14, fill: 'none', stroke: '#94a3b8', 'stroke-dasharray': '3 2' });
+    drawSvgEl(svg, 'rect', { x: px(state.xb - P.L / 2), y: 66, width: P.L * 11, height: 14, fill: '#f3d2a4', stroke: '#1e88e5', 'stroke-width': 1.5 });
+    drawSvgEl(svg, 'rect', { x: px(state.xp) - 5, y: 48, width: 10, height: 18, fill: '#ff9b42', stroke: '#1f3a6e', rx: 2 });
+    drawSvgEl(svg, 'line', { x1: px(sol.xP0), y1: 36, x2: px(state.xp), y2: 36, stroke: '#ff7a1a', 'stroke-width': 2.2 });
+    drawSvgEl(svg, 'line', { x1: px(sol.xB0), y1: 90, x2: px(state.xb), y2: 90, stroke: '#1e88e5', 'stroke-width': 2.2 });
+    drawSvgEl(svg, 'text', { x: px(0) + 4, y: 22, fill: '#e11d48', 'font-size': 9.5, 'font-weight': 700 }, 'Xcm=0');
+    drawSvgEl(svg, 'text', { x: 14, y: 31, fill: '#c2410c', 'font-size': 9 }, `人 ${state.dxp >= 0 ? '+' : ''}${state.dxp.toFixed(2)}m`);
+    drawSvgEl(svg, 'text', { x: 14, y: 97, fill: '#1d4ed8', 'font-size': 9 }, `船 ${state.dxb.toFixed(2)}m`);
+  } else if (P.mode === 'cannon') {
+    const px = x => 58 + x * 9.2;
+    drawSvgEl(svg, 'line', { x1: px(0), y1: 14, x2: px(0), y2: 104, stroke: '#e11d48', 'stroke-width': 1.8, 'stroke-dasharray': '4 3' });
+    drawSvgEl(svg, 'rect', { x: px(state.xb) - 22, y: 58, width: 22, height: 16, fill: '#93c5fd', stroke: '#1f3a6e' });
+    drawSvgEl(svg, 'circle', { cx: px(state.xp), cy: 64, r: 5, fill: '#ff7a1a', stroke: '#1f3a6e' });
+    drawSvgEl(svg, 'text', { x: 14, y: 24, fill: '#c2410c', 'font-size': 9.5, 'font-weight': 700 }, `v弹=+${sol.vp.toFixed(2)} m/s`);
+    drawSvgEl(svg, 'text', { x: 14, y: 38, fill: '#1d4ed8', 'font-size': 9.5, 'font-weight': 700 }, `v车=${sol.vb.toFixed(2)} m/s`);
+    drawSvgEl(svg, 'text', { x: px(0) + 4, y: 96, fill: '#e11d48', 'font-size': 9 }, 'Xcm=0');
+  } else {
+    const px = x => 16 + ((x + 3) / 21) * 182;
+    const py = y => 100 - y * 15;
+    let dO = '', dF = '', dR = '';
+    for (let i = 0; i <= 20; i++) {
+      const t = (i / 20) * T_LAND;
+      dO += (i === 0 ? 'M' : 'L') + `${px(V0X * t).toFixed(1)},${py(5 - 5 * (t - 1) * (t - 1)).toFixed(1)} `;
+    }
+    for (let i = 0; i <= 10; i++) {
+      const dt = i / 10;
+      dF += (i === 0 ? 'M' : 'L') + `${px(X_APEX + sol.vF * dt).toFixed(1)},${py(5 - 5 * dt * dt).toFixed(1)} `;
+      dR += (i === 0 ? 'M' : 'L') + `${px(X_APEX + sol.vR * dt).toFixed(1)},${py(5 - 5 * dt * dt).toFixed(1)} `;
+    }
+    drawSvgEl(svg, 'path', { d: dO, fill: 'none', stroke: '#e11d48', 'stroke-dasharray': '3 2', 'stroke-width': 1.5 });
+    drawSvgEl(svg, 'path', { d: dF, fill: 'none', stroke: '#ff7a1a', 'stroke-width': 1.8 });
+    drawSvgEl(svg, 'path', { d: dR, fill: 'none', stroke: '#2563eb', 'stroke-width': 1.8 });
+    drawSvgEl(svg, 'circle', { cx: px(state.xcm), cy: py(state.ycm), r: 3.5, fill: '#e11d48' });
+    drawSvgEl(svg, 'circle', { cx: px(state.xf), cy: py(state.yf), r: 3, fill: '#ff7a1a' });
+    drawSvgEl(svg, 'circle', { cx: px(state.xr), cy: py(state.yr), r: 3, fill: '#2563eb' });
+  }
+}
+
+function sync() {
+  const sol = solve();
+  const showCm = $('c-cm').checked, showLbl = $('c-lbl').checked;
+  boatGroup.visible = P.mode === 'boat';
+  cannonGroup.visible = P.mode === 'cannon';
+  explodeGroup.visible = P.mode === 'explode';
+  cmLine.visible = cmDot.visible = showCm;
+  cmLbl.visible = showCm && showLbl;
+  lblA.visible = lblB.visible = showLbl && P.mode !== 'explode';
+  const activeMov = simT > 0.002 && simT < sol.tEnd - 0.002;
+  let state = {};
+
+  if (P.mode === 'boat') {
+    const s = Math.min(P.L, P.vrel * simT);
+    const dxp = (P.M / (P.M + P.m)) * s, dxb = -(P.m / (P.M + P.m)) * s;
+    const xp = sol.xP0 + dxp, xb = sol.xB0 + dxb;
+    const deckLen = P.L + 1.2, sx = deckLen / 7.2;
+    hullMesh.scale.x = railBack.scale.x = railFront.scale.x = sx;
+    if (boardFace) boardFace.mesh.scale.x = 1 / sx;
+    bowL.position.x = -deckLen / 2 - 0.23; bowR.position.x = deckLen / 2 + 0.23;
+    padL.position.x = -P.L / 2; padR.position.x = P.L / 2;
+    boatObj.position.set(xb, 0, 0);
+    personMesh.position.set(xp, DECK_Y + PERSON_H / 2, 0);
+    const xcm = (P.m * xp + P.M * xb) / (P.m + P.M);
+    const chk = P.m * dxp + P.M * dxb;
+    cmLine.geometry.setFromPoints([new THREE.Vector3(xcm, 0.03, 0.05), new THREE.Vector3(xcm, 3.6, 0.05)]);
+    cmLine.computeLineDistances(); cmDot.position.set(xcm, 0.08, 0.05);
+    cmLbl.position.set(xcm, 3.85, 0); cmLbl.element.textContent = `质心 Xcm = ${xcm.toFixed(2)} m`;
+    lblA.position.set(xp, 2.35, 0); lblA.element.textContent = `人 m=${P.m}kg`;
+    lblB.position.set(xb, -0.32, 1.05); lblB.element.textContent = `船 M=${P.M}kg`;
+    personFace?.setMood(activeMov ? 'rush' : simT >= sol.tEnd ? 'happy' : 'idle');
+    boardFace?.setMood(activeMov ? 'strain' : 'calm');
+    setArrow(arrA, activeMov, new THREE.Vector3(xp + 0.45, 1.15, 0), sol.vpMag, 0.85);
+    setArrow(arrB, activeMov, new THREE.Vector3(xb - 0.4, 0.22, 1.08), sol.vbMag, 0.85);
+    if (badgeBurn) badgeBurn.visible = false;
+    if (badgeDone) { badgeDone.visible = simT >= sol.tEnd - 0.002; badgeDone.position.set(xp, 2.95, 0); }
+    $('r-mode').textContent = '人船模型';
+    $('r-line1').innerHTML = `人 Δx<sub>人</sub> = <b>+${dxp.toFixed(2)}</b> m　船 Δx<sub>船</sub> = <b>${dxb.toFixed(2)}</b> m`;
+    $('r-cm').textContent = xcm.toFixed(2); $('r-chk').textContent = chk.toFixed(2);
+    $('r-info').textContent = '人右走、船左退，系统总质心铅垂红线原地不动！';
+    $('st-title').textContent = '📌 人船位移与质心图';
+    $('k1').textContent = '终态 Δx人'; $('st-xp').textContent = `+${sol.dxPMax.toFixed(2)} m`;
+    $('k2').textContent = '终态 Δx船'; $('st-xb').textContent = `${sol.dxBMax.toFixed(2)} m`;
+    $('k3').textContent = '质心 Xcm'; $('st-cm').textContent = `${xcm.toFixed(2)} m`;
+    $('k4').textContent = '守恒核验'; $('st-p').textContent = chk.toFixed(2);
+    $('st-msg').textContent = `m·Δx人 + M·Δx船 = ${chk.toFixed(2)}（严格守恒）`;
+    $('live-sub').innerHTML = `👉 当前代入：M=${P.M}kg, m=${P.m}kg, L=${P.L.toFixed(1)}m ⇒ Δx<sub>人</sub> = <b>+${sol.dxPMax.toFixed(2)} m</b>，Δx<sub>船</sub> = <b>${sol.dxBMax.toFixed(2)} m</b>`;
+    state = { xp, xb, dxp, dxb };
+  } else if (P.mode === 'cannon') {
+    const xp = sol.vp * simT, xb = sol.vb * simT;
+    cannonObj.position.set(xb, 0, 0);
+    shellMesh.position.set(xp, 1.02, 0);
+    const xcm = (P.m * xp + P.M * xb) / (P.m + P.M);
+    const pChk = P.m * sol.vp + P.M * sol.vb;
+    cmLine.geometry.setFromPoints([new THREE.Vector3(xcm, 0.03, 0.05), new THREE.Vector3(xcm, 3.3, 0.05)]);
+    cmLine.computeLineDistances(); cmDot.position.set(xcm, 0.08, 0.05);
+    cmLbl.position.set(xcm, 3.55, 0); cmLbl.element.textContent = `质心 Xcm = ${xcm.toFixed(2)} m`;
+    lblA.position.set(xp, 1.62, 0); lblA.element.textContent = `弹 v=+${sol.vp.toFixed(2)}m/s`;
+    lblB.position.set(xb - 1.3, 1.75, 0); lblB.element.textContent = `炮 v=${sol.vb.toFixed(2)}m/s`;
+    cannonFace?.setMood(activeMov ? 'strain' : 'calm');
+    setArrow(arrA, activeMov, new THREE.Vector3(xp + 0.3, 1.02, 0), sol.vp, 0.14);
+    setArrow(arrB, activeMov, new THREE.Vector3(xb - 2.38, 0.85, 0), sol.vb, 0.7);
+    if (badgeDone) badgeDone.visible = false;
+    if (badgeBurn) {
+      badgeBurn.visible = simT > 0.002 && simT < 0.28;
+      badgeBurn.setLabel('炮口反冲！');
+      badgeBurn.position.set(xb + 0.1, 1.85, 0);
+    }
+    $('r-mode').textContent = '炮车水平反冲';
+    $('r-line1').innerHTML = `弹 v<sub>弹</sub> = <b>+${sol.vp.toFixed(2)}</b> m/s　车 v<sub>车</sub> = <b>${sol.vb.toFixed(2)}</b> m/s`;
+    $('r-cm').textContent = xcm.toFixed(2); $('r-chk').textContent = pChk.toFixed(2);
+    $('r-info').textContent = `校验相对速度 v弹−v车 = ${(sol.vp - sol.vb).toFixed(2)} m/s！`;
+    $('st-title').textContent = '📌 炮车反冲速度图';
+    $('k1').textContent = '弹速 v弹'; $('st-xp').textContent = `+${sol.vp.toFixed(2)} m/s`;
+    $('k2').textContent = '车速 v车'; $('st-xb').textContent = `${sol.vb.toFixed(2)} m/s`;
+    $('k3').textContent = '质心 Xcm'; $('st-cm').textContent = `${xcm.toFixed(2)} m`;
+    $('k4').textContent = '总动量 p'; $('st-p').textContent = pChk.toFixed(2);
+    $('st-msg').textContent = `v弹 − v车 = ${(sol.vp - sol.vb).toFixed(2)} m/s（p≡0）`;
+    $('live-sub').innerHTML = `👉 炮车代入：M=${P.M}kg, m=${P.m}kg, v<sub>相对</sub>=${P.vrel.toFixed(1)}m/s ⇒ v<sub>弹</sub>=<b>+${sol.vp.toFixed(2)}</b>, v<sub>车</sub>=<b>${sol.vb.toFixed(2)}</b>`;
+    state = { xp, xb };
+  } else {
+    rebuildExplodeCurves(sol);
+    const xcm = V0X * simT, ycm = Y_APEX - 5 * (simT - T_APEX) * (simT - T_APEX);
+    const exploded = simT >= T_APEX;
+    intactMesh.visible = !exploded; frontMesh.visible = rearMesh.visible = exploded;
+    burstRing.visible = simT >= T_APEX - 0.02 && simT <= T_APEX + 0.35;
+    if (burstRing.visible) { const k = 1 + (simT - T_APEX) * 3.5; burstRing.scale.set(k, k, 1); }
+    let xf = xcm, yf = ycm - 0.3, xr = xcm, yr = ycm - 0.3;
+    if (!exploded) {
+      intactMesh.position.set(xcm, ycm, 0);
+      setArrow(arrA, activeMov, new THREE.Vector3(xcm + 0.38, ycm, 0), V0X, 0.25);
+      arrB.visible = false;
+    } else {
+      const dt = simT - T_APEX;
+      const fx = X_APEX + sol.vF * dt, fy = Y_APEX - (Y_APEX - R_FRONT) * dt * dt;
+      const rx = X_APEX + sol.vR * dt, ry = Y_APEX - (Y_APEX - R_REAR) * dt * dt;
+      frontMesh.position.set(fx, fy, 0); rearMesh.position.set(rx, ry, 0);
+      xf = fx; yf = fy - R_FRONT; xr = rx; yr = ry - R_REAR;
+      setArrow(arrA, activeMov, new THREE.Vector3(fx + (sol.vF >= 0 ? R_FRONT : -R_FRONT), fy, 0), sol.vF, 0.18);
+      setArrow(arrB, activeMov, new THREE.Vector3(rx + (sol.vR >= 0 ? R_REAR : -R_REAR), ry, 0), sol.vR, 0.22);
+    }
+    cmLine.geometry.setFromPoints([new THREE.Vector3(xcm, 0.03, 0.05), new THREE.Vector3(xcm, Math.max(0.4, ycm), 0.05)]);
+    cmLine.computeLineDistances(); cmDot.position.set(xcm, ycm, 0.06);
+    cmLbl.position.set(xcm, ycm + 0.65, 0); cmLbl.element.textContent = `Xcm = ${xcm.toFixed(2)} m`;
+    lblRear.visible = lblCm.visible = lblFront.visible = showLbl;
+    if (badgeDone) badgeDone.visible = false;
+    if (badgeBurn) {
+      badgeBurn.visible = simT >= T_APEX - 0.04 && simT <= T_APEX + 0.85;
+      badgeBurn.setLabel('最高点爆炸！');
+      badgeBurn.position.set(X_APEX, Y_APEX + 0.95, 0);
+    }
+    const wCmLand = (P.M * sol.xRL + P.m * sol.xFL) / (P.M + P.m);
+    const pChk = P.m * sol.vF + P.M * sol.vR - (P.m + P.M) * V0X;
+    $('r-mode').textContent = '斜抛最高点爆炸';
+    $('r-line1').innerHTML = `前 v<sub>前</sub> = <b>+${sol.vF.toFixed(1)}</b> m/s　后 v<sub>后</sub> = <b>${sol.vR.toFixed(1)}</b> m/s`;
+    $('r-cm').textContent = xcm.toFixed(2); $('r-chk').textContent = pChk.toFixed(2);
+    $('r-info').textContent = `质心落点 (M·x后+m·x前)/(M+m) = ${wCmLand.toFixed(2)} m（原抛物线！）`;
+    $('st-title').textContent = '📌 爆炸双轨与质心图';
+    $('k1').textContent = '前块落点'; $('st-xp').textContent = `${sol.xFL.toFixed(2)} m`;
+    $('k2').textContent = '后块落点'; $('st-xb').textContent = `${sol.xRL.toFixed(2)} m`;
+    $('k3').textContent = '质心落点'; $('st-cm').textContent = `${wCmLand.toFixed(2)} m`;
+    $('k4').textContent = '动量增量'; $('st-p').textContent = pChk.toFixed(2);
+    $('st-msg').textContent = `质心仍沿原抛物线落地（x = ${wCmLand.toFixed(2)} m）`;
+    $('live-sub').innerHTML = `👉 爆炸代入：v<sub>前</sub>=<b>+${sol.vF.toFixed(1)}</b>m/s, v<sub>后</sub>=<b>${sol.vR.toFixed(1)}</b>m/s ⇒ 质心落点 <b>${wCmLand.toFixed(2)} m</b>`;
+    state = { xcm, ycm: Math.max(0, ycm - R_INTACT), xf, yf: Math.max(0, yf), xr, yr: Math.max(0, yr) };
+  }
+  $('r-t').textContent = simT.toFixed(2);
+  drawLiveSvg(sol, state);
+}
+
+function applyPreset(k, auto = true) {
+  Object.assign(P, PRESETS[k]);
+  $('s-M').value = P.M; $('o-M').textContent = `${P.M} kg`;
+  $('s-m').value = P.m; $('o-m').textContent = `${P.m} kg`;
+  $('s-L').value = P.L; $('o-L').textContent = `${P.L.toFixed(1)} m`;
+  $('s-v').value = P.vrel; $('o-v').textContent = `${P.vrel.toFixed(1)} m/s`;
+  document.querySelectorAll('.pbtn').forEach(b => b.classList.toggle('active', b.dataset.preset === k));
+  simT = 0; toastTag = ''; setCam(curView); sync();
+  playing = auto; $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+}
+
+[['s-M', 'M', 'o-M', ' kg', 0], ['s-m', 'm', 'o-m', ' kg', 0], ['s-L', 'L', 'o-L', ' m', 1], ['s-v', 'vrel', 'o-v', ' m/s', 1]].forEach(([s, k, o, u, d]) => {
+  $(s).addEventListener('input', e => {
+    P[k] = parseFloat(e.target.value);
+    $(o).textContent = `${P[k].toFixed(d)}${u}`;
+    simT = 0; toastTag = ''; sync();
+  });
+});
+$('b-play').onclick = () => {
+  const sol = solve();
+  if (simT >= sol.tEnd - 0.002) { simT = 0; toastTag = ''; }
+  playing = !playing;
+  $('b-play').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+};
+$('b-reset').onclick = () => { simT = 0; toastTag = ''; playing = false; $('b-play').textContent = '▶ 播放'; sync(); };
+$('b-view-iso').onclick = () => setCam('iso');
+$('b-view-front').onclick = () => setCam('front');
+$('b-view-top').onclick = () => setCam('top');
+$('c-cm').onchange = sync; $('c-lbl').onchange = sync;
+document.querySelectorAll('.pbtn, .demo').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset, true)));
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (w > 0 && h > 0) {
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h); labelRenderer.setSize(w, h);
+  }
+}
+new ResizeObserver(resize).observe(stage);
+function buildRings() {
+  const b = $('binding'); b.innerHTML = '';
+  for (let i = 0; i < Math.ceil(innerHeight / 33) + 1; i++) {
+    b.appendChild(Object.assign(document.createElement('span'), { className: 'ring' }));
+  }
+}
+addEventListener('resize', buildRings);
+
+let prev = performance.now();
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+  if (playing) {
+    const sol = solve(), oldT = simT;
+    simT = Math.min(sol.tEnd, simT + dt);
+    if (P.mode === 'explode' && oldT < T_APEX && simT >= T_APEX && toastTag !== 'exp') {
+      toastTag = 'exp';
+      const el = $('toast');
+      el.innerHTML = `💥 最高点水平爆炸！<small>前块 +${sol.vF.toFixed(1)} m/s，后块 ${sol.vR.toFixed(1)} m/s，质心仍沿原抛物线！</small>`;
+      el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2300);
+    }
+    if (simT >= sol.tEnd) { playing = false; $('b-play').textContent = '▶ 重播'; }
+    sync();
+  }
+  controls.update(); renderer.render(scene, camera); labelRenderer.render(scene, camera);
+}
+resize(); buildRings(); drawStaticFallback(); upgradeRoughFigs(); applyPreset('p1', false); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
